@@ -41,7 +41,7 @@ public:
     QHash<int, QByteArray> roleNames() const override;
 /** 모든 기체의 그릴 값을 지금 때로 옮겨요(MapController.advance가 화면 프레임마다 불러요).
  * 입력: 없어요. 때는 이어 그리기 시계에서 한 번 읽어요.
- * 출력: 바뀐 줄의 dataChanged·shownChanged를 내고, 이어 그리거나 이어 도는 기체가 없으면 moving을 꺼요.
+ * 출력: 바뀐 줄의 dataChanged·shownChanged와 닿은 궤적 점의 trailPointReached를 내고, 이어 그리거나 이어 도는 기체가 없으면 moving을 꺼요.
  * 실패: 없어요. 지난 때로 셈하므로 몇 번 불러도 빨라지지 않고, 오래 멈췄으면 한 번에 따라잡아요.
  */
     void advance();
@@ -53,6 +53,24 @@ public:
  * 실패: 없는 기체나 위치 없음이면 무효 좌표예요.
  */
     QGeoCoordinate shownOf(int sysid) const;
+/** 궤적에 더해진 점을 그린 기체가 닿을 때까지 붙들어 둬요(MapService::trailPointAdded가 불러요).
+ * 입력: 기체 번호 sysid와 받은 점 coordinate예요.
+ * 출력: 그 기체 줄의 붙들어 둔 점 끝에 넣어요. 닿으면 trailPointReached로 내보내요.
+ * 실패: 없는 기체의 점은 버려요.
+ */
+    void holdTrailPoint(int sysid, const QGeoCoordinate& coordinate);
+/** 그린 기체가 아직 닿지 않은 궤적 점 수를 읽어요.
+ * 입력: 기체 번호 sysid예요.
+ * 출력: 그 기체의 붙들어 둔 점 수예요.
+ * 실패: 없는 기체면 0이에요.
+ */
+    int heldOf(int sysid) const;
+/** 모든 기체의 붙들어 둔 궤적 점을 버려요(궤적을 지울 때).
+ * 입력: 없어요.
+ * 출력: 버린 점은 trailPointReached로 나오지 않아요.
+ * 실패: 없어요.
+ */
+    void dropHeld();
 signals:
 /** 기체 한 대의 그린 자리가 바뀌었음을 알려요.
  * 입력: 기체 번호 sysid예요.
@@ -62,13 +80,22 @@ signals:
     void shownChanged(int sysid);
     /** moving이 바뀌었음을 알려요. 입력: 없어요. 출력: moving을 다시 읽도록 알려요. 실패: 없어요. */
     void movingChanged();
+/** 붙들어 둔 궤적 점에 그린 기체가 닿았음을 알려요.
+ * 입력: 기체 번호 sysid와 받은 점 coordinate예요.
+ * 출력: 붙든 순서대로, 같은 사건의 dataChanged·shownChanged 뒤에 나므로 선이 그린 기체보다 앞서지 않아요.
+ * 실패: 없어요.
+ */
+    void trailPointReached(int sysid, const QGeoCoordinate& coordinate);
 private:
+    // 붙들어 둔 궤적 점과 받은 때예요.
+    struct HeldPoint { qint64 atMs = 0; QGeoCoordinate coordinate; };
     struct Row {
         QPointer<kgc::vehicle::registry::Vehicle> vehicle;
         MotionTrack track;
         TurnTrack turn;
         MotionPose shown;         // 마지막으로 내놓은 그릴 자리예요.
         double shownHeading = 0;  // 마지막으로 내놓은 그릴 기수예요.
+        QList<HeldPoint> held;
     };
     void add(kgc::vehicle::registry::Vehicle* vehicle);
     void remove(kgc::vehicle::registry::Vehicle* vehicle);

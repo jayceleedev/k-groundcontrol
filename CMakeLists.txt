@@ -1,3 +1,4 @@
+# [0.6.2 5.10] specs/features/0.6.2-vehicle-motion.md
 # [0.6.1 5.15] specs/features/0.6.1-map-tilt.md
 # [0.6.0 5.1 5.13] specs/features/0.6.0-fly.md
 # [0.5.1 5.10] specs/features/0.5.1-map-sharp.md
@@ -13,7 +14,7 @@
 # [0.0.3 T1 T14] specs/features/0.0.3-windows.md
 # [0.0.1 T1] specs/features/0.0.1-shell.md
 cmake_minimum_required(VERSION 3.28)
-project(KGroundControl VERSION 0.6.1 LANGUAGES CXX
+project(KGroundControl VERSION 0.6.2 LANGUAGES CXX
     HOMEPAGE_URL "https://github.com/jayceleedev/k-groundcontrol")
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

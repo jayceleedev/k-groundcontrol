@@ -92,6 +92,21 @@ QGeoCoordinate VehicleMarkerModel::shownOf(int sysid) const
     const int at = rowOf(sysid);
     return at < 0 ? QGeoCoordinate() : QGeoCoordinate(rows_[at].shown.latDeg, rows_[at].shown.lonDeg);
 }
+void VehicleMarkerModel::holdTrailPoint(int sysid, const QGeoCoordinate& coordinate)
+{
+    // 궤적 책이 이 목록보다 먼저 positionChanged를 들으므로 점이 먼저 오고 그 위치가 뒤에 와요.
+    const int at = rowOf(sysid);
+    if (at >= 0) rows_[at].held.append({clock_.elapsed(), coordinate});
+}
+int VehicleMarkerModel::heldOf(int sysid) const
+{
+    const int at = rowOf(sysid);
+    return at < 0 ? 0 : int(rows_[at].held.size());
+}
+void VehicleMarkerModel::dropHeld()
+{
+    for (auto& row : rows_) row.held.clear();
+}
 void VehicleMarkerModel::add(Vehicle* vehicle)
 {
     // 등록부의 기체 목록은 sysid 순서라서 같은 순서로 끼워 넣어요.
@@ -167,6 +182,9 @@ void VehicleMarkerModel::publish(int at, qint64 nowMs)
     row.shownHeading = shownHeading;
     if (!roles.isEmpty()) emit dataChanged(index(at), index(at), roles);
     if (roles.contains(ShownCoordinate)) emit shownChanged(row.vehicle->sysid());
+    // 궤적 점은 그린 기체가 닿을 때 내보내요. 그래서 선이 그린 기체보다 앞서지 않아요.
+    while (!row.held.isEmpty() && trailReached(row.track, row.held.constFirst().atMs, nowMs))
+        emit trailPointReached(row.vehicle->sysid(), row.held.takeFirst().coordinate);
 }
 void VehicleMarkerModel::setMoving(bool moving)
 {

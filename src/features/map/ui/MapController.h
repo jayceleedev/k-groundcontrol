@@ -167,7 +167,7 @@ public:
     QString storeError() const { return storeError_; }
 /** 움직이는 기체들의 그릴 자리·높이·기수를 지금 때로 옮겨요. MapPane의 mapMotion이 화면 프레임마다 불러요.
  * 입력: 없어요.
- * 출력: 기체 표식 목록의 그릴 값과 shownActive가 바뀌고, 움직이는 기체가 없으면 moving이 거짓이 돼요.
+ * 출력: 기체 표식 목록의 그릴 값과 shownActive가 바뀌고, 닿은 궤적 점의 trailPointAdded가 나며, 움직이는 기체가 없으면 moving이 거짓이 돼요.
  * 실패: 없어요. 지난 때로 셈하므로 지도 부품이 둘이어도 두 배로 빨라지지 않아요.
  */
     Q_INVOKABLE void advance();
@@ -207,7 +207,7 @@ public:
     Q_INVOKABLE double dragTilt(double startTilt, double dyPixels) const;
 /** 기체 한 대의 궤적을 읽어요(궤적 레이어가 처음 그릴 때 써요).
  * 입력: 기체 번호 sysid예요.
- * 출력: 오래된 점부터의 궤적(좌표 목록)이며, 없으면 빈 목록이에요.
+ * 출력: 오래된 점부터의 궤적(좌표 목록)이며, 없으면 빈 목록이에요. 그린 기체가 아직 닿지 않은(붙들어 둔) 점은 빼요.
  * 실패: 없어요.
  */
     Q_INVOKABLE QVariantList trailOf(int sysid) const;
@@ -217,7 +217,7 @@ public:
  * 실패: 없어요.
  * 흐름:
  * 1. MapService::clearTrails — TrailBook::clear로 모든 궤적을 비워요.
- * 2. MapService::trailsCleared — trailsCleared로 넘겨 궤적 레이어가 선을 비워요.
+ * 2. MapService::trailsCleared — 붙들어 둔 점을 버리고 trailsCleared로 넘겨 궤적 레이어가 선을 비워요.
  */
     Q_INVOKABLE void clearTrails();
 /** 축척 막대의 길이와 글자를 구해요.
@@ -332,7 +332,7 @@ signals:
     void trailMaxPointsChanged();
     /** 입력: 없어요. 출력: autoFollow를 다시 읽도록 알려요. 실패: 없어요. */
     void autoFollowChanged();
-    /** 입력: 기체 번호 sysid와 더한 점 coordinate예요. 출력: 궤적 레이어가 그 선에 점을 더해요. 실패: 없어요. */
+    /** 입력: 기체 번호 sysid와 더한 점 coordinate예요. 출력: 궤적 레이어가 그 선에 점을 더해요(그린 기체가 그 점에 닿을 때). 실패: 없어요. */
     void trailPointAdded(int sysid, QGeoCoordinate coordinate);
     /** 입력: 없어요. 출력: 궤적 레이어가 모든 선을 비워요. 실패: 없어요. */
     void trailsCleared();

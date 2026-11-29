@@ -20,6 +20,7 @@
 #include <kgc/ui/Slots.h>
 #include <kgc/vehicle/registry/VehicleRegistry.h>
 #include <kgc/vehicle/states/VehicleStates.h>
+#include <algorithm>
 #include <chrono>
 namespace kgc::map {
 using kgc::app::job::Job;
@@ -32,8 +33,13 @@ MapController::MapController(MapService& service, kgc::ui::MapLayerSlot& layers)
     connect(&service_, &MapService::mapTypeChanged, this, &MapController::mapTypeChanged);
     connect(&service_, &MapService::languageChanged, this, &MapController::languageChanged);
     connect(&service_, &MapService::tilePixelRatioChanged, this, &MapController::tilePixelRatioChanged);
-    connect(&service_, &MapService::trailPointAdded, this, &MapController::trailPointAdded);
-    connect(&service_, &MapService::trailsCleared, this, &MapController::trailsCleared);
+    // 받은 궤적 점은 그린 기체가 닿을 때까지 기체 줄에 붙들려 있다가 레이어로 나가요.
+    connect(&service_, &MapService::trailPointAdded, vehicles_, &VehicleMarkerModel::holdTrailPoint);
+    connect(vehicles_, &VehicleMarkerModel::trailPointReached, this, &MapController::trailPointAdded);
+    connect(&service_, &MapService::trailsCleared, this, [this] {
+        vehicles_->dropHeld();
+        emit trailsCleared();
+    });
     connect(vehicles_, &VehicleMarkerModel::shownChanged, this, [this](int sysid) {
         if (sysid == activeSysid()) emit shownActiveChanged();
     });
@@ -156,7 +162,9 @@ double MapController::dragTilt(double startTilt, double dyPixels) const { return
 QVariantList MapController::trailOf(int sysid) const
 {
     QVariantList path;
-    const auto points = service_.trailOf(sysid);
+    auto points = service_.trailOf(sysid);
+    // 붙들어 둔 점은 닿을 때 trailPointAdded로 나오므로, 나는 중에 새로 만든 선에 두 번 더해지지 않게 빼요.
+    points.resize(std::max<qsizetype>(0, points.size() - vehicles_->heldOf(sysid)));
     path.reserve(points.size());
     for (const auto& point : points) path.append(QVariant::fromValue(point));
     return path;

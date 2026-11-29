@@ -1,3 +1,4 @@
+// [0.6.2 5.4 T3 T4 T7 T8] specs/features/0.6.2-vehicle-motion.md
 // [0.6.1 5.4 5.5 T3 T4 T6 T7] specs/features/0.6.1-map-tilt.md
 // [0.5.1 5.7] specs/features/0.5.1-map-sharp.md
 // [0.5.0 5.6.9 5.9 T22 T25] specs/features/0.5.0-map.md
@@ -33,6 +34,10 @@ MapController::MapController(MapService& service, kgc::ui::MapLayerSlot& layers)
     connect(&service_, &MapService::tilePixelRatioChanged, this, &MapController::tilePixelRatioChanged);
     connect(&service_, &MapService::trailPointAdded, this, &MapController::trailPointAdded);
     connect(&service_, &MapService::trailsCleared, this, &MapController::trailsCleared);
+    connect(vehicles_, &VehicleMarkerModel::shownChanged, this, [this](int sysid) {
+        if (sysid == activeSysid()) emit shownActiveChanged();
+    });
+    connect(vehicles_, &VehicleMarkerModel::movingChanged, this, &MapController::movingChanged);
     connect(&service_, &MapService::downloadChanged, this, &MapController::downloadChanged);
     connect(&service_, &MapService::storeSizeReady, this, [this](qint64 totalBytes, qint64 pinnedBytes) {
         storeTotalText_ = sizeText(totalBytes);
@@ -52,8 +57,10 @@ MapController::MapController(MapService& service, kgc::ui::MapLayerSlot& layers)
     settings::onAutoFollowChanged(this, [this](bool) { emit autoFollowChanged(); });
     connect(&service_.vehicles(), &VehicleRegistry::activeChanged, this, [this] {
         bindActive();
+        // 따라가기를 먼저 다시 정한 뒤에 그린 자리를 알려요. 거꾸로면 따라가기가 꺼지기 전에 지도가 새 기체로 옮겨져요.
         emit activeSysidChanged();
         emit activePositionChanged();
+        emit shownActiveChanged();
     });
     bindActive();
 }
@@ -98,6 +105,9 @@ QGeoCoordinate MapController::activeCoordinate() const
     return isMapPosition(position.latDeg, position.lonDeg) ? QGeoCoordinate(position.latDeg, position.lonDeg) : QGeoCoordinate();
 }
 bool MapController::activeHasPosition() const { return activeCoordinate().isValid(); }
+QGeoCoordinate MapController::shownActive() const { return vehicles_->shownOf(activeSysid()); }
+bool MapController::moving() const { return vehicles_->moving(); }
+void MapController::advance() { vehicles_->advance(); }
 int MapController::minZoom() const { return kMinZoom; }
 int MapController::maxZoom() const { return kMaxZoom; }
 int MapController::saveViewDelayMs() const { return kSaveViewDelayMs; }

@@ -1,3 +1,4 @@
+// [0.6.2 5.6 T8] specs/features/0.6.2-vehicle-motion.md
 // [0.6.1 5.10 T3 T5] specs/features/0.6.1-map-tilt.md
 // [0.5.1 5.9] specs/features/0.5.1-map-sharp.md
 // [0.5.0 5.6.9 T17 T18 T19 T22] specs/features/0.5.0-map.md
@@ -10,8 +11,8 @@
  *       3D 단추는 영역 고르는 중에 흐려요.
  * 흐름(따라가기 단추):
  * 1. mapFollow.clicked → mapPane.follow를 뒤집어요(따라가기 ⑤).
- * 2. 켜졌으면 mapPane.map.center = MapController.activeCoordinate로 바로 기체를 가운데에 둬요.
- * 3. 그 뒤 MapController.activePositionChanged마다 MapPane이 가운데를 기체로 옮겨요.
+ * 2. 켜졌으면 mapPane.map.center = MapController.shownActive로 바로 그린 기체를 가운데에 둬요.
+ * 3. 그 뒤 MapController.shownActiveChanged마다 MapPane이 가운데를 그린 기체로 옮겨요.
  * 흐름(지도 종류):
  * 1. mapTypeChoice.activated → MapController.mapType — 지도 종류를 설정에 쓰고 모든 지도 부품이 따라 바꿔요.
  * 흐름(3D 단추):
@@ -87,7 +88,7 @@ Column {
         enabled: MapController.activeHasPosition
         onClicked: {
             mapPane.follow = !mapPane.follow
-            if (mapPane.follow) mapPane.map.center = MapController.activeCoordinate
+            if (mapPane.follow) mapPane.map.center = MapController.shownActive
         }
     }
     IconButton {

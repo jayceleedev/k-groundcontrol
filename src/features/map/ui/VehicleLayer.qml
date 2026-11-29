@@ -1,9 +1,11 @@
+// [0.6.2 5.7 T3 T5 T6] specs/features/0.6.2-vehicle-motion.md
 // [0.6.1 5.11 T7] specs/features/0.6.1-map-tilt.md
 // [0.6.0 5.9 T26] specs/features/0.6.0-fly.md
 // [0.5.0 5.6.9 T18 T24] specs/features/0.5.0-map.md
 /** 기체마다 기수 방향으로 돌아가는 화살표와 홈 기준 고도 글을 그리는 지도 레이어예요.
- * 입력: 얹힌 지도 부품 mapPane과 MapController의 기체 표식 목록(coordinate·heading·active·hasPosition·altitudeText·
- *       hasHome·landed·altitudeRelM)이에요. mapPane.map의 tilt·fieldOfView·zoomLevel·center·크기를 MapPole과 screenHeading이 읽어요.
+ * 입력: 얹힌 지도 부품 mapPane과 MapController의 기체 표식 목록(shownCoordinate·shownHeightM·shownHeading·active·hasPosition·
+ *       altitudeText·hasHome·landed)이에요. 자리·높이·기수는 이어 그리는 값이고 고도 글은 받은 값이에요.
+ *       mapPane.map의 tilt·fieldOfView·zoomLevel·center·크기를 MapPole과 screenHeading이 읽어요.
  * 출력: 기체마다 MapQuickItem "mapVehicle_<sysid>" 하나예요. 활성 기체는 mapVehicle, 다른 기체는 mapVehicleOther 색이에요.
  *       화살표 "mapVehicleArrow_<sysid>" 오른쪽에 고도 글 "mapVehicleAltitude_<sysid>"("30 m")를 모든 기체에 그려요. 글은 돌지 않아요.
  *       기둥이 그려지면(3D, 홈을 알고 착륙 상태가 땅이 아니고 고도 0.5 m 이상, 셈 유효) 화살표를 기둥 꼭대기
@@ -27,7 +29,7 @@ MapItemGroup {
             required property var model
             objectName: "mapVehicle_" + model.sysid
             visible: model.hasPosition
-            coordinate: model.coordinate
+            coordinate: model.shownCoordinate
             anchorPoint.x: Theme.mapVehicleSize / 2
             anchorPoint.y: Theme.mapVehicleSize / 2
             sourceItem: Item {
@@ -40,8 +42,9 @@ MapItemGroup {
                     x: Theme.mapVehicleSize / 2
                     y: Theme.mapVehicleSize / 2
                     map: mapVehicles.mapPane.map
-                    coordinate: marker.model.coordinate
-                    heightM: marker.model.hasHome && !marker.model.landed ? marker.model.altitudeRelM : Number.NaN
+                    // 줄이 없어질 때 model의 값이 먼저 사라지므로 형이 있는 marker.coordinate를 읽어요.
+                    coordinate: marker.coordinate
+                    heightM: marker.model.hasHome && !marker.model.landed ? marker.model.shownHeightM : Number.NaN
                     color: marker.model.active ? Theme.mapVehicle : Theme.mapVehicleOther
                     markerSize: Theme.mapVehicleSize
                 }
@@ -60,8 +63,8 @@ MapItemGroup {
                         rotation: {
                             const view = mapVehicles.mapPane.map
                             return MapController.screenHeading(pole.ground, view.width, view.height, view.tilt, view.fieldOfView,
-                                                               view.zoomLevel, marker.model.coordinate.latitude,
-                                                               pole.shown ? pole.heightM : 0, marker.model.heading)
+                                                               view.zoomLevel, marker.coordinate.latitude,
+                                                               pole.shown ? pole.heightM : 0, marker.model.shownHeading)
                         }
                         preferredRendererType: Shape.CurveRenderer
                         ShapePath {

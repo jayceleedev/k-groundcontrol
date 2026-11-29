@@ -1,3 +1,4 @@
+// [0.6.2 5.2 T1] specs/features/0.6.2-vehicle-motion.md
 // [0.6.1 5.3 T1] specs/features/0.6.1-map-tilt.md
 // [0.5.1 5.2] specs/features/0.5.1-map-sharp.md
 // [0.5.0 5.6.4] specs/features/0.5.0-map.md
@@ -54,4 +55,11 @@ inline constexpr double kTiltMin = 30;            // 3D에서 오른쪽 끌기�
 inline constexpr double kTiltMax = 60;            // 가장 큰 기울기(도)예요. 엔진 능력값의 최대이자 끌기의 끝이에요.
 inline constexpr double kTiltPerPixel = 0.25;     // 오른쪽 끌기 1 px에 바뀌는 기울기(도)예요.
 inline constexpr double kPoleMinAltitudeM = 0.5;  // 이 높이(m) 이상만 기둥을 그려요(반올림한 고도 글이 1 m 이상).
+inline constexpr std::chrono::milliseconds kMotionSpan{300};  // 받은 자리까지 이어 그리는 시간이에요(위치 간격 250 ms보다 조금 길어요).
+inline constexpr std::chrono::milliseconds kTurnSpan{100};    // 받은 기수까지 이어 돌리는 시간이에요(자세 간격 100 ms).
+inline constexpr double kMotionJumpM = 100;        // 그린 자리에서 이보다 먼 위치(m)는 이어 그리지 않고 바로 옮겨요.
+inline constexpr double kMotionMinM = 0.05;        // 이보다 덜 움직이면(m) 바로 옮겨요(확대 19에서 0.2 px).
+inline constexpr double kMotionMinRiseM = 0.1;     // 높이가 이보다 덜 바뀌면(m) 움직이지 않은 것으로 봐요.
+inline constexpr double kTurnMinDeg = 0.5;         // 이보다 덜 돌면(도) 바로 돌려요.
+inline constexpr double kMotionMinSpeedMs = 0.5;   // 시동이 꺼진 기체는 대지 속도가 이 값(m/s) 이상일 때만 이어 그려요.
 }

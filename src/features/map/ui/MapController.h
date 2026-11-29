@@ -1,3 +1,4 @@
+// [0.6.2 5.4 T3 T4 T7 T8] specs/features/0.6.2-vehicle-motion.md
 // [0.6.1 5.4 5.5 T3 T4 T6 T7] specs/features/0.6.1-map-tilt.md
 // [0.5.1 5.7] specs/features/0.5.1-map-sharp.md
 // [0.5.0 5.6.9 5.9] specs/features/0.5.0-map.md
@@ -34,6 +35,8 @@ class MapController : public QObject {
     Q_PROPERTY(int activeSysid READ activeSysid NOTIFY activeSysidChanged)
     Q_PROPERTY(QGeoCoordinate activeCoordinate READ activeCoordinate NOTIFY activePositionChanged)
     Q_PROPERTY(bool activeHasPosition READ activeHasPosition NOTIFY activePositionChanged)
+    Q_PROPERTY(QGeoCoordinate shownActive READ shownActive NOTIFY shownActiveChanged)
+    Q_PROPERTY(bool moving READ moving NOTIFY movingChanged)
     Q_PROPERTY(int minZoom READ minZoom CONSTANT)
     Q_PROPERTY(int maxZoom READ maxZoom CONSTANT)
     Q_PROPERTY(int saveViewDelayMs READ saveViewDelayMs CONSTANT)
@@ -96,6 +99,14 @@ public:
     QGeoCoordinate activeCoordinate() const;
     /** 입력: 없어요. 출력: 활성 기체가 있고 isMapPosition이 참이면 참이에요. 실패: 없어요. */
     bool activeHasPosition() const;
+/** 활성 기체를 그리는 자리를 읽어요(따라가기가 가운데에 둬요).
+ * 입력: 없어요.
+ * 출력: 기체 표식의 shownCoordinate와 같은 값이에요. 그리기만 읽고, 판정·송신·글은 activeCoordinate를 읽어요.
+ * 실패: 활성 기체가 없거나 위치 없음이면 무효 좌표예요.
+ */
+    QGeoCoordinate shownActive() const;
+    /** 움직이는 기체가 있는지 읽어요. 입력: 없어요. 출력: 이어 그리거나 이어 도는 기체가 있으면 참이에요(이때만 mapMotion이 돌아요). 실패: 없어요. */
+    bool moving() const;
     /** 입력: 없어요. 출력: 가장 작은 확대(kMinZoom)예요. 실패: 없어요. */
     int minZoom() const;
     /** 입력: 없어요. 출력: 가장 큰 확대(kMaxZoom)예요. 실패: 없어요. */
@@ -154,6 +165,12 @@ public:
     QString storePinnedText() const { return storePinnedText_; }
     /** 입력: 없어요. 출력: 저장소를 쓰지 못했을 때의 문구이며, 크기를 받으면 빈 값이에요. 실패: 없어요. */
     QString storeError() const { return storeError_; }
+/** 움직이는 기체들의 그릴 자리·높이·기수를 지금 때로 옮겨요. MapPane의 mapMotion이 화면 프레임마다 불러요.
+ * 입력: 없어요.
+ * 출력: 기체 표식 목록의 그릴 값과 shownActive가 바뀌고, 움직이는 기체가 없으면 moving이 거짓이 돼요.
+ * 실패: 없어요. 지난 때로 셈하므로 지도 부품이 둘이어도 두 배로 빨라지지 않아요.
+ */
+    Q_INVOKABLE void advance();
 /** 지도 부품이 시작할 곳을 읽어요.
  * 입력: 없어요.
  * 출력: {"lat", "lon", "zoom", "tilt"}이에요. tilt는 저장 값을 tiltFromSaved로 고른 기울기(도, 0 = 위에서 보기)예요.
@@ -303,6 +320,10 @@ signals:
     void activeSysidChanged();
     /** 입력: 없어요. 출력: activeCoordinate·activeHasPosition을 다시 읽도록 알려요. 실패: 없어요. */
     void activePositionChanged();
+    /** 활성 기체의 그린 자리나 활성 기체가 바뀌었음을 알려요. 입력: 없어요. 출력: shownActive를 다시 읽도록 알려요. 실패: 없어요. */
+    void shownActiveChanged();
+    /** moving이 바뀌었음을 알려요. 입력: 없어요. 출력: moving을 다시 읽도록 알려요. 실패: 없어요. */
+    void movingChanged();
     /** 입력: 없어요. 출력: tileStoreLimitMb를 다시 읽도록 알려요. 실패: 없어요. */
     void tileStoreLimitMbChanged();
     /** 입력: 없어요. 출력: trailMinMeters를 다시 읽도록 알려요. 실패: 없어요. */

@@ -1,3 +1,4 @@
+// [0.6.2 5.5 T3 T4 T8] specs/features/0.6.2-vehicle-motion.md
 // [0.6.1 5.8 T3 T5 T6] specs/features/0.6.1-map-tilt.md
 // [0.6.0 5.9] specs/features/0.6.0-fly.md
 // [0.5.1 5.9] specs/features/0.5.1-map-sharp.md
@@ -8,7 +9,8 @@
  * 출력: 안의 Map을 map 별칭으로 내놓아요. MapController.lastView()의 가운데·확대에서 시작하고(처음이면 36.5·127.8·7),
  *       기울기는 제어 단추가 있는 부품(showControls)만 저장 값에서, 없는 부품은 위에서 보기로 시작해요.
  *       tilted(3D인지)를 내요. 3D에서는 축척 막대를 숨기고, 영역 고르기에 들어가면 위에서 보기로 바꿔요.
- *       MapController.layers의 모든 레이어를 order 순서(z)로 얹어요. 따라가기가 켜져 있으면 활성 기체를 가운데에 둬요.
+ *       MapController.layers의 모든 레이어를 order 순서(z)로 얹어요. 따라가기가 켜져 있으면 활성 기체를 그린 자리(shownActive)를 가운데에 둬요.
+ *       움직이는 기체가 있을 때만(MapController.moving) mapMotion이 화면 프레임마다 MapController.advance()를 불러 이어 그려요.
  *       지도 누르기를 tapped로 내요(레이어가 mapPane으로 들어요).
  * 실패: 레이어 컴포넌트를 만들지 못하면 MapController.reportLayerFailed로 남기고 그 레이어만 빼요.
  */
@@ -61,7 +63,7 @@ Item {
             const arm = MapController.activeSysid !== -1 && MapController.autoFollow
             pane.follow = arm && MapController.activeHasPosition
             pane.armPending = arm && !MapController.activeHasPosition
-            if (pane.follow) canvas.center = MapController.activeCoordinate
+            if (pane.follow) canvas.center = MapController.shownActive
         }
         MapInput {
             map: canvas
@@ -115,7 +117,7 @@ Item {
             }
         }
     }
-    // 따라가기 ①②③④: 부품마다 활성 기체의 위치·바뀜과 자동 켜기 설정을 들어요.
+    // 따라가기 ①②③④: 부품마다 활성 기체의 위치·그린 자리·바뀜과 자동 켜기 설정을 들어요.
     Connections {
         target: MapController
         function onActivePositionChanged() {
@@ -124,17 +126,26 @@ Item {
                 pane.follow = true
                 pane.armPending = false
             }
-            if (pane.follow) canvas.center = MapController.activeCoordinate
+            if (pane.follow) canvas.center = MapController.shownActive
+        }
+        function onShownActiveChanged() {
+            if (pane.follow && MapController.shownActive.isValid) canvas.center = MapController.shownActive
         }
         // 활성 기체가 바뀌면 사용자가 꺼 두었어도 자동 켜기 설정대로 다시 정해요. 같은 기체 동안은 다시 켜지 않아요.
         function onActiveSysidChanged() {
             const arm = MapController.activeSysid !== -1 && MapController.autoFollow
             pane.follow = arm && MapController.activeHasPosition
             pane.armPending = arm && !MapController.activeHasPosition
-            if (pane.follow) canvas.center = MapController.activeCoordinate
+            if (pane.follow) canvas.center = MapController.shownActive
         }
         // 설정을 끄면 기다리던 자동 켜기만 거두고 지금의 따라가기는 그대로 둬요.
         function onAutoFollowChanged() { if (!MapController.autoFollow) pane.armPending = false }
+    }
+    // 움직이는 기체가 있을 때만 화면 프레임마다 그릴 자리를 지금 때로 옮겨요. 쉬면 멈추고 다시 그리지 않아요.
+    FrameAnimation {
+        objectName: "mapMotion"
+        running: MapController.moving
+        onTriggered: MapController.advance()
     }
     // 보던 곳 저장은 rememberView인 부품만, 지도가 saveViewDelayMs 동안 멈춘 뒤에 해요.
     TimerBox {

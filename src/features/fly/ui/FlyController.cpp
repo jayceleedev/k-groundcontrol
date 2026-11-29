@@ -1,3 +1,4 @@
+// [0.6.1 5.12 T8] specs/features/0.6.1-map-tilt.md
 // [0.6.0 §12 2] specs/features/0.6.0-fly.md
 // [0.6.0 5.11.8] specs/features/0.6.0-fly.md
 #include "FlyController.h"
@@ -11,6 +12,7 @@
 #include <QCoreApplication>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 namespace kgc::fly {
 using kgc::vehicle::firmware::TakeoffKind;
 FlyController::FlyController(kgc::vehicle::registry::VehicleRegistry& vehicles, kgc::ui::TopbarSlot& topbar)
@@ -227,6 +229,11 @@ QString FlyController::targetText() const
 {
     if (!targetVisible()) return {};
     return QCoreApplication::translate("Fly", QT_TRANSLATE_NOOP("Fly", "목표 %1 m")).arg(lengthNumber(service_->target().altitudeRelM));
+}
+double FlyController::targetAltitude() const
+{
+    if (!targetVisible()) return std::numeric_limits<double>::quiet_NaN();
+    return service_->target().altitudeRelM;
 }
 bool FlyController::loiterVisible() const { return service_ && service_->loiter().show; }
 double FlyController::loiterRadius() const { return service_ ? service_->loiter().radiusM : 0.0; }

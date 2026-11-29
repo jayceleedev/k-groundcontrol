@@ -1,3 +1,4 @@
+// [0.6.1 5.12 T8] specs/features/0.6.1-map-tilt.md
 // [0.6.0 §12 2] specs/features/0.6.0-fly.md
 // [0.6.0 5.11.8] specs/features/0.6.0-fly.md
 #pragma once
@@ -60,6 +61,7 @@ class FlyController : public QObject {
     Q_PROPERTY(bool targetPending READ targetPending NOTIFY targetChanged)
     Q_PROPERTY(QGeoCoordinate targetCoordinate READ targetCoordinate NOTIFY targetChanged)
     Q_PROPERTY(QString targetText READ targetText NOTIFY targetChanged)
+    Q_PROPERTY(double targetAltitude READ targetAltitude NOTIFY targetChanged)
     Q_PROPERTY(bool loiterVisible READ loiterVisible NOTIFY loiterChanged)
     Q_PROPERTY(double loiterRadius READ loiterRadius NOTIFY loiterChanged)
     Q_PROPERTY(QString loiterText READ loiterText NOTIFY loiterChanged)
@@ -134,14 +136,16 @@ public:
     double guidedAltitudeTo() const;
     /** 입력: 없어요. 출력: 활성 기체 위치이며 모르면 무효 좌표예요. 실패: 없어요. */
     QGeoCoordinate vehicleCoordinate() const;
-    /** 지도에 그릴 여기로 가기 목표 표식의 값(보이기·대기·좌표·고도 글)을 서비스의 target에서 읽어요.
+    /** 지도에 그릴 여기로 가기 목표 표식의 값(보이기·대기·좌표·고도 글·고도)을 서비스의 target에서 읽어요.
      * 입력: 없어요. 출력: 목표가 Sending·Accepted·Confirmed면 보이기 참, Sending이면 대기(점선) 참, 좌표와 "목표 50 m" 글이에요.
-     * 실패: 기체나 목표가 없으면 거짓·무효 좌표·빈 글이에요.
+     *       고도 targetAltitude(홈 기준 m, 목표가 없으면 NaN)는 목표 기둥(MapPole)의 높이예요.
+     * 실패: 기체나 목표가 없으면 거짓·무효 좌표·빈 글·NaN이에요.
      */
     bool targetVisible() const;
     bool targetPending() const;
     QGeoCoordinate targetCoordinate() const;
     QString targetText() const;
+    double targetAltitude() const;
     /** 지도에 그릴 선회 원의 값(보이기·반지름·글)을 서비스의 loiter에서 읽어요.
      * 입력: 없어요. 출력: 선회 원을 그릴지, 반지름(m), "반지름 80 m" 글이에요.
      * 실패: 기체가 없거나 원이 없으면 거짓·0·빈 글이에요.

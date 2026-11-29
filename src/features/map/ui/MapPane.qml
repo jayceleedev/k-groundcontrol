@@ -131,7 +131,7 @@ Item {
     TimerBox {
         id: saveViewTimer
         interval: MapController.saveViewDelayMs
-        onTriggered: MapController.saveView(canvas.center.latitude, canvas.center.longitude, canvas.zoomLevel)
+        onTriggered: MapController.saveView(canvas.center.latitude, canvas.center.longitude, canvas.zoomLevel, canvas.tilt)
     }
     Connections {
         target: canvas

@@ -5,6 +5,7 @@
     {"id": "map.lastLatitude", "type": "double", "default": 36.5, "min": -85, "max": 85, "labelKey": "마지막 지도 위도", "category": "map"},
     {"id": "map.lastLongitude", "type": "double", "default": 127.8, "min": -180, "max": 180, "labelKey": "마지막 지도 경도", "category": "map"},
     {"id": "map.lastZoom", "type": "double", "default": 7, "min": 2, "max": 20, "labelKey": "마지막 지도 확대", "category": "map"},
+    {"id": "map.lastTilt", "type": "double", "default": 0, "min": 0, "max": 60, "labelKey": "마지막 지도 기울기", "category": "map"},
     {"id": "map.tileStoreLimitMb", "type": "int", "default": 2048, "min": 256, "max": 102400, "labelKey": "본 타일 저장 한도", "category": "map"},
     {"id": "map.trailMinMeters", "type": "double", "default": 1, "min": 0.1, "max": 100, "labelKey": "궤적 점 간격", "category": "map"},
     {"id": "map.trailMaxPoints", "type": "int", "default": 20000, "min": 1000, "max": 200000, "labelKey": "궤적 최대 점 수", "category": "map"},

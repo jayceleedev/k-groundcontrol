@@ -1,3 +1,4 @@
+// [0.6.1 5.4 T6] specs/features/0.6.1-map-tilt.md
 // [0.5.1 5.6] specs/features/0.5.1-map-sharp.md
 // [0.5.0 5.6.5 5.6.8] specs/features/0.5.0-map.md
 #include "MapServicePrivate.h"
@@ -7,6 +8,7 @@
 #include "TileMath.h"
 #include "TileSource.h"
 #include "TileStore.h"
+#include "TiltMath.h"
 #include "ZoomStep.h"
 #include <kgc/app/i18n/Translator.h>
 #include <kgc/app/log/Log.h>
@@ -138,7 +140,8 @@ void MapService::clearTrails() { d_->trails.clear(); }
 SavedView MapService::lastView() const
 {
     // 0.5.0이 남긴 소수 확대(14.6 등)도 정수 층으로 열어요.
-    return {settings::lastLatitude(), settings::lastLongitude(), std::round(settings::lastZoom())};
+    return {settings::lastLatitude(), settings::lastLongitude(), std::round(settings::lastZoom()),
+            tiltFromSaved(settings::lastTilt())};
 }
 void MapService::saveView(SavedView view)
 {
@@ -146,6 +149,7 @@ void MapService::saveView(SavedView view)
     settings::setLastLatitude(std::clamp(view.lat, settings::lastLatitudeMin(), settings::lastLatitudeMax()));
     settings::setLastLongitude(std::clamp(view.lon, settings::lastLongitudeMin(), settings::lastLongitudeMax()));
     settings::setLastZoom(std::clamp(view.zoom, settings::lastZoomMin(), settings::lastZoomMax()));
+    settings::setLastTilt(std::clamp(view.tilt, settings::lastTiltMin(), settings::lastTiltMax()));
 }
 TileSource& tileSource(MapService& service) { return *service.d_->source; }
 }

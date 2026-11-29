@@ -1,3 +1,4 @@
+// [0.6.1 5.4 5.5 T3 T4 T6 T7] specs/features/0.6.1-map-tilt.md
 // [0.5.1 5.7] specs/features/0.5.1-map-sharp.md
 // [0.5.0 5.6.9 5.9 T22 T25] specs/features/0.5.0-map.md
 #include "MapController.h"
@@ -7,6 +8,7 @@
 #include "ScaleBar.h"
 #include "SizeText.h"
 #include "TileMath.h"
+#include "TiltMath.h"
 #include "Trail.h"
 #include "VehicleMarkerModel.h"
 #include "ZoomStep.h"
@@ -99,6 +101,7 @@ bool MapController::activeHasPosition() const { return activeCoordinate().isVali
 int MapController::minZoom() const { return kMinZoom; }
 int MapController::maxZoom() const { return kMaxZoom; }
 int MapController::saveViewDelayMs() const { return kSaveViewDelayMs; }
+double MapController::tiltDefault() const { return kTiltDefault; }
 int MapController::tilePixelRatio() const { return service_.tilePixelRatio(); }
 double MapController::wheelGestureTimeout() const
 {
@@ -122,9 +125,24 @@ void MapController::setAutoFollow(bool value) { settings::setAutoFollow(value); 
 QVariantMap MapController::lastView() const
 {
     const auto view = service_.lastView();
-    return {{QStringLiteral("lat"), view.lat}, {QStringLiteral("lon"), view.lon}, {QStringLiteral("zoom"), view.zoom}};
+    return {{QStringLiteral("lat"), view.lat}, {QStringLiteral("lon"), view.lon}, {QStringLiteral("zoom"), view.zoom},
+            {QStringLiteral("tilt"), view.tilt}};
 }
-void MapController::saveView(double lat, double lon, double zoom) { service_.saveView({lat, lon, zoom}); }
+void MapController::saveView(double lat, double lon, double zoom, double tilt) { service_.saveView({lat, lon, zoom, tilt}); }
+QVariantMap MapController::poleOffset(QPointF ground, double width, double height, double tilt, double fieldOfView, double zoom,
+                                      double latitude, double heightM, double minLength) const
+{
+    // 같은 이름의 멤버를 스스로 부르지 않도록 순수 함수는 이름공간을 붙여 불러요.
+    const auto offset = kgc::map::poleOffset({width, height, tilt, fieldOfView, zoom}, ground.x(), ground.y(), latitude, heightM,
+                                             minLength);
+    return {{QStringLiteral("valid"), offset.valid}, {QStringLiteral("dx"), offset.dx}, {QStringLiteral("dy"), offset.dy}};
+}
+double MapController::screenHeading(QPointF ground, double width, double height, double tilt, double fieldOfView, double zoom,
+                                    double latitude, double heightM, double heading) const
+{
+    return kgc::map::screenHeading({width, height, tilt, fieldOfView, zoom}, ground.x(), ground.y(), latitude, heightM, heading);
+}
+double MapController::dragTilt(double startTilt, double dyPixels) const { return kgc::map::dragTilt(startTilt, dyPixels); }
 QVariantList MapController::trailOf(int sysid) const
 {
     QVariantList path;

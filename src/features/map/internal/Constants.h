@@ -1,3 +1,4 @@
+// [0.6.1 5.3 T1] specs/features/0.6.1-map-tilt.md
 // [0.5.1 5.2] specs/features/0.5.1-map-sharp.md
 // [0.5.0 5.6.4] specs/features/0.5.0-map.md
 #pragma once
@@ -47,4 +48,10 @@ inline constexpr double kZoomEpsilon = 1e-6;
 inline constexpr double kHighDpiMinRatio = 1.15;
 // 2배 타일 한 장의 바이트가 1배의 약 몇 배인지예요(영역 받기 크기 어림에 써요).
 inline constexpr qint64 kHighDpiBytesFactor = 4;
+inline constexpr double kFieldOfView = 20;        // 지도 카메라 시야각(도)이에요. 엔진 능력값의 최소이자 최대예요.
+inline constexpr double kTiltDefault = 45;        // 3D 단추가 여는 기울기(도)예요.
+inline constexpr double kTiltMin = 30;            // 3D에서 오른쪽 끌기로 갈 수 있는 가장 작은 기울기(도)예요.
+inline constexpr double kTiltMax = 60;            // 가장 큰 기울기(도)예요. 엔진 능력값의 최대이자 끌기의 끝이에요.
+inline constexpr double kTiltPerPixel = 0.25;     // 오른쪽 끌기 1 px에 바뀌는 기울기(도)예요.
+inline constexpr double kPoleMinAltitudeM = 0.5;  // 이 높이(m) 이상만 기둥을 그려요(반올림한 고도 글이 1 m 이상).
 }

@@ -1,3 +1,4 @@
+// [0.6.1 5.4 5.5 T3 T4 T6 T7] specs/features/0.6.1-map-tilt.md
 // [0.5.1 5.7] specs/features/0.5.1-map-sharp.md
 // [0.5.0 5.6.9 5.9] specs/features/0.5.0-map.md
 #pragma once
@@ -7,6 +8,7 @@
 #include <QGeoCoordinate>
 #include <QGeoRectangle>
 #include <QMetaObject>
+#include <QPointF>
 #include <QPointer>
 #include <QQmlEngine>
 #include <QStringList>
@@ -35,6 +37,7 @@ class MapController : public QObject {
     Q_PROPERTY(int minZoom READ minZoom CONSTANT)
     Q_PROPERTY(int maxZoom READ maxZoom CONSTANT)
     Q_PROPERTY(int saveViewDelayMs READ saveViewDelayMs CONSTANT)
+    Q_PROPERTY(double tiltDefault READ tiltDefault CONSTANT)
     Q_PROPERTY(int tilePixelRatio READ tilePixelRatio NOTIFY tilePixelRatioChanged)
     Q_PROPERTY(double wheelGestureTimeout READ wheelGestureTimeout CONSTANT)
     Q_PROPERTY(int tileStoreLimitMb READ tileStoreLimitMb WRITE setTileStoreLimitMb NOTIFY tileStoreLimitMbChanged)
@@ -99,6 +102,8 @@ public:
     int maxZoom() const;
     /** 입력: 없어요. 출력: 지도가 멈춘 뒤 본 곳을 저장하기까지의 시간(kSaveViewDelayMs, ms)이에요. 실패: 없어요. */
     int saveViewDelayMs() const;
+    /** 입력: 없어요. 출력: 3D 단추가 여는 기울기(kTiltDefault, 45°)예요. 실패: 없어요. */
+    double tiltDefault() const;
     /** 지금 타일 화소 배수를 읽어요. 입력: 없어요. 출력: 서비스의 타일 화소 배수(1 또는 2)예요. 실패: 없어요. */
     int tilePixelRatio() const;
     /** 휠 몸짓이 끝나는 쉼 시간을 읽어요(mapWheel의 activeTimeout이에요).
@@ -151,16 +156,38 @@ public:
     QString storeError() const { return storeError_; }
 /** 지도 부품이 시작할 곳을 읽어요.
  * 입력: 없어요.
- * 출력: {"lat", "lon", "zoom"}이에요.
+ * 출력: {"lat", "lon", "zoom", "tilt"}이에요. tilt는 저장 값을 tiltFromSaved로 고른 기울기(도, 0 = 위에서 보기)예요.
  * 실패: 없어요.
  */
     Q_INVOKABLE QVariantMap lastView() const;
 /** 가운데 지도를 본 곳을 저장해요.
- * 입력: 가운데 위도 lat, 경도 lon, 확대 zoom이에요.
+ * 입력: 가운데 위도 lat, 경도 lon, 확대 zoom, 기울기 tilt(도)예요.
  * 출력: 서비스가 설정 범위로 잘라 써요.
  * 실패: 없어요.
  */
-    Q_INVOKABLE void saveView(double lat, double lon, double zoom);
+    Q_INVOKABLE void saveView(double lat, double lon, double zoom, double tilt);
+/** 땅 점 위 heightM m의 기둥 꼭대기가 땅 점에서 화면으로 얼마나 떨어져 있는지 구해요(MapPole이 불러요).
+ * 입력: 땅 점의 화면 위치 ground(Map.fromCoordinate(좌표, false)), 지도 크기 width·height(px), 기울기 tilt·시야각 fieldOfView(도),
+ *       확대 zoom, 땅 점의 위도 latitude, 홈 기준 높이 heightM(m), 꼭대기까지의 최소 화면 길이 minLength(px)예요.
+ * 출력: {"valid": 셈이 맞는지, "dx", "dy": 땅 점 기준 꼭대기의 화면 위치(px, 오른쪽·아래가 +)}(순수 함수 poleOffset 그대로)예요.
+ * 실패: 위에서 보기·높이 모름·0.5 m 미만·셈 무효면 {"valid": false, "dx": 0, "dy": 0}이에요.
+ */
+    Q_INVOKABLE QVariantMap poleOffset(QPointF ground, double width, double height, double tilt, double fieldOfView, double zoom,
+                                       double latitude, double heightM, double minLength) const;
+/** 땅 점 위 heightM m에서 기수 heading이 화면에서 가리키는 각을 구해요(기체 화살표의 rotation에 써요).
+ * 입력: 땅 점의 화면 위치 ground, 지도 크기 width·height(px), 기울기 tilt·시야각 fieldOfView(도), 확대 zoom,
+ *       땅 점의 위도 latitude, 높이 heightM(m, 0 이하·NaN이면 땅), 기수 heading(북 0°, 시계 방향)이에요.
+ * 출력: 화면 위를 0°로 시계 방향인 각(도, [0, 360))이에요(순수 함수 screenHeading 그대로). 위에서 보기에서는 접은 heading이에요.
+ * 실패: 셈이 무효면 heading을 [0, 360)으로 접은 값이에요.
+ */
+    Q_INVOKABLE double screenHeading(QPointF ground, double width, double height, double tilt, double fieldOfView, double zoom,
+                                     double latitude, double heightM, double heading) const;
+/** 오른쪽 끌기로 바뀐 기울기를 구해요(MapInput의 mapTiltDrag가 불러요).
+ * 입력: 끌기를 시작할 때의 기울기 startTilt(도)와 지금 y − 누른 y인 dyPixels(px)예요.
+ * 출력: 1 px에 0.25°, 위로 끌면 더 기운 기울기를 30~60°로 자른 값이에요(순수 함수 dragTilt 그대로).
+ * 실패: 없어요.
+ */
+    Q_INVOKABLE double dragTilt(double startTilt, double dyPixels) const;
 /** 기체 한 대의 궤적을 읽어요(궤적 레이어가 처음 그릴 때 써요).
  * 입력: 기체 번호 sysid예요.
  * 출력: 오래된 점부터의 궤적(좌표 목록)이며, 없으면 빈 목록이에요.

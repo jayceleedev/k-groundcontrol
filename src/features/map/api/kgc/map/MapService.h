@@ -1,3 +1,4 @@
+// [0.6.1 5.4 T6] specs/features/0.6.1-map-tilt.md
 // [0.5.1 5.6] specs/features/0.5.1-map-sharp.md
 // [0.5.0 5.6.2 5.6.5 5.6.8] specs/features/0.5.0-map.md
 #pragma once
@@ -15,12 +16,12 @@ namespace kgc::app::i18n { class Translator; }
 namespace kgc::vehicle::registry { class VehicleRegistry; }
 namespace kgc::map {
 class TileSource;
-/** 지도 부품이 시작하는 곳(가운데 위도·경도와 확대)이에요.
+/** 지도 부품이 시작하는 곳(가운데 위도·경도와 확대, 기울기)이에요.
  * 입력: 없어요.
- * 출력: 위도 lat, 경도 lon(도), 확대 zoom이에요.
+ * 출력: 위도 lat, 경도 lon(도), 확대 zoom, 기울기 tilt(도, 0 = 위에서 보기)예요.
  * 실패: 없어요.
  */
-struct SavedView { double lat; double lon; double zoom; };
+struct SavedView { double lat; double lon; double zoom; double tilt; };
 /** 모든 지도 부품이 같이 쓰는 타일 받기·저장·지도 종류·궤적·영역 받기를 맡는 전역 서비스예요.
  * 입력: Http, 기체 등록부, 번역기, 시험용 타일 서버 주소(비면 Google), 연결된 화면들의 배율이에요. Composition이 하나 만들어요.
  * 출력: 지도 종류·언어·타일 화소 배수·저장소 크기·궤적·영역 받기 작업과 그 바뀜 시그널이에요. 타일 저장소는 워커 스레드에서 돌아요.
@@ -148,14 +149,15 @@ public:
     void clearTrails();
 /** 지도 부품이 시작할 곳을 읽어요.
  * 입력: 없어요.
- * 출력: 가운데 지도를 마지막으로 본 곳이며, 처음이면 설정 기본값(36.5, 127.8, 확대 7)이에요.
+ * 출력: 가운데 지도를 마지막으로 본 곳이며, 처음이면 설정 기본값(36.5, 127.8, 확대 7, 기울기 0)이에요.
  *       확대는 저장된 값을 반올림한 정수 층이에요(0.5.0이 남긴 14.6도 15로 열어요).
+ *       기울기는 저장된 값을 tiltFromSaved로 고른 값이에요(0은 위에서 보기, 0 초과 30 미만은 30; 설정 범위 0~60 밖의 저장 값은 기본값 0으로 읽혀 위에서 보기).
  * 실패: 없어요.
  */
     SavedView lastView() const;
 /** 가운데 지도를 본 곳을 저장해요.
- * 입력: 본 곳 view예요.
- * 출력: 세 값을 각 설정의 범위로 잘라 운영 설정에 써요.
+ * 입력: 본 곳 view(가운데 위도·경도, 확대, 기울기 tilt(도))예요.
+ * 출력: 네 값을 각 설정의 범위로 잘라 운영 설정에 써요(기울기는 map.lastTilt, 0~60).
  * 실패: 유한하지 않은 값은 저장되지 않아요.
  */
     void saveView(SavedView view);

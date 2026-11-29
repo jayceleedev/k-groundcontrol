@@ -1,3 +1,4 @@
+// [0.6.1 5.13 T7] specs/features/0.6.1-map-tilt.md
 // [0.6.0 5.8] specs/features/0.6.0-fly.md
 // [0.5.0 S5] specs/features/0.5.0-map.md
 // [0.4.2 6.4] specs/features/0.4.2-param-tree.md
@@ -153,6 +154,10 @@ QtObject {
     readonly property int mapControlGap: Math.round(6 * uiScale)
     readonly property int mapCardWidth: Math.round(300 * uiScale)
     readonly property int mapSelectionWidth: Math.round(2 * uiScale)
+    // 고도 기둥 선 두께와 표식 가장자리부터 잰 기둥 최소 길이(MapPole이 표식 반을 더해요), 기둥 선의 불투명도예요.
+    readonly property int mapPoleWidth: Math.round(2 * uiScale)
+    readonly property int mapPoleMinLength: Math.round(16 * uiScale)
+    readonly property real mapPoleOpacity: 0.75
     // 여기로 가기 목표 표식의 크기와 선 두께, 선회 원 선 두께예요.
     readonly property int flyTargetSize: Math.round(22 * uiScale)
     readonly property int flyTargetLineWidth: Math.round(2 * uiScale)
@@ -232,6 +237,7 @@ QtObject {
     readonly property color mapHome: current.mapHome
     readonly property color mapHomeInk: current.mapHomeInk
     readonly property color mapSelection: current.mapSelection
+    readonly property color mapShadow: current.mapShadow
     readonly property color flyTarget: current.flyTarget
     readonly property color flyLoiter: current.flyLoiter
     readonly property int order: current.order

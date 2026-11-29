@@ -1,3 +1,4 @@
+// [0.6.1 5.1 T3] specs/features/0.6.1-map-tilt.md
 // [0.5.1 5.5] specs/features/0.5.1-map-sharp.md
 // [0.5.0 5.6.7] specs/features/0.5.0-map.md
 #include "KgcMappingEngine.h"
@@ -14,7 +15,12 @@ KgcMappingEngine::KgcMappingEngine(TileSource& source, QGeoServiceProvider::Erro
     capabilities.setMinimumZoomLevel(kMinZoom);
     capabilities.setMaximumZoomLevel(kMaxZoom);
     capabilities.setSupportsBearing(false);
-    capabilities.setSupportsTilting(false);
+    // 기울기는 0~60°, 시야각은 20° 하나예요. Qt가 지도를 초기화할 때 시야각을 이 범위로 잘라요.
+    capabilities.setSupportsTilting(true);
+    capabilities.setMinimumTilt(0);
+    capabilities.setMaximumTilt(kTiltMax);
+    capabilities.setMinimumFieldOfView(kFieldOfView);
+    capabilities.setMaximumFieldOfView(kFieldOfView);
     capabilities.setOverzoomEnabled(false);
     setCameraCapabilities(capabilities);
     setTileSize(QSize(kTileSize, kTileSize));

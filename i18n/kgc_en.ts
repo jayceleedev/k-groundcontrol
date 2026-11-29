@@ -2936,6 +2936,11 @@
         <translation>Map type</translation>
     </message>
     <message>
+        <location filename="../src/features/map/ui/MapControls.qml" line="76"/>
+        <source>3D 보기</source>
+        <translation>3D view</translation>
+    </message>
+    <message>
         <location filename="../src/features/map/ui/MapControls.qml" line="68"/>
         <source>기체 따라가기</source>
         <translation>Follow vehicle</translation>

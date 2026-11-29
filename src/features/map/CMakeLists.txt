@@ -1,3 +1,4 @@
+# [0.6.1 5.7] specs/features/0.6.1-map-tilt.md
 # [0.6.0 5.1] specs/features/0.6.0-fly.md
 # [0.5.0 5.6.1 5.6.9] specs/features/0.5.0-map.md
 # Qt 비공개 API는 지도 geoservice만 써요(BASE §2, 검사 qt_private). 그래서 비공개 구성 요소는 이 파일에서만 찾아요.
@@ -7,7 +8,7 @@ file(GLOB headers CONFIGURE_DEPENDS api/kgc/map/*.h)
 file(GLOB internal_sources CONFIGURE_DEPENDS internal/*.h internal/*.cpp)
 file(GLOB geoservice_sources CONFIGURE_DEPENDS internal/geoservice/*.h internal/geoservice/*.cpp)
 set(qml_files ui/MapPane.qml ui/MapInput.qml ui/MapControls.qml ui/MapScaleBar.qml ui/MapDownloadCard.qml
-    ui/TrailLayer.qml ui/HomeLayer.qml ui/VehicleLayer.qml)
+    ui/TrailLayer.qml ui/HomeLayer.qml ui/VehicleLayer.qml ui/MapPole.qml)
 foreach(file IN LISTS qml_files)
     get_filename_component(name "${file}" NAME)
     set_source_files_properties("${file}" PROPERTIES QT_RESOURCE_ALIAS "${name}")

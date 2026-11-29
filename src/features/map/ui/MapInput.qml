@@ -1,3 +1,4 @@
+// [0.6.1 5.9 T4] specs/features/0.6.1-map-tilt.md
 // [0.6.0 5.9] specs/features/0.6.0-fly.md
 // [0.5.1 5.8] specs/features/0.5.1-map-sharp.md
 // [0.5.0 5.6.9] specs/features/0.5.0-map.md
@@ -6,7 +7,9 @@
  * 출력: 지도를 옮기고 확대하며, 사용자가 지도를 끌면 userPanned, 고르는 동안 selectionMoved, 손을 떼면 selectionDone(geoRectangle)을 내요.
  *       끌지 않은 한 번 누르기는 지도를 바꾸지 않고 tapped(좌표, 화면 점)를 내요.
  *       확대는 정수 층으로 맞춰요(최소 확대만 예외). 휠은 모은 값 120마다 한 층, 핀치는 놓을 때 가까운 층으로 바로 맞춰요.
- *       따라가기 중의 휠·핀치는 지도 가운데(기체)를 기준으로 확대해요. 방위·기울기는 바꾸지 않아요.
+ *       따라가기 중의 휠·핀치는 지도 가운데(기체)를 기준으로 확대해요. 방위는 바꾸지 않아요.
+ *       3D(기울기 > 0)일 때만 마우스·터치패드의 오른쪽 단추 세로 끌기로 기울기를 30~60°로 바꿔요(위로 끌면 더 기울어요,
+ *       1 px에 0.25°). 가운데·확대·따라가기는 그대로예요. 터치 끌기는 기울이지 않고 지도를 옮겨요.
  * 실패: 영역 고르는 중의 누르기는 tapped를 내지 않아요. 다른 항목·핸들러가 이미 쥔 누름은 가져가지 않아요.
  */
 import QtQuick
@@ -32,6 +35,8 @@ Item {
     // 핀치를 시작할 때의 확대와 핀치의 마지막 가운데 점이에요(놓은 뒤에는 centroid를 믿을 수 없어요).
     property real pinchStartZoom: 0
     property point pinchPoint
+    // 오른쪽 끌기를 시작할 때의 기울기예요.
+    property real tiltStart: 0
     signal userPanned()
     signal selectionMoved(var area)
     signal selectionDone(var area)
@@ -137,5 +142,22 @@ Item {
             input.pinchPoint = centroid.position
             input.zoomAround(input.map.zoomLevel + Math.log2(delta), input.startCentroid, centroid.position)
         }
+    }
+    // 누른 점부터 잰 세로 움직임으로 기울기를 정해요. 가로 움직임은 보지 않고 가운데·확대는 바꾸지 않아요.
+    DragHandler {
+        objectName: "mapTiltDrag"
+        target: null
+        enabled: input.map.tilt > 0 && !input.selecting
+        acceptedButtons: Qt.RightButton
+        // 터치는 기울이지 않아요. 한 손가락 터치 끌기는 mapDrag가 지도를 옮겨요(결정 4).
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        xAxis.enabled: false
+        grabPermissions: PointerHandler.ApprovesTakeOverByAnything
+        onActiveChanged: {
+            if (!active) return
+            input.tiltStart = input.map.tilt
+            input.map.tilt = MapController.dragTilt(input.tiltStart, centroid.position.y - centroid.pressPosition.y)
+        }
+        onTranslationChanged: if (active) input.map.tilt = MapController.dragTilt(input.tiltStart, centroid.position.y - centroid.pressPosition.y)
     }
 }

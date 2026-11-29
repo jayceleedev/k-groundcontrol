@@ -59,3 +59,4 @@ current-location outline/current-location
 stack-2 outline/stack-2
 eraser outline/eraser
 download outline/download
+badge-3d outline/badge-3d

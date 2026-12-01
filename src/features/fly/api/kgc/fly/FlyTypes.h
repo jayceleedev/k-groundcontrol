@@ -1,3 +1,4 @@
+// [0.7.0 3.10] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.11.2] specs/features/0.6.0-fly.md
 #pragma once
 #include <kgc/vehicle/firmware/FirmwarePlugin.h>
@@ -46,7 +47,7 @@ struct FlyCapabilities {
     bool land = false, rtl = false, pause = false, goTo = false;
     bool loitersAtTarget = false;                  // 도착하면 도는지(창 안내)
     QList<kgc::vehicle::firmware::FlightMode> modes;
-    QList<std::uint32_t> launchOnArmModes;         // 시동을 걸면 곧바로 이륙하는 모드(플러그인 값, '시동' 흐림)
+    QList<std::uint32_t> launchOnArmModes;         // 시동을 걸면 곧바로 이륙하거나 달리는 모드(이륙·미션 모드; 플러그인 값, '시동' 흐림)
     bool operator==(const FlyCapabilities&) const = default;
 };
 /** 지금 누를 수 있는 비행 단추를 모아요.

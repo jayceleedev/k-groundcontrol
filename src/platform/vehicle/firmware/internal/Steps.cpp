@@ -1,3 +1,4 @@
+// [0.7.0 3.6 T3] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.5 T6] specs/features/0.6.0-fly.md
 #include "Steps.h"
 #include <kgc/comm/mavlink/Mavlink.h>
@@ -40,5 +41,21 @@ CommandStep repositionStep(std::uint8_t frame, float param4, std::int32_t x, std
 std::uint32_t px4Mode(std::uint32_t main, std::uint32_t sub)
 {
     return (main << 16) | (sub << 24);
+}
+CommandStep missionCurrentStep(int seq)
+{
+    CommandStep step;
+    step.command = MAV_CMD_DO_SET_MISSION_CURRENT;
+    step.param1 = static_cast<float>(seq);
+    return step;
+}
+CommandStep missionStartStep(int firstSeq, QList<std::uint32_t> modes, std::optional<bool> armed)
+{
+    CommandStep step;
+    step.command = MAV_CMD_MISSION_START;
+    step.param1 = static_cast<float>(firstSeq);
+    step.confirmModes = std::move(modes);
+    step.confirmArmed = armed;
+    return step;
 }
 }

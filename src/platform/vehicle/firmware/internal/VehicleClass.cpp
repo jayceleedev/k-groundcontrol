@@ -1,3 +1,4 @@
+// [0.7.0 3.4 T3] specs/features/0.7.0-mission-code.md
 // [0.6.0 §12 1] specs/features/0.6.0-fly.md
 // [0.6.0 5.5 T5] specs/features/0.6.0-fly.md
 #include <kgc/vehicle/firmware/FirmwarePlugin.h>
@@ -36,6 +37,17 @@ VehicleClass vehicleClassOf(int mavType, int vtolState)
     if (isMulticopterType(mavType)) return VehicleClass::Multicopter;
     if (mavType <= MAV_TYPE_GENERIC) return VehicleClass::Unknown;
     return VehicleClass::Other;
+}
+int vehicleTypeOf(VehicleClass vehicleClass)
+{
+    switch (vehicleClass) {
+    case VehicleClass::Multicopter: return MAV_TYPE_QUADROTOR;
+    case VehicleClass::FixedWing: return MAV_TYPE_FIXED_WING;
+    case VehicleClass::Vtol: return MAV_TYPE_VTOL_FIXEDROTOR;
+    case VehicleClass::Other: return MAV_TYPE_GROUND_ROVER;
+    case VehicleClass::Unknown: break;
+    }
+    return MAV_TYPE_GENERIC;
 }
 FlightShape flightShapeOf(VehicleClass vehicleClass, int vtolState)
 {

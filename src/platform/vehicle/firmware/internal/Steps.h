@@ -1,3 +1,4 @@
+// [0.7.0 3.6 T3] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.5] specs/features/0.6.0-fly.md
 #pragma once
 #include <kgc/vehicle/firmware/FirmwarePlugin.h>
@@ -26,4 +27,16 @@ CommandStep repositionStep(std::uint8_t frame, float param4, std::int32_t x, std
  * 실패: 없어요.
  */
 std::uint32_t px4Mode(std::uint32_t main, std::uint32_t sub);
+/** 현재 미션 항목 바꾸기 단계를 만들어요.
+ * 입력: 기체가 세는 항목 번호 seq예요.
+ * 출력: Long DO_SET_MISSION_CURRENT, param1 = seq인 단계예요. 확인은 ACK뿐이에요.
+ * 실패: 없어요.
+ */
+CommandStep missionCurrentStep(int seq);
+/** 미션 시작 단계를 만들어요.
+ * 입력: 시작할 항목 번호 firstSeq, 확인할 모드 목록 modes, 확인할 시동 상태 armed(보지 않으면 없음)예요.
+ * 출력: Long MISSION_START, param1 = firstSeq, confirmModes = modes, confirmArmed = armed인 단계예요.
+ * 실패: 없어요.
+ */
+CommandStep missionStartStep(int firstSeq, QList<std::uint32_t> modes, std::optional<bool> armed);
 }

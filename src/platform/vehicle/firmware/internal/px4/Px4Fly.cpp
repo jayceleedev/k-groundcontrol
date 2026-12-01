@@ -1,3 +1,4 @@
+// [0.7.0 3.10 T3] specs/features/0.7.0-mission-code.md
 // [0.7.0 1.2] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.5 T4 T6 T7] specs/features/0.6.0-fly.md
 #include "Px4Plugin.h"
@@ -58,8 +59,9 @@ bool Px4Plugin::vtolStateDecidesClass(int mavType) const
 }
 QList<std::uint32_t> Px4Plugin::launchOnArmModes(VehicleClass vehicleClass) const
 {
-    // Takeoff 모드는 시동이 걸리면 앞서 받은 높이로 올라요.
-    if (hovers(vehicleClass)) return {px4Mode(4, 2)};
+    // Takeoff 모드는 시동이 걸리면 앞서 받은 높이로 오르고, Mission 모드는 미션을 시작해요(0.7.0 §3.10).
+    if (hovers(vehicleClass)) return {px4Mode(4, 2), px4Mode(4, 4)};
+    if (vehicleClass == VehicleClass::FixedWing || vehicleClass == VehicleClass::Other) return {px4Mode(4, 4)};
     return {};
 }
 QList<CommandStep> Px4Plugin::setModeSteps(VehicleClass, std::uint32_t customMode) const

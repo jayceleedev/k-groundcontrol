@@ -1,3 +1,4 @@
+// [0.7.0 3.10] specs/features/0.7.0-mission-code.md
 // [0.7.0 7.1.3 B1] specs/features/0.7.0-mission-code.md
 // [0.6.0 T9] specs/features/0.6.0-fly.md
 #include "FlyChecks.h"
@@ -100,7 +101,7 @@ private slots:
         takeoffMode.capabilities = fixedWing();
         takeoffMode.modeId = 13;
         QCOMPARE(takeoffMode.capabilities.modes.size(), 12);
-        QCOMPARE(takeoffMode.capabilities.launchOnArmModes, QList<std::uint32_t>{13});
+        QCOMPARE(takeoffMode.capabilities.launchOnArmModes, QList<std::uint32_t>({13, 10}));
         QCOMPARE(readinessOf(takeoffMode), row(false, false, false, true, false, false, false, true, false));
         auto fbwa = takeoffMode;
         fbwa.modeId = 5;

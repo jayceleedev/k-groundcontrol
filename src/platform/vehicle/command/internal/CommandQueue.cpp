@@ -1,3 +1,4 @@
+// [0.7.0 2.4] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.3 T1] specs/features/0.6.0-fly.md
 // [0.2.0 T6] specs/features/0.2.0-fcflash.md
 #include <kgc/vehicle/command/CommandQueue.h>
@@ -94,8 +95,8 @@ struct CommandQueue::Private {
         }
     }
     // 끼어드는 명령을 앞 명령을 기다리지 않고 곧바로 보내요.
-    // 끼어든 명령의 ACK와, 번호가 같은 앞 명령(같은 400)의 늦은 ACK는 구별하지 못해요. 끼어드는 것은 fly의 시동 끄기·비상 정지뿐이고
-    // fly는 그 단계를 ACK 결과와 상관없이 HEARTBEAT 시동 상태로 끝내므로 받아들여요.
+    // 끼어든 명령의 ACK와, 번호가 같은 앞 명령(같은 400)의 늦은 ACK는 구별하지 못해요. 끼어드는 것은 시동 끄기·비상 정지뿐이고
+    // StepRunner가 그 단계를 ACK 결과와 상관없이 HEARTBEAT 시동 상태로 끝내므로 받아들여요.
     // 보내고 기다리던 다른 context의 명령(연결 직후 AUTOPILOT_VERSION·HOME_POSITION 요청 같은 것)이 Preempted로 끝나면
     // 다시 넣는 것은 그 명령을 낸 쪽의 일이에요(Vehicle의 요청은 한 번 더 넣어요).
     void preempt(std::shared_ptr<Entry> entry)

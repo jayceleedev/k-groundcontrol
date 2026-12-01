@@ -1,3 +1,4 @@
+// [0.7.0 3.10] specs/features/0.7.0-mission-code.md
 // [0.7.0 2.5 B1] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.11.3 T9] specs/features/0.6.0-fly.md
 #pragma once
@@ -25,7 +26,7 @@ struct FlyInputs {
 /** 지금 누를 수 있는 비행 단추를 정해요(순수 함수).
  * 입력: in이에요. 착륙 상태 2·3·4는 공중, 1은 땅, 그 밖은 모름이에요.
  * 출력: 링크가 없으면 모두 거짓이에요. 시동 끄기·비상 정지는 실행 중이어도 참일 수 있어요(끼어들어 나가요).
- *       이륙 모드(launchOnArmModes)에서는 '시동'이 거짓이에요. 종류를 모르면 이륙·착륙·RTL·일시정지·모드·여기로 가기가 거짓이에요.
+ *       이륙·미션 모드(launchOnArmModes)에서는 '시동'이 거짓이에요. 종류를 모르면 이륙·착륙·RTL·일시정지·모드·여기로 가기가 거짓이에요.
  * 실패: 없어요.
  */
 FlyReadiness readinessOf(const FlyInputs& in);

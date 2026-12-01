@@ -1,3 +1,4 @@
+// [0.7.0 3.10 T3] specs/features/0.7.0-mission-code.md
 // [0.7.0 1.2] specs/features/0.7.0-mission-code.md
 // [0.6.0 §12 1] specs/features/0.6.0-fly.md
 // [0.6.0 5.5 T6 T7] specs/features/0.6.0-fly.md
@@ -48,7 +49,9 @@ bool ArduPilotPlugin::vtolStateDecidesClass(int mavType) const
 QList<std::uint32_t> ArduPilotPlugin::launchOnArmModes(VehicleClass vehicleClass) const
 {
     // TAKEOFF 모드는 기본 TKOFF_THR_MINACC·TKOFF_THR_MINSPD 0이면 시동 즉시 추력이 올라요(Plane 4.6.3 takeoff.cpp).
-    if (vehicleClass == VehicleClass::FixedWing || vehicleClass == VehicleClass::Vtol) return {13};
+    // AUTO(10)인 채 시동을 걸면 Plane·QuadPlane은 미션 이륙을 시작하고 Rover는 달려요(0.7.0 §3.10, 4.7.2 실측).
+    if (vehicleClass == VehicleClass::FixedWing || vehicleClass == VehicleClass::Vtol) return {13, 10};
+    if (vehicleClass == VehicleClass::Other) return {10};
     return {};
 }
 QList<CommandStep> ArduPilotPlugin::setModeSteps(VehicleClass vehicleClass, std::uint32_t customMode) const

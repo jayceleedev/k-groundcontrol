@@ -11,7 +11,7 @@ namespace kgc::vehicle::command { class StepRunner; }
 namespace kgc::fly {
 class GoToTracker;
 /** 기체 하나의 비행 단추 동작(모드·시동·이륙·착륙·RTL·일시정지·비상 정지·여기로 가기)을 판정하고 보내요.
- * 입력: 부모인 Vehicle의 상태·플러그인·명령 큐, 시동 판정 ArmedPolicy, 같은 기체의 ParamService(파라미터 값 읽기)예요.
+ * 입력: 부모인 Vehicle의 상태·플러그인·단계 실행기(Vehicle::steps()), 시동 판정 ArmedPolicy, 같은 기체의 ParamService(파라미터 값 읽기)예요.
  * 출력: 지원하는 동작(capabilities)과 지금 누를 수 있는 동작(readiness), 여기로 가기 목표와 선회 원, 동작 결과 신호예요.
  * 실패: 보내기 전 검사 실패와 기체 쪽 실패는 actionFinished의 FlyError로, 여기로 가기 검사는 Result로 알려요.
  */

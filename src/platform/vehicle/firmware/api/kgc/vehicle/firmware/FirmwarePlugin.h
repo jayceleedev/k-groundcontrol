@@ -1,3 +1,4 @@
+// [0.7.0 3.4 3.10 T3] specs/features/0.7.0-mission-code.md
 // [0.7.0 2.4] specs/features/0.7.0-mission-code.md
 // [0.6.0 §12 1] specs/features/0.6.0-fly.md
 // [0.6.0 5.5] specs/features/0.6.0-fly.md
@@ -43,6 +44,7 @@ struct ParamMetadataSource { ParamMetadataFormat format; QList<QUrl> urls; QStri
  * 실패: 없어요.
  */
 enum class VehicleClass { Unknown, Multicopter, FixedWing, Vtol, Other };
+class MissionRules;
 /** 기체가 지금 나는 모양이에요.
  * 입력: 없어요(flightShapeOf가 정해요).
  * 출력: Hover는 지금 떠 있는 모양, Forward는 앞으로 나는 모양이에요.
@@ -115,9 +117,15 @@ VehicleClass vehicleClassOf(int mavType, int vtolState);
  * 실패: 없어요.
  */
 FlightShape flightShapeOf(VehicleClass vehicleClass, int vtolState);
+/** .plan의 vehicleType에 쓰는 기체 종류 번호를 돌려줘요.
+ * 입력: 기체 종류 vehicleClass예요.
+ * 출력: 그 종류를 대표하는 MAV_TYPE이에요. vehicleClassOf에 vtol_state 없이 넣으면 같은 종류로 돌아와요.
+ * 실패: 모르는 종류는 0(MAV_TYPE_GENERIC)이에요.
+ */
+int vehicleTypeOf(VehicleClass vehicleClass);
 /** 펌웨어별 표시와 스트림 요청, 파라미터 규칙, 비행 명령 데이터를 제공해요.
  * 입력: 모드 조회의 customMode·mavType과 첫 단계 가지의 접두어·기체 종류·버전, 비행 명령의 기체 종류·모양·값이에요.
- * 출력: 공식 펌웨어·모드 이름, 초기 스트림·메시지 주기 요청 목록, 파라미터 값 방식·메타데이터 출처·묶음 제목, 모드 목록과 명령 단계(CommandStep) 목록이에요.
+ * 출력: 공식 펌웨어·모드 이름, 초기 스트림·메시지 주기 요청 목록, 파라미터 값 방식·메타데이터 출처·묶음 제목, 모드 목록과 명령 단계(CommandStep) 목록, 미션 규칙이에요.
  *       플러그인은 보내지 않고 상태를 쓰지 않아요. 빈 단계 목록은 지원 안 함(단추 숨김)이에요.
  * 실패: 모르는 모드 이름은 빈 문자열로 돌려줘요.
  */
@@ -183,7 +191,7 @@ public:
  * 실패: 없어요.
  */
     virtual bool vtolStateDecidesClass(int mavType) const = 0;
-/** 시동을 걸면 곧바로 이륙하는 모드를 돌려줘요.
+/** 시동을 걸면 곧바로 이륙하거나 달리는 모드를 돌려줘요(미션 모드도).
  * 입력: 기체 종류 vehicleClass예요.
  * 출력: 사용자 모드 번호 목록이에요. 이 모드에서는 '시동' 단추가 흐려요. 없으면 빈 목록이에요.
  * 실패: 없어요.
@@ -305,5 +313,11 @@ public:
  */
     virtual LoiterCircle loiterCircle(VehicleClass vehicleClass, FlightShape shape, double orbitRadiusM,
                                       std::optional<double> radiusParam, std::optional<double> hoverParam) const = 0;
+/** 이 펌웨어의 미션 규칙을 돌려줘요.
+ * 입력: 없어요.
+ * 출력: 플러그인이 소유한 규칙의 참조예요. 쓰는 동안 플러그인이 살아 있어야 해요.
+ * 실패: 없어요.
+ */
+    virtual const MissionRules& missionRules() const = 0; // 플러그인과 수명이 같음
 };
 }

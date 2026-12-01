@@ -1,3 +1,4 @@
+// [0.7.0 3.10] specs/features/0.7.0-mission-code.md
 // [0.7.0 2.5 B1] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.11.3 T9] specs/features/0.6.0-fly.md
 #include "FlyChecks.h"
@@ -12,7 +13,7 @@ FlyReadiness readinessOf(const FlyInputs& in)
     const bool unknown = !airborne && !onGround;
     const bool known = caps.classKnown;
     const bool flying = airborne || unknown;
-    // 이륙 모드에서는 시동을 걸면 곧바로 떠오르므로 이륙 단추로만 시동해요(§2).
+    // 이륙·미션 모드에서는 시동을 걸면 곧바로 출발하므로 이륙 단추나 미션 시작으로만 시동해요(0.6.0 §2).
     const bool launchMode = in.modeId >= 0 && caps.launchOnArmModes.contains(static_cast<std::uint32_t>(in.modeId));
     ready.arm = !in.armed && !in.busy && !launchMode;
     ready.disarm = in.armed && !airborne;

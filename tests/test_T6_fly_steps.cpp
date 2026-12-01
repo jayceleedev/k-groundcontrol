@@ -1,3 +1,4 @@
+// [0.7.0 3.10] specs/features/0.7.0-mission-code.md
 // [0.6.0 §12 1 T6] specs/features/0.6.0-fly.md
 #include <kgc/vehicle/firmware/FirmwarePluginFactory.h>
 #include <kgc/comm/mavlink/Mavlink.h>
@@ -125,7 +126,7 @@ private slots:
         QVERIFY(plugin->goToSteps(VehicleClass::Other, 35.1605, 129.1622, 50).isEmpty());
     }
     /** T6: ArduPilot의 메시지 주기·이륙 방식·고도 틀·종류 판정·시동 즉시 이륙 모드예요. */
-    void test_T6_ardupilot_data()
+    void test_T6_ardupilot_values()
     {
         const auto plugin = FirmwarePluginFactory::create(MAV_AUTOPILOT_ARDUPILOTMEGA);
         const auto intervals = plugin->messageIntervals();
@@ -144,10 +145,10 @@ private slots:
         // §12 고침 1: 고정익과 VTOL 19·20·21만 비행 상태가 필요해요(쿼드·동축·헬리는 ArduCopter로 봐요).
         for (const int type : {1, 19, 20, 21}) QVERIFY2(plugin->vtolStateDecidesClass(type), qPrintable(QString::number(type)));
         for (const int type : {0, 2, 3, 4, 10, 13, 22}) QVERIFY2(!plugin->vtolStateDecidesClass(type), qPrintable(QString::number(type)));
-        QCOMPARE(plugin->launchOnArmModes(VehicleClass::FixedWing), Modes({13}));
-        QCOMPARE(plugin->launchOnArmModes(VehicleClass::Vtol), Modes({13}));
+        QCOMPARE(plugin->launchOnArmModes(VehicleClass::FixedWing), Modes({13, 10}));
+        QCOMPARE(plugin->launchOnArmModes(VehicleClass::Vtol), Modes({13, 10}));
         QCOMPARE(plugin->launchOnArmModes(VehicleClass::Multicopter), Modes());
-        QCOMPARE(plugin->launchOnArmModes(VehicleClass::Other), Modes());
+        QCOMPARE(plugin->launchOnArmModes(VehicleClass::Other), Modes({10}));
     }
     /** T6: PX4 모드 바꾸기는 종류를 보지 않고 주 모드·보조 모드를 param2·param3에 넣어요. */
     void test_T6_px4_set_mode()
@@ -181,7 +182,7 @@ private slots:
         QVERIFY(plugin->pauseSteps(VehicleClass::Multicopter, FlightShape::Hover, "").isEmpty());
     }
     /** T6: PX4 여기로 가기와 메시지 주기·이륙 방식·고도 틀·종류 판정·시동 즉시 이륙 모드예요. */
-    void test_T6_px4_go_to_and_data()
+    void test_T6_px4_go_to_and_values()
     {
         const auto plugin = FirmwarePluginFactory::create(MAV_AUTOPILOT_PX4);
         EXPECT_STEPS(plugin->goToSteps(VehicleClass::Multicopter, 35.1605, 129.1622, 53.07),
@@ -196,9 +197,9 @@ private slots:
         QCOMPARE(plugin->goToAltitudeFrame(), AltitudeFrame::Amsl);
         for (const int type : {19, 21, 22, 25}) QVERIFY2(plugin->vtolStateDecidesClass(type), qPrintable(QString::number(type)));
         for (const int type : {1, 2, 13}) QVERIFY2(!plugin->vtolStateDecidesClass(type), qPrintable(QString::number(type)));
-        QCOMPARE(plugin->launchOnArmModes(VehicleClass::Multicopter), Modes({33816576}));
-        QCOMPARE(plugin->launchOnArmModes(VehicleClass::Vtol), Modes({33816576}));
-        QCOMPARE(plugin->launchOnArmModes(VehicleClass::FixedWing), Modes());
+        QCOMPARE(plugin->launchOnArmModes(VehicleClass::Multicopter), Modes({33816576, 67371008}));
+        QCOMPARE(plugin->launchOnArmModes(VehicleClass::Vtol), Modes({33816576, 67371008}));
+        QCOMPARE(plugin->launchOnArmModes(VehicleClass::FixedWing), Modes({67371008}));
     }
     /** T6: 범용 플러그인은 시동·해제·비상 정지 말고는 아무 단계도 내지 않아요. */
     void test_T6_generic()

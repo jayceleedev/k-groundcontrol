@@ -1,8 +1,10 @@
+// [0.7.0 3.4 T3] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.5] specs/features/0.6.0-fly.md
 // [0.4.2 5.1] specs/features/0.4.2-param-tree.md
 // [0.3.0 5.2] specs/features/0.3.0-params.md
 // [0.1.0 T1–T6] specs/features/0.1.0-link.md
 #pragma once
+#include "GenericMission.h"
 #include <kgc/vehicle/firmware/FirmwarePlugin.h>
 namespace kgc::vehicle::firmware {
 class GenericPlugin final : public FirmwarePlugin {
@@ -37,5 +39,8 @@ public:
     bool loitersAtTarget(VehicleClass vehicleClass, FlightShape shape, std::optional<double> hoverParam) const override;
     LoiterCircle loiterCircle(VehicleClass vehicleClass, FlightShape shape, double orbitRadiusM,
                               std::optional<double> radiusParam, std::optional<double> hoverParam) const override;
+    const MissionRules& missionRules() const override { return mission_; }
+private:
+    GenericMission mission_;
 };
 }

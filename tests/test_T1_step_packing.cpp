@@ -99,6 +99,28 @@ private slots:
         QCOMPARE(errorOf(CommandFailure::NoLink), StepError::NoLink);
         QCOMPARE(errorOf(CommandFailure::Preempted), StepError::Preempted);
     }
+    void test_T1_error_korean_data()
+    {
+        QTest::addColumn<int>("error");
+        QTest::addColumn<QString>("text");
+        QTest::newRow("NoLink") << int(StepError::NoLink) << "기체 연결 없음";
+        QTest::newRow("NoAck") << int(StepError::NoAck) << "기체 응답 없음";
+        QTest::newRow("Denied") << int(StepError::Denied) << "기체가 거부";
+        QTest::newRow("Unsupported") << int(StepError::Unsupported) << "기체가 지원하지 않는 명령";
+        QTest::newRow("TemporarilyRejected") << int(StepError::TemporarilyRejected) << "기체가 현재 수락 불가";
+        QTest::newRow("Failed") << int(StepError::Failed) << "기체에서 실행 안 됨";
+        QTest::newRow("ModeNotChanged") << int(StepError::ModeNotChanged) << "기체 모드 변경 안 됨";
+        QTest::newRow("ArmNotChanged") << int(StepError::ArmNotChanged) << "기체 시동 상태 변경 안 됨";
+        QTest::newRow("Preempted") << int(StepError::Preempted) << "시동 끄기 또는 비상 정지로 중단";
+        QTest::newRow("Gone") << int(StepError::Gone) << "기체 사라짐";
+    }
+    /** T1 §2.3: 열 오류의 한국어 글이 표와 같아요. */
+    void test_T1_error_korean()
+    {
+        QFETCH(int, error);
+        QFETCH(QString, text);
+        QCOMPARE(errorText(make(StepError(error))), text);
+    }
     /** T1 17: 열 오류 모두 화면 글이 있고, 모르는 번호와 다른 모듈의 코드는 빈 글이에요. */
     void test_T1_error_text()
     {

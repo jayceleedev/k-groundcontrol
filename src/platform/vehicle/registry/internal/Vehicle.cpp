@@ -1,3 +1,4 @@
+// [0.7.0 2.4] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.6] specs/features/0.6.0-fly.md
 // [0.5.0 S3] specs/features/0.5.0-map.md
 // [0.3.0 5.1] specs/features/0.3.0-params.md
@@ -10,6 +11,7 @@
 #include <kgc/vehicle/states/VehicleStateOwner.h>
 #include <kgc/vehicle/outbound/VehicleSender.h>
 #include <kgc/vehicle/command/CommandQueue.h>
+#include <kgc/vehicle/command/StepRunner.h>
 namespace kgc::vehicle::registry {
 namespace {
 // 응답 없이 끝났거나(시간 다 됨·링크 없음) 끼어든 명령에 밀린 요청만 다시 넣어요. Gone과 ACK를 받은 결과는 그대로 끝내요.
@@ -22,6 +24,7 @@ bool worthRetry(const kgc::vehicle::command::CommandResult& result)
 }
 struct Vehicle::Private {
     kgc::vehicle::command::CommandQueue* commands = nullptr;
+    kgc::vehicle::command::StepRunner* steps = nullptr;
     int sysid;
     std::uint8_t autopilot;
     kgc::comm::links::LinkConfig config;
@@ -44,6 +47,7 @@ Vehicle::Vehicle(int sysid, std::uint8_t autopilot, kgc::comm::links::LinkManage
     d_->commands = new kgc::vehicle::command::CommandQueue([this](auto kind, auto pack) {
         return d_->sender->send(kind, std::move(pack));
     }, sysid, this);
+    d_->steps = new kgc::vehicle::command::StepRunner(*d_->commands, *d_->states, this);
     // 응답을 한 번 잃어도 버전을 알 수 있게 기본 횟수만큼 다시 보내요.
     requestMessage(MAVLINK_MSG_ID_AUTOPILOT_VERSION);
     // 홈 위치도 같은 방법으로 한 번 요청해요. 큐가 하나씩 보내므로 버전 요청이 응답을 받거나 시간을 다 쓴 뒤 나가요.
@@ -110,6 +114,7 @@ void Vehicle::consume(const __mavlink_message& message)
     emit messageReceived(message);
 }
 kgc::vehicle::command::CommandQueue* Vehicle::commands() const { return d_->commands; }
+kgc::vehicle::command::StepRunner* Vehicle::steps() const { return d_->steps; }
 kgc::vehicle::outbound::VehicleSender* Vehicle::sender() const { return d_->sender; }
 const kgc::vehicle::firmware::FirmwarePlugin& Vehicle::plugin() const { return *d_->plugin; }
 int Vehicle::sysid() const { return d_->sysid; }

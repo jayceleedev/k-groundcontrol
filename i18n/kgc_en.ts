@@ -3218,6 +3218,49 @@
     </message>
 </context>
 <context>
+    <name>Command</name>
+    <message>
+        <source>기체 연결 없음</source>
+        <translation>The vehicle is not connected</translation>
+    </message>
+    <message>
+        <source>기체 응답 없음</source>
+        <translation>The vehicle did not respond</translation>
+    </message>
+    <message>
+        <source>기체가 거부</source>
+        <translation>The vehicle refused</translation>
+    </message>
+    <message>
+        <source>기체가 지원하지 않는 명령</source>
+        <translation>The vehicle does not support this command</translation>
+    </message>
+    <message>
+        <source>기체가 현재 수락 불가</source>
+        <translation>The vehicle cannot accept it right now</translation>
+    </message>
+    <message>
+        <source>기체에서 실행 안 됨</source>
+        <translation>The vehicle could not carry it out</translation>
+    </message>
+    <message>
+        <source>기체 모드 변경 안 됨</source>
+        <translation>The vehicle mode did not change</translation>
+    </message>
+    <message>
+        <source>기체 시동 상태 변경 안 됨</source>
+        <translation>The vehicle arming state did not change</translation>
+    </message>
+    <message>
+        <source>시동 끄기 또는 비상 정지로 중단</source>
+        <translation>Stopped by a disarm or emergency stop</translation>
+    </message>
+    <message>
+        <source>기체 사라짐</source>
+        <translation>The vehicle is gone</translation>
+    </message>
+</context>
+<context>
     <name>FlyArm</name>
     <message>
         <source>시동</source>

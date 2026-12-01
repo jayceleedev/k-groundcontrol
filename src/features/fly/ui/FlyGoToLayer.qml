@@ -1,3 +1,4 @@
+// [0.7.0 2.7] specs/features/0.7.0-mission-code.md
 // [0.6.1 5.12 T8 T9] specs/features/0.6.1-map-tilt.md
 // [0.6.0 5.11.10 T19] specs/features/0.6.0-fly.md
 /** 지도를 한 번 누른 곳에 여기로 가기 창과 점선 미리 보기를 여는 지도 레이어예요(id flyGoTo, order 90 — 다른 레이어 위).
@@ -9,6 +10,7 @@
  *       위아래 반대로 뒤집어요). 창을 연 채 3D를 켜거나 끄면 창 자리만 다시 정해요(적은 고도는 그대로).
  *       창을 열면 이 지도 부품의 따라가기를 꺼요(닫아도 다시 켜지 않아요). 지도 부품마다 따로 열려요.
  * 실패: 여기로 가기를 할 수 없으면 누르기에 창이 열리지 않아요. 열린 채 할 수 없게 되거나 활성 기체가 바뀌면 닫혀요.
+ *       지도 누르기의 주인이 생기면 닫혀요.
  * 흐름:
  * 1. MapPane.tapped — 끌지 않은 한 번 누르기의 좌표가 와요.
  * 2. openAt — canGoTo를 보고 point를 정해요. 이미 열려 있으면 창만 옮기고 적어 둔 고도는 그대로예요.
@@ -50,6 +52,7 @@ MapItemGroup {
                 goToWindow.prepare(flyGoTo.mapPane.map.fromCoordinate(flyGoTo.point, false), flyGoTo.mapPane.map.width,
                                    flyGoTo.mapPane.map.height, flyGoTo.mapPane.tilted, false)
         }
+        function onTapOwnerChanged() { if (flyGoTo.mapPane.tapOwner !== "") flyGoTo.close() }
     }
     Connections {
         target: FlyController

@@ -1,12 +1,16 @@
+// [0.7.0 1.2] specs/features/0.7.0-mission-code.md
 // [0.6.0 §12 3] specs/features/0.6.0-fly.md
 // [0.5.0 S3 T5] specs/features/0.5.0-map.md
 // [0.1.0 T1–T6] specs/features/0.1.0-link.md
 #include "PositionUpdater.h"
 #include "Constants.h"
+#include <kgc/app/constants/mavlink.h>
 #include <kgc/app/geo/Geodesy.h>
 #include <cmath>
 #include <limits>
 namespace kgc::vehicle::states {
+using kgc::app::constants::kCentimetresPerMetre;
+using kgc::app::constants::kCoordinateScale;
 PositionBundle updatePosition(const mavlink_message_t& message, PositionBundle current)
 {
     mavlink_global_position_int_t position{};

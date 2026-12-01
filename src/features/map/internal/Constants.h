@@ -1,3 +1,4 @@
+// [0.7.0 2.6 T2] specs/features/0.7.0-mission-code.md
 // [0.6.2 5.2 T1] specs/features/0.6.2-vehicle-motion.md
 // [0.6.1 5.3 T1] specs/features/0.6.1-map-tilt.md
 // [0.5.1 5.2] specs/features/0.5.1-map-sharp.md
@@ -62,4 +63,8 @@ inline constexpr double kMotionMinM = 0.05;        // 이보다 덜 움직이면
 inline constexpr double kMotionMinRiseM = 0.1;     // 높이가 이보다 덜 바뀌면(m) 움직이지 않은 것으로 봐요.
 inline constexpr double kTurnMinDeg = 0.5;         // 이보다 덜 돌면(도) 바로 돌려요.
 inline constexpr double kMotionMinSpeedMs = 0.5;   // 시동이 꺼진 기체는 대지 속도가 이 값(m/s) 이상일 때만 이어 그려요.
+inline constexpr double kNearPlaneRatio = 0.02;     // 경로 선을 자르는 카메라 앞 평면의 깊이(초점 거리 × 이 값)예요.
+inline constexpr int kGroundRounds = 32;            // 꼭대기에서 땅 점을 되풀이해 찾는 가장 많은 횟수예요.
+inline constexpr double kGroundStepPx = 0.001;      // 땅 점이 한 번에 이보다 덜 움직이면(px) 되풀이를 멈춰요.
+inline constexpr double kFitSingleZoom = 16;        // 점이 한 자리일 때 맞추는 확대예요.
 }

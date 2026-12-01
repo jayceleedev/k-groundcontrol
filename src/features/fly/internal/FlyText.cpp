@@ -1,24 +1,8 @@
+// [0.7.0 2.5] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.11.3 6 T9] specs/features/0.6.0-fly.md
 #include "FlyText.h"
 #include <QCoreApplication>
-#include <cmath>
 namespace kgc::fly {
-QString distanceText(double meters)
-{
-    if (std::isnan(meters)) return QStringLiteral("—");
-    if (qRound(meters) < 1000) return QStringLiteral("%1 m").arg(qRound(meters));
-    return QStringLiteral("%1 km").arg(lengthNumber(meters / 1000));
-}
-QString lengthNumber(double meters)
-{
-    auto text = QString::number(meters, 'f', 1);
-    if (text.endsWith(QStringLiteral(".0"))) text.chop(2);
-    return text;
-}
-QString positionText(double latDeg, double lonDeg)
-{
-    return QString::number(latDeg, 'f', 6) + QStringLiteral(", ") + QString::number(lonDeg, 'f', 6);
-}
 QString actionName(FlyActionKind kind)
 {
     switch (kind) {

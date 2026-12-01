@@ -1,3 +1,4 @@
+// [0.7.0 2.4] specs/features/0.7.0-mission-code.md
 // [0.6.0 §12 1] specs/features/0.6.0-fly.md
 // [0.6.0 5.5] specs/features/0.6.0-fly.md
 // [0.4.2 5.1] specs/features/0.4.2-param-tree.md
@@ -60,7 +61,7 @@ enum class TakeoffKind { None, WithAltitude, FixedAltitude };
  * 실패: 없어요.
  */
 enum class CommandForm { Long, Int };
-/** BASE §8의 명령 단계 하나예요. 기능 모듈이 차례로 보내고 확인해요.
+/** BASE §8의 명령 단계 하나예요. 기능 모듈이 넘기면 StepRunner가 차례로 보내고 확인해요.
  * 입력: 보낼 방식 form, 명령 번호 command, param1~7(Long만 5~7), frame·x·y·z(Int만), 확인 조건 confirmModes·confirmArmed예요.
  * 출력: confirmModes가 비지 않으면 ACK 뒤 HEARTBEAT custom_mode가 이 중 하나가 되어야 끝, confirmArmed가 있으면 ACK 뒤 시동 상태가 이 값이 되어야 끝이에요.
  *       NaN 칸은 ==로 비교하면 거짓이라 시험은 칸마다 isnan으로 봐요.

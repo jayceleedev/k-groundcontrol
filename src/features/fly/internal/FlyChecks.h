@@ -1,7 +1,9 @@
+// [0.7.0 2.5 B1] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.11.3 T9] specs/features/0.6.0-fly.md
 #pragma once
+#include <kgc/fly/Errors.h>
 #include <kgc/fly/FlyTypes.h>
-#include <kgc/vehicle/states/VehicleMessage.h>
+#include <kgc/vehicle/command/Errors.h>
 #include <QtGlobal>
 namespace kgc::fly {
 /** 누를 수 있는 단추를 정하는 데 쓰는 값을 모아요.
@@ -33,10 +35,10 @@ FlyReadiness readinessOf(const FlyInputs& in);
  * 실패: 없어요.
  */
 bool modeChoosable(const kgc::vehicle::firmware::FlightMode& mode, int landedState);
-/** 기체 메시지가 실패 까닭으로 덧붙일 만한지 정해요.
- * 입력: 기체 메시지 message예요.
- * 출력: 중요도가 알림(5) 이상(값이 5 이하)이고 글이 비지 않으면 참이에요.
+/** 단계 실행기의 오류를 비행 오류로 바꿔요.
+ * 입력: 단계 오류 error예요.
+ * 출력: 같은 이름의 FlyError예요(열 이름을 하나씩).
  * 실패: 없어요.
  */
-bool isReason(const kgc::vehicle::states::VehicleMessage& message);
+FlyError flyErrorOf(kgc::vehicle::command::StepError error);
 }

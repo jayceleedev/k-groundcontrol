@@ -1,3 +1,4 @@
+// [0.7.0 2.5] specs/features/0.7.0-mission-code.md
 // [0.6.1 5.12 T8] specs/features/0.6.1-map-tilt.md
 // [0.6.0 §12 2] specs/features/0.6.0-fly.md
 // [0.6.0 5.11.8] specs/features/0.6.0-fly.md
@@ -6,6 +7,7 @@
 #include "FlyChecks.h"
 #include "FlyText.h"
 #include <kgc/app/geo/Geodesy.h>
+#include <kgc/app/units/Units.h>
 #include <kgc/fly/Errors.h>
 #include <kgc/safety/Settings.h>
 #include <kgc/vehicle/safety/GuidedLimits.h>
@@ -115,7 +117,7 @@ void FlyController::showFailure(FlyActionKind kind, const kgc::app::errors::Resu
 }
 void FlyController::appendReason(FlyActionKind kind, const QString& reason)
 {
-    // 그 동작의 실패 토스트에 이유 줄이 없을 때만 한 번 덧붙여요. 늦은 이유는 실패 뒤 1초(kReasonGrace) 안에만 오므로
+    // 그 동작의 실패 토스트에 이유 줄이 없을 때만 한 번 덧붙여요. 늦은 이유는 실패 뒤 1초 안에만 오므로
     // 6초 동안 떠 있는 그 토스트는 아직 열려 있어요. 그 사이 다른 결과의 토스트가 나왔으면 기록이 비어 아무것도 하지 않아요.
     if (appendableKind_ != kind) return;
     appendableKind_.reset();
@@ -167,7 +169,7 @@ QString FlyController::takeoffFixedText() const
     const auto caps = service_->capabilities();
     if (caps.takeoffFixedAltitudeM)
         return QCoreApplication::translate("Fly", QT_TRANSLATE_NOOP("Fly", "기체 설정 %1(%2 m)까지 상승"))
-            .arg(caps.takeoffAltitudeParam, lengthNumber(*caps.takeoffFixedAltitudeM));
+            .arg(caps.takeoffAltitudeParam, kgc::app::units::lengthNumber(*caps.takeoffFixedAltitudeM));
     return QCoreApplication::translate("Fly", QT_TRANSLATE_NOOP("Fly", "기체 설정 %1까지 상승")).arg(caps.takeoffAltitudeParam);
 }
 QString FlyController::goToHint() const
@@ -228,7 +230,7 @@ QGeoCoordinate FlyController::targetCoordinate() const
 QString FlyController::targetText() const
 {
     if (!targetVisible()) return {};
-    return QCoreApplication::translate("Fly", QT_TRANSLATE_NOOP("Fly", "목표 %1 m")).arg(lengthNumber(service_->target().altitudeRelM));
+    return QCoreApplication::translate("Fly", QT_TRANSLATE_NOOP("Fly", "목표 %1 m")).arg(kgc::app::units::lengthNumber(service_->target().altitudeRelM));
 }
 double FlyController::targetAltitude() const
 {
@@ -309,7 +311,7 @@ QString FlyController::goToProblem(double lat, double lon, double altitude) cons
     if (check || check.error() == make(FlyError::NotReady)) return {};
     if (check.error() == make(FlyError::TooFar))
         return QCoreApplication::translate("Fly", QT_TRANSLATE_NOOP("Fly", "기체에서 %1 m 이내만 이동 가능"))
-            .arg(lengthNumber(kgc::vehicle::safety::guidedLimits().maxDistanceM));
+            .arg(kgc::app::units::lengthNumber(kgc::vehicle::safety::guidedLimits().maxDistanceM));
     if (check.error() == make(FlyError::AltitudeOutOfRange))
         return QCoreApplication::translate("Fly", QT_TRANSLATE_NOOP("Fly", "고도 %1~%2 m 입력"))
             .arg(QString::number(guidedAltitudeFrom()), QString::number(guidedAltitudeTo()));
@@ -317,9 +319,9 @@ QString FlyController::goToProblem(double lat, double lon, double altitude) cons
 }
 QString FlyController::distanceText(double lat, double lon) const
 {
-    return kgc::fly::distanceText(service_ ? service_->distanceToM(lat, lon) : std::nan(""));
+    return kgc::app::units::distanceText(service_ ? service_->distanceToM(lat, lon) : std::nan(""));
 }
-QString FlyController::positionText(double lat, double lon) const { return kgc::fly::positionText(lat, lon); }
+QString FlyController::positionText(double lat, double lon) const { return kgc::app::units::positionText(lat, lon); }
 double FlyController::defaultGoToAltitude() const
 {
     const double from = guidedAltitudeFrom();

@@ -1,8 +1,10 @@
+// [0.7.0 1.2] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.4 T2] specs/features/0.6.0-fly.md
 #include "NavTargetUpdater.h"
-#include "Constants.h"
+#include <kgc/app/constants/mavlink.h>
 #include <limits>
 namespace kgc::vehicle::states {
+using kgc::app::constants::kCoordinateScale;
 namespace {
 constexpr double kUnknown = std::numeric_limits<double>::quiet_NaN();
 bool isGlobalFrame(std::uint8_t frame)

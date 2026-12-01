@@ -1,3 +1,4 @@
+# [0.7.0 1.6] specs/features/0.7.0-mission-code.md
 # [0.6.0 5.13] specs/features/0.6.0-fly.md
 # [0.5.0 S1 S7] specs/features/0.5.0-map.md
 # [0.4.0 5.4] specs/features/0.4.0-sitl.md
@@ -23,7 +24,7 @@ qt_add_translations(kgc_composition
     TS_FILES "${PROJECT_SOURCE_DIR}/i18n/kgc_en.ts"
     RESOURCE_PREFIX /kgc/i18n
     SOURCE_TARGETS kgc_app_boot kgc_ui kgc_shell kgc_reference kgc_appSettings kgc_uiGallery kgc_analyze kgc_secondPanel
-        kgc_vehicleInfo kgc_logs kgc_preflight kgc_link kgc_comm_links kgc_fcFlash kgc_sitl kgc_map kgc_fly kgc_params kgc_vehicle_firmware kgc_vehicle_outbound kgc_app_job kgc_app_net kgc_app_store kgc_comm_rawport kgc_composition)
+        kgc_vehicleInfo kgc_logs kgc_preflight kgc_link kgc_comm_links kgc_fcFlash kgc_sitl kgc_map kgc_fly kgc_params kgc_vehicle_firmware kgc_vehicle_outbound kgc_vehicle_command kgc_app_job kgc_app_net kgc_app_store kgc_comm_rawport kgc_composition)
 qt_add_executable(KGroundControl main.cpp)
 if(WIN32)
     enable_language(RC)

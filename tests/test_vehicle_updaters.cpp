@@ -1,3 +1,4 @@
+// [0.7.0 7.1.3 B4] specs/features/0.7.0-mission-code.md
 // [0.5.0 T5] specs/features/0.5.0-map.md
 // [0.1.0 T2] specs/features/0.1.0-link.md
 #include "updaters/LinkUpdater.h"
@@ -28,6 +29,7 @@ private slots:
         QCOMPARE(LinkBundle{}.lastMessageMs, -1);
         QVERIFY(!LinkBundle{}.connected && !LinkBundle{}.lost);
         QCOMPARE(ArmingBundle{}.modeId, -1);
+        QCOMPARE(ArmingBundle{}.systemStatus, -1);
         QCOMPARE(CapabilitiesBundle{}.vehicleType, -1);
         const GpsBundle gps;
         QCOMPARE(gps.fixType, -1);
@@ -60,6 +62,7 @@ private slots:
         QVERIFY(arming.armed);
         QCOMPARE(arming.modeId, 3u << 16);
         QCOMPARE(arming.modeName, QString("Position"));
+        QCOMPARE(arming.systemStatus, int(MAV_STATE_ACTIVE));
         const auto capabilities = updateCapabilities(message, *plugin);
         QCOMPARE(capabilities.vehicleType, int(MAV_TYPE_QUADROTOR));
         QCOMPARE(capabilities.firmwareName, QString("PX4"));

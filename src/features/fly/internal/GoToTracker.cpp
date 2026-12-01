@@ -1,8 +1,8 @@
+// [0.7.0 2.5] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.11.6] specs/features/0.6.0-fly.md
 #include "GoToTracker.h"
 #include "Constants.h"
 #include "Events.h"
-#include "FlyChecks.h"
 #include <kgc/app/geo/Geodesy.h>
 #include <kgc/app/log/Log.h>
 #include <kgc/app/scheduler/Timeout.h>
@@ -24,7 +24,7 @@ GoToTracker::GoToTracker(VehicleStates& states, QObject* parent)
         if (settled && states_.flight().landedState == 1) clear(QStringLiteral("Landed"));
     });
     connect(&states_, &VehicleStates::vehicleMessage, this, [this](const kgc::vehicle::states::VehicleMessage& message) {
-        if (isReason(message)) reason_ = message.text;
+        if (kgc::vehicle::states::isReason(message)) reason_ = message.text;
     });
     connect(timer_, &kgc::app::scheduler::Timeout::expired, this, &GoToTracker::expire);
 }

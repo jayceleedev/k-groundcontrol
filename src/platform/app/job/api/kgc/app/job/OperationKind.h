@@ -1,3 +1,4 @@
+// [0.7.0 2.1 B4] specs/features/0.7.0-mission-code.md
 // [0.5.0 S4] specs/features/0.5.0-map.md
 // [0.2.0 T2 T5] specs/features/0.2.0-fcflash.md
 #pragma once
@@ -12,6 +13,6 @@ enum class OperationKind {
     LayoutWrite, MotorTest,
     ParamSingle, Tuning, Autotune,
     TrackerConfig, TrackerCalib, TrackerManual,
-    FlyAction, MissionStartStop, Read, MapDownload
+    FlyAction, MissionStartStop, Read, MapDownload, MissionWrite
 };
 }

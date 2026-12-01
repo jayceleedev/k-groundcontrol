@@ -4,7 +4,7 @@
 받는 것: LinkManager의 linkClosed·linkFailed, VehicleRegistry.vehicleAdded, Vehicle.messageReceived의 PARAM_VALUE, VehicleStates의 link·arming·capabilities, FirmwarePlugin의 paramEncoding·paramMetadataSource·paramGroupTitle(첫 단계 가지의 묶음 제목)·paramFileSkip, ArmedPolicy 판정.
 주는 것: ParamRebootReconnect(watch), ParamService(of·params·downloadState·metadataState·job·rebootNeeded·receivedCount·totalCount·refresh·setPending·clearPending·writeDecision·writePending·saveFile·compareFile·applyFile·reboot), Params 묶음, ParamMeta, Param, FileDiff, ParamStates(DownloadState·MetadataState), ParamError, errorText, registerUi.
 기여: 좌 메뉴 15번 수동 기체 설정 패널(묶음 4).
-의존: app/errors, app/job, app/log, app/net, app/paths, app/scheduler, comm/links, comm/mavlink, vehicle/registry, vehicle/firmware, vehicle/safety, vehicle/command, vehicle/outbound, ui.
+의존: app/errors, app/job, app/log, app/net, app/paths, app/scheduler, app/util(writeWhole), comm/links, comm/mavlink, vehicle/registry, vehicle/firmware, vehicle/safety, vehicle/command, vehicle/outbound, ui.
 안 하는 것: MAVLink FTP, PX4 해시 캐시, 즐겨찾기, 공장 초기화, RC 연결, 다른 컴포넌트의 파라미터, 기체 없이 파일 보기, 백업 자동 삭제는 하지 않아요. 트리의 펼침과 고른 마디는 앱을 다시 켜거나 기체가 새로 생기면 잊어요. 트리는 메타데이터 묶음을 쓰지 않아요. 범위 밖 값을 물어보는 일은 화면이 해요. 토스트는 notify 모듈이 생길 때까지 패널 안에 있어요.
 흐름(내려받기):
 1. ParamService 생성·링크 복귀 → autoRefresh — 시동 중이면 SkippedArmed로 두고 아니면 받아요.

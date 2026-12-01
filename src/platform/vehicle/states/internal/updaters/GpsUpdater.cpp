@@ -1,7 +1,10 @@
+// [0.7.0 1.2] specs/features/0.7.0-mission-code.md
 // [0.1.0 T1–T6] specs/features/0.1.0-link.md
 #include "GpsUpdater.h"
 #include "Constants.h"
+#include <kgc/app/constants/mavlink.h>
 namespace kgc::vehicle::states {
+using kgc::app::constants::kCentimetresPerMetre;
 GpsBundle updateGps(const mavlink_message_t& message)
 {
     mavlink_gps_raw_int_t gps{};

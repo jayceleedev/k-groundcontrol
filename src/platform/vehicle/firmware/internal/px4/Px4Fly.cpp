@@ -1,7 +1,9 @@
+// [0.7.0 1.2] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.5 T4 T6 T7] specs/features/0.6.0-fly.md
 #include "Px4Plugin.h"
 #include "Constants.h"
 #include "Steps.h"
+#include <kgc/app/constants/mavlink.h>
 #include <kgc/app/constants/safety.h>
 #include <kgc/comm/mavlink/Mavlink.h>
 #include <QVersionNumber>
@@ -9,6 +11,7 @@
 #include <limits>
 namespace kgc::vehicle::firmware {
 namespace {
+using kgc::app::constants::kCoordinateScale;
 using kgc::app::geo::AltitudeFrame;
 constexpr float kNoValue = std::numeric_limits<float>::quiet_NaN();
 constexpr std::int32_t kKeepCoordinate = std::numeric_limits<std::int32_t>::max();

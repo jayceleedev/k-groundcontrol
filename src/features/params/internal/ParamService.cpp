@@ -1,3 +1,4 @@
+// [0.7.0 1.2] specs/features/0.7.0-mission-code.md
 // [0.4.2 5.3] specs/features/0.4.2-param-tree.md
 // [0.3.0 6.1–6.7 6.8-1] specs/features/0.3.0-params.md
 #include <kgc/params/ParamService.h>
@@ -14,13 +15,13 @@
 #include <kgc/app/log/Log.h>
 #include <kgc/app/paths/Paths.h>
 #include <kgc/app/scheduler/Timeout.h>
+#include <kgc/app/util/Files.h>
 #include <kgc/comm/mavlink/Mavlink.h>
 #include <kgc/params/Errors.h>
 #include <kgc/vehicle/command/CommandQueue.h>
 #include <kgc/vehicle/firmware/FirmwarePlugin.h>
 #include <QDateTime>
 #include <QFile>
-#include <QSaveFile>
 #include <algorithm>
 namespace kgc::params {
 using kgc::app::job::Job;
@@ -28,13 +29,6 @@ using kgc::app::job::OperationKind;
 using kgc::vehicle::firmware::ParamMetadataFormat;
 using kgc::vehicle::safety::Decision;
 using kgc::vehicle::safety::VehicleScope;
-namespace {
-bool writeWhole(const QString& path, const QByteArray& bytes)
-{
-    QSaveFile file(path);
-    return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit();
-}
-}
 ParamService::ParamService(kgc::vehicle::registry::Vehicle& vehicle, kgc::vehicle::safety::ArmedPolicy& policy,
                            kgc::app::net::Http& http, ParamRebootReconnect& reconnect, QObject* parent)
     : QObject(parent), vehicle_(vehicle), policy_(policy), params_(new Params(this)),
@@ -219,7 +213,7 @@ void ParamService::writePending()
     const auto folder = kgc::app::paths::Paths::paramsBackups();
     const auto path = folder + QStringLiteral("/%1-%2.params").arg(vehicle_.sysid())
         .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss")));
-    if (folder.isEmpty() || !writeWhole(path, fileBytes())) {
+    if (folder.isEmpty() || !kgc::app::util::writeWhole(path, fileBytes())) {
         job->fail(make(ParamError::BackupFailed), errorText(make(ParamError::BackupFailed)));
         return;
     }
@@ -228,7 +222,7 @@ void ParamService::writePending()
 }
 kgc::app::errors::Result<void> ParamService::saveFile(const QString& path) const
 {
-    if (!writeWhole(path, fileBytes())) return std::unexpected(make(ParamError::FileWrite));
+    if (!kgc::app::util::writeWhole(path, fileBytes())) return std::unexpected(make(ParamError::FileWrite));
     return {};
 }
 kgc::app::errors::Result<FileDiff> ParamService::compareFile(const QString& path) const

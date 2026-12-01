@@ -174,11 +174,12 @@ qt_add_executable(test_T10_blob_store test_T10_blob_store.cpp)
 target_link_libraries(test_T10_blob_store PRIVATE kgc_app_store Qt6::Test)
 add_test(NAME T10_blob_store COMMAND test_T10_blob_store)
 
+# [0.7.0 T2] specs/features/0.7.0-mission-code.md
 # [0.6.2 T1] specs/features/0.6.2-vehicle-motion.md
 # [0.6.1 T1] specs/features/0.6.1-map-tilt.md
 # [0.5.1 T1 T2] specs/features/0.5.1-map-sharp.md
 # [0.5.0 T1 T2 T3 T4 T6] specs/features/0.5.0-map.md
-foreach(test test_T1_tile_url test_T2_tile_math test_T3_scale_size test_T4_trail test_T6_download_plan test_T1_zoom_step test_T1_tilt_math test_T1_motion_math)
+foreach(test test_T1_tile_url test_T2_tile_math test_T3_scale_size test_T4_trail test_T6_download_plan test_T1_zoom_step test_T1_tilt_math test_T1_motion_math test_T2_projection)
     qt_add_executable(${test} ${test}.cpp)
     target_include_directories(${test} PRIVATE "${PROJECT_SOURCE_DIR}/src/features/map/internal")
     target_link_libraries(${test} PRIVATE kgc_map Qt6::Test)
@@ -216,3 +217,14 @@ qt_add_executable(test_T11_sitl_quadplane test_T11_sitl_quadplane.cpp)
 target_include_directories(test_T11_sitl_quadplane PRIVATE "${PROJECT_SOURCE_DIR}/src/features/sitl/internal")
 target_link_libraries(test_T11_sitl_quadplane PRIVATE kgc_sitl Qt6::Test)
 add_test(NAME T11_sitl_quadplane COMMAND test_T11_sitl_quadplane)
+
+# [0.7.0 T1–T13] specs/features/0.7.0-mission-code.md
+qt_add_executable(test_units test_units.cpp)
+target_link_libraries(test_units PRIVATE kgc_app_units Qt6::Test)
+add_test(NAME units COMMAND test_units)
+foreach(name T1_step_runner T1_step_packing)
+    qt_add_executable(test_${name} test_${name}.cpp StepRunnerRig.h)
+    target_include_directories(test_${name} PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/vehicle/command/internal")
+    target_link_libraries(test_${name} PRIVATE kgc_vehicle_command Qt6::Test)
+    add_test(NAME ${name} COMMAND test_${name})
+endforeach()

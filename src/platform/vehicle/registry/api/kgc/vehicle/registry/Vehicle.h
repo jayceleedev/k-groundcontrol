@@ -1,3 +1,4 @@
+// [0.7.0 2.4] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.6] specs/features/0.6.0-fly.md
 // [0.3.0 5.1] specs/features/0.3.0-params.md
 // [0.2.0 5.7] specs/features/0.2.0-fcflash.md
@@ -11,7 +12,7 @@
 struct __mavlink_message;
 namespace kgc::app::scheduler { class Scheduler; }
 namespace kgc::comm::links { class LinkManager; }
-namespace kgc::vehicle::command { class CommandQueue; }
+namespace kgc::vehicle::command { class CommandQueue; class StepRunner; }
 namespace kgc::vehicle::firmware { class FirmwarePlugin; struct MessageInterval; }
 namespace kgc::vehicle::outbound { class VehicleSender; }
 namespace kgc::vehicle::registry {
@@ -56,6 +57,12 @@ public:
  * 실패: 없어요.
  */
     kgc::vehicle::command::CommandQueue* commands() const;
+/** 이 기체의 명령 단계 실행기를 읽어요.
+ * 입력: 없어요.
+ * 출력: 기체가 소유하는 StepRunner의 비소유 포인터이며, nullptr가 되지 않아요. 비행 단추와 미션이 같이 써요.
+ * 실패: 없어요.
+ */
+    kgc::vehicle::command::StepRunner* steps() const;
 /** 이 기체의 송신 문을 읽어요.
  * 입력: 없어요.
  * 출력: 기체가 소유하는 VehicleSender의 비소유 포인터이며, stop 뒤에는 nullptr예요.

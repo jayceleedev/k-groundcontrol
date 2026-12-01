@@ -1,3 +1,4 @@
+// [0.7.0 2.5] specs/features/0.7.0-mission-code.md
 // [0.6.0 §12 2] specs/features/0.6.0-fly.md
 // [0.6.0 5.11.2 5.11.7] specs/features/0.6.0-fly.md
 #pragma once
@@ -6,8 +7,8 @@
 #include <kgc/vehicle/registry/Vehicle.h>
 #include <kgc/vehicle/safety/ArmedPolicy.h>
 namespace kgc::params { class ParamService; }
+namespace kgc::vehicle::command { class StepRunner; }
 namespace kgc::fly {
-class FlyRunner;
 class GoToTracker;
 /** 기체 하나의 비행 단추 동작(모드·시동·이륙·착륙·RTL·일시정지·비상 정지·여기로 가기)을 판정하고 보내요.
  * 입력: 부모인 Vehicle의 상태·플러그인·명령 큐, 시동 판정 ArmedPolicy, 같은 기체의 ParamService(파라미터 값 읽기)예요.
@@ -17,7 +18,7 @@ class GoToTracker;
 class FlyService : public QObject {
     Q_OBJECT
 public:
-/** 상태 신호와 파라미터 묶음을 잇고 실행기와 목표 추적기를 만들어요.
+/** 상태 신호와 파라미터 묶음을 잇고, 목표 추적기를 만들고 기체의 실행기(Vehicle::steps())에 이어요.
  * 입력: 부모가 될 vehicle, 앱 수명 동안 있는 policy, parent(Composition이 vehicle을 넘겨요)예요.
  * 출력: 지금 상태로 능력·준비를 계산해 둔 서비스예요. 같은 vehicleAdded에서 먼저 생긴 ParamService를 찾아 들어요.
  * 실패: ParamService가 없으면 파라미터 값은 늘 모름이에요.
@@ -60,8 +61,8 @@ public:
  * 흐름:
  * 1. readiness().disarm과 ArmedPolicy::check(FlyAction)를 봐요.
  * 2. FirmwarePlugin::disarmSteps — COMPONENT_ARM_DISARM(param1 0) 단계를 받아요.
- * 3. FlyRunner::start(preempt) — 진행 중 실행을 Preempted로 끝내고 CommandQueue에 끼어들어 보내요.
- * 4. ACK가 오면(받아들임이든 거부든) 3초(kConfirmTimeout) 안에 HEARTBEAT 시동 상태가 꺼지면 성공이고,
+ * 3. Vehicle::steps()(StepRunner)::start(preempt) — 진행 중 실행을 Preempted로 끝내고 CommandQueue에 끼어들어 보내요.
+ * 4. ACK가 오면(받아들임이든 거부든) 3초 안에 HEARTBEAT 시동 상태가 꺼지면 성공이고,
  *    아니면 받아들였을 때는 ArmNotChanged, 거부였을 때는 그 ACK의 오류로 실패예요.
  * 5. ACK가 끝내 오지 않으면 큐가 재시도 뒤 포기한 때(Timeout, 약 4.8초) HEARTBEAT가 이미 꺼짐이면 성공, 아니면 NoAck예요.
  *    링크 없음(NoLink)·기체 사라짐(Gone)은 곧바로 실패예요.
@@ -74,8 +75,8 @@ public:
  * 흐름:
  * 1. readiness().emergencyStop과 ArmedPolicy::check(FlyAction)를 봐요.
  * 2. FirmwarePlugin::emergencyStopSteps — COMPONENT_ARM_DISARM(param1 0, param2 21196) 단계를 받아요.
- * 3. FlyRunner::start(preempt) — 진행 중 실행을 Preempted로 끝내고 CommandQueue에 끼어들어 보내요.
- * 4. ACK가 오면(받아들임이든 거부든) 3초(kConfirmTimeout) 안에 HEARTBEAT 시동 상태가 꺼지면 성공이고,
+ * 3. Vehicle::steps()(StepRunner)::start(preempt) — 진행 중 실행을 Preempted로 끝내고 CommandQueue에 끼어들어 보내요.
+ * 4. ACK가 오면(받아들임이든 거부든) 3초 안에 HEARTBEAT 시동 상태가 꺼지면 성공이고,
  *    아니면 받아들였을 때는 ArmNotChanged, 거부였을 때는 그 ACK의 오류로 실패예요.
  * 5. ACK가 끝내 오지 않으면 큐가 재시도 뒤 포기한 때(Timeout, 약 4.8초) HEARTBEAT가 이미 꺼짐이면 성공, 아니면 NoAck예요.
  *    링크 없음(NoLink)·기체 사라짐(Gone)은 곧바로 실패예요.
@@ -91,8 +92,8 @@ public:
  * 3. FirmwarePlugin::takeoffSteps — 모드·시동·NAV_TAKEOFF 단계를 받아요(이미 시동이면 시동 단계는 빠져요).
  * 4. start — readiness().takeoff를 다시 보고(거짓이면 NotReady), 다른 비행 명령이 진행 중이면 Busy,
  *    ArmedPolicy::check(FlyAction)가 Deny면 PolicyDenied, 단계가 비면 Unsupported예요. 실패는 actionFinished로 큐를 거쳐 와요.
- * 5. FlyRunner — 단계마다 ACK와 모드·시동 확인을 기다리고 다음 단계를 보내요.
- * 6. 이유 글 없이 실패하면(ArduPilot은 시동 거부 이유를 ACK 뒤에 보내요) FlyRunner가 1초(kReasonGrace) 더 듣고,
+ * 5. Vehicle::steps()(StepRunner) — 단계마다 ACK와 모드·시동 확인을 기다리고 다음 단계를 보내요.
+ * 6. 이유 글 없이 실패하면(ArduPilot은 시동 거부 이유를 ACK 뒤에 보내요) Vehicle::steps()(StepRunner)가 1초 더 듣고,
  *    이유가 오면 actionReason으로 알려요.
  */
     void takeoff(double heightM);
@@ -125,7 +126,7 @@ public:
  * 4. start — readiness().goTo를 다시 보고(거짓이면 NotReady), 다른 비행 명령이 진행 중이면 Busy,
  *    ArmedPolicy::check(FlyAction)가 Deny면 PolicyDenied, 단계가 비면 Unsupported예요. 실패는 actionFinished로 큐를 거쳐 오고,
  *    GoToTracker::fail이 앞 목표가 아직 살아 있으면(시동 중이고 그 모드) 되살리고 아니면 목표를 지워요.
- * 5. FlyRunner — COMMAND_INT를 보내고 ACK와 유도 모드 확인을 기다려요. ModeNotChanged가 아닌 실패면 GoToTracker::fail이
+ * 5. Vehicle::steps()(StepRunner) — COMMAND_INT를 보내고 ACK와 유도 모드 확인을 기다려요. ModeNotChanged가 아닌 실패면 GoToTracker::fail이
  *    같은 규칙으로 앞 목표를 되살리거나 지워요.
  * 6. 성공이면 GoToTracker::accept — 5초 안 기체 목표(POSITION_TARGET_GLOBAL_INT)가 10 m 안인지 봐요. 먼 목표만 보이면
  *    TargetRejected를 알리고, 기체 목표가 앞 목표 자리면 앞 목표를 되살리고 아니면 지워요.
@@ -161,7 +162,7 @@ signals:
     void actionFinished(kgc::fly::FlyActionKind kind, kgc::app::errors::Result<void> result, const QString& vehicleReason);
 /** 이유 없이 실패를 알린 동작의 기체 이유 글이 늦게 왔음을 알려요(ArduPilot은 시동 거부 이유를 ACK 뒤에 보내요).
  * 입력: 실패한 동작 종류 kind와 기체 이유 글 reason(심각도 5 이하 STATUSTEXT)이에요.
- * 출력: actionFinished의 vehicleReason이 비었던 실패 뒤 1초(kReasonGrace) 안에 온 첫 이유로 한 번이에요.
+ * 출력: actionFinished의 vehicleReason이 비었던 실패 뒤 1초 안에 온 첫 이유로 한 번이에요.
  * 실패: 새 동작이 시작되거나 1초가 지나면 오지 않아요. ModeNotChanged로 지켜보는 여기로 가기는 이 신호 대신
  *       지켜본 뒤의 actionFinished에 이유를 실어요.
  */
@@ -172,11 +173,12 @@ private:
     void start(FlyActionKind kind, QList<kgc::vehicle::firmware::CommandStep> steps);
     void finishLater(FlyActionKind kind, kgc::app::errors::ErrorCode error);
     void onRunnerFinished(FlyActionKind kind, kgc::app::errors::Result<void> result, const QString& reason);
+    void onLateReason(FlyActionKind kind, const QString& reason);
     void onWatchEnded(bool kept);
     kgc::vehicle::registry::Vehicle& vehicle_;
     kgc::vehicle::safety::ArmedPolicy& policy_;
     QPointer<kgc::params::ParamService> params_;
-    FlyRunner* runner_;
+    kgc::vehicle::command::StepRunner& steps_;
     GoToTracker* tracker_;
     FlyCapabilities capabilities_;
     FlyReadiness readiness_;

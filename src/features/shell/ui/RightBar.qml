@@ -1,3 +1,4 @@
+// [0.7.0 2.8] specs/features/0.7.0-mission-code.md
 // [0.0.4 T30 T31] specs/features/0.0.4-righttabs.md
 // [0.0.2 T8 T14 T18] specs/features/0.0.2-theme.md
 // [0.0.4 T3 T4 T7 T10 T10a T13] specs/features/0.0.4-righttabs.md
@@ -37,6 +38,14 @@ GlassSurface {
         }
         onObjectAdded: bar.collect()
         onObjectRemoved: bar.collect()
+    }
+    // 기능이 청한 우 탭을 골라요. 없는 id는 아무것도 하지 않아요.
+    Connections {
+        target: navigator
+        function onTabRequested(tabId) {
+            const at = bar.tabs.findIndex(tab => tab.id === tabId)
+            if (at >= 0) tabStrip.select(at)
+        }
     }
     Rectangle {
         id: top

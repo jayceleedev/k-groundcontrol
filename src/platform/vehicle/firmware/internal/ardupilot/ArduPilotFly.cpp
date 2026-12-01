@@ -1,14 +1,17 @@
+// [0.7.0 1.2] specs/features/0.7.0-mission-code.md
 // [0.6.0 §12 1] specs/features/0.6.0-fly.md
 // [0.6.0 5.5 T6 T7] specs/features/0.6.0-fly.md
 #include "ArduPilotPlugin.h"
 #include "Constants.h"
 #include "Steps.h"
+#include <kgc/app/constants/mavlink.h>
 #include <kgc/app/constants/safety.h>
 #include <kgc/comm/mavlink/Mavlink.h>
 #include <cmath>
 #include <limits>
 namespace kgc::vehicle::firmware {
 namespace {
+using kgc::app::constants::kCoordinateScale;
 using kgc::app::geo::AltitudeFrame;
 constexpr float kNoValue = std::numeric_limits<float>::quiet_NaN();
 // 모드 번호는 ArduPilot mode.h 그대로예요. Copter 4 GUIDED·6 RTL·9 LAND·17 BRAKE,

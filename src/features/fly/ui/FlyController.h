@@ -1,3 +1,4 @@
+// [0.7.0 2.5] specs/features/0.7.0-mission-code.md
 // [0.6.1 5.12 T8] specs/features/0.6.1-map-tilt.md
 // [0.6.0 §12 2] specs/features/0.6.0-fly.md
 // [0.6.0 5.11.8] specs/features/0.6.0-fly.md
@@ -220,7 +221,7 @@ public:
      * 실패: 활성 기체가 아니면 거짓(토스트 없음), 검사 실패면 토스트를 내고 거짓이에요.
      * 흐름:
      * 1. sysid가 활성 기체인지 봐요.
-     * 2. FlyService::goTo — 검사, 플러그인 단계, GoToTracker::begin, FlyRunner로 보내요.
+     * 2. FlyService::goTo — 검사, 플러그인 단계, GoToTracker::begin, Vehicle::steps()(StepRunner)로 보내요.
      */
     Q_INVOKABLE bool goTo(int sysid, double lat, double lon, double altitude);
     /** 입력: 위도·경도·고도예요. 출력: 여기로 가기 창에 보일 문제 글이며 괜찮거나 NotReady면 빈 값이에요. 실패: 없어요. */

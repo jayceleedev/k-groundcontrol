@@ -1,3 +1,4 @@
+# [0.7.0 1.2] specs/features/0.7.0-mission-code.md
 # [0.6.2 5.10] specs/features/0.6.2-vehicle-motion.md
 # [0.6.1 5.15] specs/features/0.6.1-map-tilt.md
 # [0.6.0 5.1 5.13] specs/features/0.6.0-fly.md
@@ -28,7 +29,7 @@ set(KGC_EXTRA_TESTS_DIR "" CACHE PATH "외부 시험 폴더")
 include(cmake/gen/SettingsGen.cmake)
 include(cmake/CPM.cmake)
 include(cmake/icons/Icons.cmake)
-foreach(module app/errors app/log app/paths app/boot app/settings app/i18n app/constants app/scheduler app/crc app/job app/net app/store app/geo
+foreach(module app/errors app/log app/paths app/boot app/settings app/i18n app/constants app/scheduler app/crc app/job app/net app/store app/geo app/units app/util
     comm/mavlink comm/rawport comm/links
     vehicle/firmware vehicle/states vehicle/outbound vehicle/command vehicle/registry vehicle/safety ui)
     add_subdirectory(src/platform/${module})

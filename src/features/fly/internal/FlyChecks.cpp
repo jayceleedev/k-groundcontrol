@@ -1,6 +1,6 @@
+// [0.7.0 2.5 B1] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.11.3 T9] specs/features/0.6.0-fly.md
 #include "FlyChecks.h"
-#include "Constants.h"
 namespace kgc::fly {
 FlyReadiness readinessOf(const FlyInputs& in)
 {
@@ -30,8 +30,21 @@ bool modeChoosable(const kgc::vehicle::firmware::FlightMode& mode, int landedSta
 {
     return !mode.pilotControlled || landedState == 1;
 }
-bool isReason(const kgc::vehicle::states::VehicleMessage& message)
+FlyError flyErrorOf(kgc::vehicle::command::StepError error)
 {
-    return message.severity <= kReasonSeverityMax && !message.text.isEmpty();
+    using kgc::vehicle::command::StepError;
+    switch (error) {
+    case StepError::NoLink: return FlyError::NoLink;
+    case StepError::NoAck: return FlyError::NoAck;
+    case StepError::Denied: return FlyError::Denied;
+    case StepError::Unsupported: return FlyError::Unsupported;
+    case StepError::TemporarilyRejected: return FlyError::TemporarilyRejected;
+    case StepError::Failed: return FlyError::Failed;
+    case StepError::ModeNotChanged: return FlyError::ModeNotChanged;
+    case StepError::ArmNotChanged: return FlyError::ArmNotChanged;
+    case StepError::Preempted: return FlyError::Preempted;
+    case StepError::Gone: return FlyError::Gone;
+    }
+    return FlyError::Failed;
 }
 }

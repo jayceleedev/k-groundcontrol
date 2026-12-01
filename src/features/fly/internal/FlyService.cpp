@@ -1,16 +1,19 @@
+// [0.7.0 2.5 B1] specs/features/0.7.0-mission-code.md
 // [0.6.0 §12 2] specs/features/0.6.0-fly.md
 // [0.6.0 5.11.7] specs/features/0.6.0-fly.md
 #include <kgc/fly/FlyService.h>
 #include "Events.h"
 #include "FlyChecks.h"
-#include "FlyRunner.h"
 #include "FlyText.h"
 #include "GoToTracker.h"
 #include <kgc/app/geo/Altitude.h>
 #include <kgc/app/geo/Geodesy.h>
 #include <kgc/app/log/Log.h>
+#include <kgc/app/units/Units.h>
 #include <kgc/fly/Errors.h>
 #include <kgc/params/ParamService.h>
+#include <kgc/vehicle/command/Errors.h>
+#include <kgc/vehicle/command/StepRunner.h>
 #include <kgc/vehicle/firmware/FirmwarePlugin.h>
 #include <kgc/vehicle/safety/GuidedLimits.h>
 #include <kgc/vehicle/states/VehicleStates.h>
@@ -24,9 +27,17 @@ using kgc::vehicle::firmware::CommandStep;
 using kgc::vehicle::firmware::TakeoffKind;
 using kgc::vehicle::safety::GuidedCheck;
 using kgc::vehicle::states::VehicleStates;
+namespace {
+// 실행기의 오류 번호(StepError)를 비행 오류로 옮겨요.
+kgc::app::errors::Result<void> flyResult(const kgc::app::errors::Result<void>& result)
+{
+    if (result) return {};
+    return std::unexpected(make(flyErrorOf(kgc::vehicle::command::StepError(result.error().code))));
+}
+}
 FlyService::FlyService(kgc::vehicle::registry::Vehicle& vehicle, kgc::vehicle::safety::ArmedPolicy& policy, QObject* parent)
     : QObject(parent), vehicle_(vehicle), policy_(policy), params_(kgc::params::ParamService::of(&vehicle)),
-      runner_(new FlyRunner(vehicle, this)), tracker_(new GoToTracker(*vehicle.states(), this))
+      steps_(*vehicle.steps()), tracker_(new GoToTracker(*vehicle.states(), this))
 {
     auto* states = vehicle_.states();
     for (auto signal : {&VehicleStates::linkChanged, &VehicleStates::armingChanged, &VehicleStates::positionChanged,
@@ -39,15 +50,7 @@ FlyService::FlyService(kgc::vehicle::registry::Vehicle& vehicle, kgc::vehicle::s
         connect(model, &QAbstractItemModel::modelReset, this, &FlyService::refresh);
         connect(model, &QAbstractItemModel::rowsInserted, this, &FlyService::refresh);
     }
-    connect(runner_, &FlyRunner::finished, this, &FlyService::onRunnerFinished);
-    connect(runner_, &FlyRunner::reasonArrived, this, [this](FlyActionKind kind, const QString& reason) {
-        // ModeNotChanged로 5초 지켜보는 여기로 가기는 그 결과에 이유를 실어 보내므로 거기에만 넣어요(§12 고침 2).
-        if (kind == FlyActionKind::GoTo && goToWatching_) {
-            if (pendingReason_.isEmpty()) pendingReason_ = reason;
-            return;
-        }
-        emit actionReason(kind, reason);
-    });
+    connect(&steps_, &kgc::vehicle::command::StepRunner::busyChanged, this, &FlyService::refresh);
     connect(tracker_, &GoToTracker::changed, this, [this] { emit targetChanged(); refresh(); });
     connect(tracker_, &GoToTracker::watchEnded, this, &FlyService::onWatchEnded);
     connect(tracker_, &GoToTracker::rejected, this, [this](const QString& reason) {
@@ -56,7 +59,7 @@ FlyService::FlyService(kgc::vehicle::registry::Vehicle& vehicle, kgc::vehicle::s
     });
     capabilities_ = capabilities();
     readiness_ = readiness();
-    busy_ = runner_->busy();
+    busy_ = steps_.busy();
     loiter_ = loiter();
 }
 FlyService::~FlyService() = default;
@@ -96,9 +99,9 @@ FlyReadiness FlyService::readiness() const
     return readinessOf({capabilities(), link.connected && !link.lost, arming.armed, states->flight().landedState,
         isKnownPosition(position.latDeg, position.lonDeg),
         isKnownPosition(position.homeLatDeg, position.homeLonDeg) && std::isfinite(position.homeAltAmslM),
-        runner_->busy(), arming.modeId});
+        steps_.busy(), arming.modeId});
 }
-bool FlyService::busy() const { return runner_->busy(); }
+bool FlyService::busy() const { return steps_.busy(); }
 void FlyService::arm() { start(FlyActionKind::Arm, vehicle_.plugin().armSteps()); }
 void FlyService::disarm() { start(FlyActionKind::Disarm, vehicle_.plugin().disarmSteps()); }
 void FlyService::emergencyStop() { start(FlyActionKind::EmergencyStop, vehicle_.plugin().emergencyStopSteps()); }
@@ -163,7 +166,7 @@ kgc::app::errors::Result<void> FlyService::goTo(double latDeg, double lonDeg, do
     auto steps = plugin.goToSteps(cls, latDeg, lonDeg, *altitude);
     tracker_->begin(latDeg, lonDeg, altitudeRelM, plugin.guidedMode(cls).value_or(0));
     KGC_LOG_INFO(kCategory, FlyEvent::GoToSent, "Go-to sent: %1, %2, %3 m above home, sysid %4",
-                 QString::number(latDeg, 'f', 7), QString::number(lonDeg, 'f', 7), lengthNumber(altitudeRelM), vehicle_.sysid());
+                 QString::number(latDeg, 'f', 7), QString::number(lonDeg, 'f', 7), kgc::app::units::lengthNumber(altitudeRelM), vehicle_.sysid());
     start(FlyActionKind::GoTo, std::move(steps));
     return {};
 }
@@ -187,7 +190,7 @@ void FlyService::refresh()
 {
     const auto caps = capabilities();
     const auto ready = readiness();
-    const bool busy = runner_->busy();
+    const bool busy = steps_.busy();
     const auto circle = loiter();
     if (caps != capabilities_) { capabilities_ = caps; emit capabilitiesChanged(); }
     // 바쁨은 readiness 칸이 같아도 상단바 기다림 표시가 바뀌므로 함께 알려요.
@@ -221,7 +224,7 @@ void FlyService::start(FlyActionKind kind, QList<CommandStep> steps)
     using kgc::vehicle::safety::Decision;
     std::optional<FlyError> error;
     if (!allowed) error = FlyError::NotReady;
-    else if (runner_->busy() && !preempt) error = FlyError::Busy;
+    else if (steps_.busy() && !preempt) error = FlyError::Busy;
     else if (policy_.check(kgc::app::job::OperationKind::FlyAction, kgc::vehicle::safety::VehicleScope::One(&vehicle_))
              == Decision::Deny) error = FlyError::PolicyDenied;
     else if (steps.isEmpty()) error = FlyError::Unsupported;
@@ -232,7 +235,9 @@ void FlyService::start(FlyActionKind kind, QList<CommandStep> steps)
         return;
     }
     KGC_LOG_INFO(kCategory, FlyEvent::ActionStarted, "Fly action started: %1, sysid %2", actionName(kind), vehicle_.sysid());
-    runner_->start(kind, std::move(steps), preempt);
+    steps_.start(std::move(steps), preempt, this,
+                 [this, kind](kgc::app::errors::Result<void> result, const QString& reason) { onRunnerFinished(kind, flyResult(result), reason); },
+                 [this, kind](const QString& reason) { onLateReason(kind, reason); });
     refresh();
 }
 void FlyService::finishLater(FlyActionKind kind, kgc::app::errors::ErrorCode error)
@@ -265,6 +270,15 @@ void FlyService::onRunnerFinished(FlyActionKind kind, kgc::app::errors::Result<v
     }
     if (!modeMissed) emit actionFinished(kind, result, reason);
     refresh();
+}
+void FlyService::onLateReason(FlyActionKind kind, const QString& reason)
+{
+    // ModeNotChanged로 5초 지켜보는 여기로 가기는 그 결과에 이유를 실어 보내므로 거기에만 넣어요(§12 고침 2).
+    if (kind == FlyActionKind::GoTo && goToWatching_) {
+        if (pendingReason_.isEmpty()) pendingReason_ = reason;
+        return;
+    }
+    emit actionReason(kind, reason);
 }
 void FlyService::onWatchEnded(bool kept)
 {

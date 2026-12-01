@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="ko">
+<!-- [0.7.0] specs/features/0.7.0-mission.md 화면 시안. 설계 그림이고 코드가 아님. 스펙과 다르면 스펙이 맞음.
+     아래 주황 점선 칸은 시안 조작 칸이고 앱 화면이 아니에요. 주소 뒤에 ?scene=1..18&v=0..&lang=ko|en&theme=light|dark&panel=0&freeze=1 을 붙여 열 수 있어요. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>0.7.0 지도 미션 화면 시안</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#2b2f36}
+body{font:400 var(--fontSize)/1.45 var(--font);color:var(--ink)}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit}
+:root{--font:"Noto Sans KR","Noto Sans CJK KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+:root,[data-theme=light]{--window:#f3f4f6;--region:#e5e7eb;--surface:#ffffff;--surfaceAlt:#f9fafb;--ink:#111827;--inkMuted:#4b5563;--inkInverse:#ffffff;--inkDisabled:#9ca3af;--line:#d1d5db;--lineStrong:#9ca3af;--focus:#2563eb;--accent:#2563eb;--accentHover:#1d4ed8;--accentPressed:#1e40af;--accentInk:#ffffff;--ok:#15803d;--warn:#b45309;--danger:#dc2626;--dangerInk:#ffffff;--info:#0369a1;--idle:#6b7280;--okSoft:#dcfce7;--warnSoft:#fef3c7;--dangerSoft:#fee2e2;--infoSoft:#e0f2fe;--attitudeSky:#4a90d9;--attitudeGround:#8b5a2b;--shade:rgba(0,0,0,.12)}
+[data-theme=dark]{--window:#0f1115;--region:#171a21;--surface:#1f232b;--surfaceAlt:#262b34;--ink:#e5e7eb;--inkMuted:#9ca3af;--inkInverse:#111827;--inkDisabled:#4b5563;--line:#2f3541;--lineStrong:#4b5563;--focus:#60a5fa;--accent:#2563eb;--accentHover:#3b82f6;--accentPressed:#1d4ed8;--accentInk:#ffffff;--ok:#22c55e;--warn:#f59e0b;--danger:#f87171;--dangerInk:#111827;--info:#38bdf8;--idle:#6b7280;--okSoft:#14301f;--warnSoft:#3a2a0b;--dangerSoft:#3b1717;--infoSoft:#0c2a3a;--attitudeSky:#2e6496;--attitudeGround:#6b4226;--shade:rgba(0,0,0,.5)}
+/* 지도 색과 0.7.0 새 색 토큰(§5·코드 스펙 §2, 네 테마 같은 값) */
+:root{--osdInk:#ffffff;--osdShadow:rgba(0,0,0,.8);--mapVehicle:#2563eb;--mapVehicleOutline:#ffffff;--mapTrail:#e5484d;--mapHome:#f59e0b;--mapHomeInk:#1f2530;--mapShadow:rgba(0,0,0,.349);
+ --missionLine:#22d3ee;--missionMark:#0e7490;--missionMarkInk:#ffffff;--missionSelected:#f8fafc;--missionCurrent:#16a34a}
+.ic{width:var(--iconSize);height:var(--iconSize);flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.ic.sm{width:var(--flatIconSize);height:var(--flatIconSize)}
+/* ── 부품(Theme 크기) ── */
+.b{position:relative;height:var(--controlHeight);min-width:var(--controlHeight);display:inline-flex;align-items:center;gap:var(--inset);padding:0 calc(var(--inset) - 1px);border:1px solid var(--line);border-radius:var(--radiusSmall);background:var(--surface);color:var(--ink);font:400 var(--fontSize)/1.45 var(--font);white-space:nowrap;flex:none;overflow:hidden;cursor:default;user-select:none}
+.b:hover{background:var(--surfaceAlt)}.b:active{background:var(--line)}
+.b.pri{background:var(--accent);color:var(--accentInk)}.b.pri:hover{background:var(--accentHover)}
+.b.dng{background:var(--danger);color:var(--dangerInk)}
+.b.red{color:var(--danger)}
+.b.ghost{background:transparent;border-color:transparent}.b.ghost:hover{background:var(--surfaceAlt)}
+.b.dis,.b.dis:hover,.b.dis:active{background:var(--surfaceAlt);color:var(--inkDisabled);border-color:var(--line)}
+.b.ghost.dis{background:transparent;border-color:transparent}
+.b.icb{width:var(--controlHeight);padding:0;justify-content:center}
+.b.icb.chk{background:var(--accent);color:var(--accentInk)}
+.b.flat{width:var(--flatIconButtonSize);min-width:0;height:var(--flatIconButtonSize);padding:0;justify-content:center;border-color:transparent;background:transparent}
+.b.flat:hover{background:var(--line)}
+.b .pr{position:absolute;left:0;bottom:0;height:var(--holdProgressHeight);width:0;background:var(--danger)}
+.b.app{width:var(--appIconSize);height:var(--appIconSize);padding:0;justify-content:center}.b.app svg{width:100%;height:100%}
+.sep{width:1px;height:var(--frameButtonSize);background:var(--lineStrong);flex:none}
+.disp{height:var(--controlHeight);display:inline-flex;align-items:center;white-space:nowrap;flex:none}
+.cf{position:relative;height:var(--controlHeight);border:1px solid var(--lineStrong);border-radius:var(--radiusSmall);background:var(--surface);display:flex;align-items:center;padding:0 var(--controlHeight) 0 calc(var(--inset) - 1px);color:var(--ink);min-width:0;cursor:default}
+.cf>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf>.ic{position:absolute;right:calc(var(--inset) - 1px);top:50%;transform:translateY(-50%)}
+.cf.dis{background:var(--surfaceAlt);border-color:var(--line);color:var(--inkDisabled)}
+.cf.tbf{width:var(--topbarFieldWidth);flex:none}
+.spin{width:var(--iconSize);height:var(--iconSize);border-radius:50%;box-shadow:inset 0 0 0 2px var(--line);position:relative;opacity:0;flex:none}
+.spin.on{opacity:1;animation:sp 1s linear infinite}
+.spin:after{content:"";position:absolute;left:calc(50% - var(--inset)/2);top:0;width:var(--inset);height:var(--holdProgressHeight);border-radius:2px;background:var(--accent)}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* ── 창 ── */
+#win{position:absolute;left:0;top:0;background:var(--window);overflow:hidden;color:var(--ink)}
+.tb{position:absolute;left:0;right:0;top:0;height:var(--topBarHeight);background:var(--region);border:1px solid var(--line);z-index:20}
+.tb .tbi{position:absolute;left:calc(var(--inset) - 1px);top:50%;transform:translateY(-50%)}
+.tbc,.tbr{position:absolute;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:var(--inset)}
+.tbc{left:calc(var(--inset)*2 + var(--appIconSize) - 1px)}.tbr{right:calc(var(--inset) - 1px)}
+.ent{display:inline-flex;align-items:center;gap:var(--inset);position:relative}
+.elide{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.lm{position:absolute;left:0;top:var(--topBarHeight);bottom:var(--bottomBarHeight);width:var(--lmw);background:var(--region);border:1px solid var(--line);z-index:10;overflow:hidden}
+.lm .fold{position:absolute;right:calc(var(--inset) - 1px);top:calc(var(--inset) - 1px);width:var(--frameButtonSize);height:var(--frameButtonSize);min-width:0}
+.lm .fold .ic{width:var(--frameIconSize);height:var(--frameIconSize)}
+.lm ul{list-style:none;margin:0;padding:0;position:absolute;left:calc(var(--inset) - 1px);right:calc(var(--inset) - 1px);top:calc(var(--inset)*2 + var(--frameButtonSize));bottom:0;display:flex;flex-direction:column;gap:var(--menuGap);overflow:hidden}
+.lm li{height:var(--menuHeight);flex:none}.lm li .b{width:100%;height:100%}
+.lm li .b span{overflow:hidden;text-overflow:ellipsis}
+.lm li.g{height:var(--menuSeparatorSpace);display:flex;align-items:center}.lm li.g:before{content:"";height:1px;background:var(--lineStrong);width:100%}
+.bb{position:absolute;left:0;right:0;bottom:0;height:var(--bottomBarHeight);background:var(--region);border:1px solid var(--line);z-index:20;display:flex;align-items:center;gap:var(--menuGap);padding:0 calc(var(--inset) - 1px)}
+.chip{display:inline-flex;align-items:center;gap:var(--inset);padding:0 calc(var(--inset) - 1px);border:1px solid var(--line);background:var(--surfaceAlt);color:var(--idle);border-radius:999px;white-space:nowrap}
+.chip:before{content:"";width:var(--inset);height:var(--inset);border-radius:50%;background:currentColor;flex:none}
+.chip.ok{background:var(--okSoft);color:var(--ok)}.chip.warn{background:var(--warnSoft);color:var(--warn)}.chip.danger{background:var(--dangerSoft);color:var(--danger)}
+.bb .chip{height:calc(var(--bottomBarHeight) - var(--inset))}
+.bb .sp{flex:1}
+.bb .b.icb{width:calc(var(--bottomBarHeight) - var(--inset));height:calc(var(--bottomBarHeight) - var(--inset));min-width:0}
+.rb{position:absolute;right:0;top:var(--topBarHeight);bottom:var(--bottomBarHeight);width:var(--rightBarWidth);background:var(--region);border:1px solid var(--line);z-index:10}
+.rb .ins{position:absolute;left:calc(var(--inset) - 1px);right:calc(var(--inset) - 1px);top:calc(var(--inset) - 1px);height:var(--instrumentHeight);background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.rb .ins svg{position:absolute;left:0;top:var(--instrumentStyleBarHeight);width:100%;height:calc(100% - var(--instrumentStyleBarHeight))}
+.rb .tabs{position:absolute;left:calc(var(--inset) - 1px);right:calc(var(--inset) - 1px);top:calc(var(--inset)*2 + var(--instrumentHeight) - 1px);height:var(--rightTabHeight);display:flex}
+.rb .tabs button{flex:1 1 0;min-width:0;border:0;border-bottom:2px solid var(--line);background:var(--surface);color:var(--inkMuted);padding:0 calc(var(--inset)/4);font:400 var(--fontSize)/1 var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.rb .tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
+.rb .page{position:absolute;left:0;right:0;top:calc(var(--inset)*2 + var(--instrumentHeight) + var(--rightTabHeight) - 1px);bottom:0;overflow:hidden}
+/* ── 미션 탭 ── */
+/* 위(이름·종류)와 발(진행 상자·상태·결과·경고·단추)은 고정이고 가운데(줄 목록·입력란)만 스크롤해요. */
+.mt{width:calc(var(--rightBarWidth) - var(--inset));height:100%;padding:var(--inset) 0;display:flex;flex-direction:column}
+.mhead,.mfoot{flex:none;padding:0 var(--inset);display:flex;flex-direction:column;gap:var(--inset)}.mfoot{padding-top:var(--inset)}
+.mmid{flex:1 1 0;min-height:0;position:relative;margin-top:var(--inset)}
+.mscroll{position:absolute;inset:0;padding:0 var(--inset);overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
+.mbox{min-height:100%;display:flex;flex-direction:column;gap:var(--inset)}
+.sb{position:absolute;right:0;width:var(--scrollBarWidth);border-radius:999px;background:var(--lineStrong);pointer-events:none}
+.mt .ttl{display:flex;align-items:center;gap:var(--inset);min-width:0}.mt .ttl .nm{flex:1;min-width:0;display:flex;font-size:var(--titleSize);font-weight:700}.mt .ttl .elide{flex:0 1 auto;min-width:0}.mt .ttl .st{flex:none}
+.mt .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--inset)}
+.cap{color:var(--inkMuted);display:block}
+.list{flex:1 1 calc(var(--missionRowHeight)*4);min-height:calc(var(--missionRowHeight)*4);overflow-y:auto;overflow-x:hidden;scrollbar-width:none;background:var(--surface);border:1px solid var(--line);position:relative}
+.row{position:relative;height:var(--missionRowHeight);display:flex;align-items:center;gap:var(--inset);padding:0 calc(var(--inset)/2);border-bottom:1px solid var(--line);color:var(--ink);cursor:default}
+.row.on{background:var(--infoSoft)}
+.row .n{width:var(--missionMarkSize);height:var(--missionMarkSize);border-radius:50%;background:var(--missionMark);color:var(--missionMarkInk);font:700 var(--captionSize)/1 var(--font);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.row .n.cur{background:var(--missionCurrent)}.row .n.v{background:transparent}
+.row .t{flex:1 0 auto}.row .t.sh{flex:1 1 0;min-width:0}
+.row .v{color:var(--inkMuted);white-space:nowrap;flex:0 1 auto;min-width:0;max-width:50%;overflow:hidden;text-overflow:ellipsis}
+.row .w{color:var(--warn)}
+.row .btns{display:flex;flex:none}
+.row.two{height:calc(var(--missionRowHeight) + var(--frameButtonSize) + var(--inset)/2);display:block;padding:0 calc(var(--inset)/2) calc(var(--inset)/2)}
+.row.two .l1{height:var(--missionRowHeight);display:flex;align-items:center;gap:var(--inset)}
+.row.two .cf{height:var(--frameButtonSize);margin-left:calc(var(--missionMarkSize) + var(--inset))}
+.list .hint{padding:var(--inset);text-align:center;color:var(--inkMuted)}
+.row .b.add{height:var(--frameButtonSize)}
+.empty{border:1px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:var(--menuGap);padding:var(--inset);color:var(--inkMuted);flex:1 1 auto;min-height:calc(var(--missionRowHeight)*4)}
+.empty b{font-weight:700}.empty span{font-size:var(--captionSize)}
+.fields{display:flex;flex-direction:column;gap:var(--inset);overflow-wrap:anywhere}.fields>*,.warnln span{min-width:0}
+.fld{display:flex;flex-direction:column;gap:var(--menuGap)}
+.warnln{color:var(--warn);display:flex;gap:calc(var(--inset)/2);align-items:flex-start}.warnln .ic{margin-top:1px}
+.nb{display:flex}.nb .in{position:relative;flex:1;min-width:0}
+.nb input{width:100%;height:var(--controlHeight);border:1px solid var(--lineStrong);border-radius:var(--radiusSmall);background:var(--surface);color:var(--ink);font:400 var(--fontSize)/1 var(--font);padding:0 calc(var(--inset)*3) 0 calc(var(--inset) - 1px);outline:none}
+.nb input:focus{border-color:var(--focus);box-shadow:inset 0 0 0 1px var(--focus)}
+.nb input.bad{border-color:var(--danger)}
+.nb .u{position:absolute;right:var(--inset);top:0;line-height:var(--controlHeight);color:var(--inkMuted)}
+.err{color:var(--danger)}
+.job{display:flex;flex-direction:column;gap:var(--inset);align-items:flex-start}
+.bar{width:100%;height:var(--inset);border-radius:999px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);border-radius:999px}.bar.ind i{animation:ind 1.2s ease-in-out infinite alternate}@keyframes ind{from{margin-left:0}to{margin-left:65%}}
+.sync{display:flex;gap:var(--inset);align-items:flex-start;color:var(--idle);overflow-wrap:anywhere}
+.sync:before{content:"";width:var(--inset);height:var(--inset);border-radius:50%;background:currentColor;flex:none;margin-top:calc(var(--fontSize)*.4)}
+.sync.ok{color:var(--ok)}.sync.warn{color:var(--warn)}.sync.danger{color:var(--danger)}
+.res{color:var(--inkMuted);overflow-wrap:anywhere;white-space:pre-line}.res.danger{color:var(--danger)}
+.btnrow{display:flex;gap:var(--inset)}
+/* ── 지도 ── */
+#map{position:absolute;left:var(--lmw);right:var(--rightBarWidth);top:var(--topBarHeight);bottom:var(--bottomBarHeight);overflow:hidden;outline:none;touch-action:none;user-select:none;background:#6b7f4a}
+#map canvas,#map svg.ov{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#map svg.ov{pointer-events:none}
+.osd{fill:var(--osdInk);stroke:var(--osdShadow);stroke-width:2px;paint-order:stroke;font:400 var(--captionSize)/1 var(--font)}
+.osdt{position:absolute;color:var(--osdInk);font:400 var(--captionSize)/1.3 var(--font);text-shadow:-1px -1px 0 var(--osdShadow),1px -1px 0 var(--osdShadow),-1px 1px 0 var(--osdShadow),1px 1px 0 var(--osdShadow);white-space:nowrap;pointer-events:none}
+.attr{right:var(--inset);bottom:var(--inset)}
+.scale{position:absolute;left:var(--inset);bottom:var(--inset);pointer-events:none}
+.scale .osdt{position:static}.scale i{display:block;height:var(--mapScaleTickHeight);border:2px solid var(--osdInk);border-top:0;box-shadow:1px 1px 0 var(--osdShadow)}
+.mctl{position:absolute;right:var(--inset);bottom:calc(var(--inset)*2 + var(--captionSize)*1.3);display:flex;flex-direction:column;gap:var(--mapControlGap)}
+.strip{position:absolute;left:var(--inset);top:var(--inset);display:flex;align-items:center;gap:var(--inset);padding:calc(var(--inset) - 1px);background:var(--surface);border:1px solid var(--lineStrong);border-radius:var(--radiusSmall);color:var(--ink);white-space:nowrap}
+.strip{max-width:calc(100% - var(--inset)*2)}.strip b{font-weight:700}.strip .mut{color:var(--inkMuted);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.toast{position:absolute;background:var(--ink);color:var(--inkInverse);border-radius:var(--radiusMedium);padding:var(--inset);max-width:var(--dialogWidth);z-index:40;white-space:pre-line;width:max-content}
+.pop{position:absolute;z-index:30;background:var(--surface);border:1px solid var(--lineStrong);border-radius:var(--radiusSmall);color:var(--ink)}
+.shade{position:absolute;inset:0;z-index:29}
+.menu{width:var(--missionMenuWidth);padding:calc(var(--inset) - 1px);display:flex;flex-direction:column}
+.menu .b{width:100%}.menu .b span{overflow:hidden;text-overflow:ellipsis}.menu .b .ic{flex:none}
+.menu .hd{color:var(--inkMuted);padding:var(--menuGap) var(--inset);font-size:var(--captionSize)}
+.combo{padding:1px;max-height:var(--comboPopupHeight);overflow:auto}
+.combo div{padding:calc(var(--inset)*.9) var(--inset);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.combo div:hover,.combo div.on{background:var(--infoSoft)}
+.veil{position:absolute;inset:0;z-index:35;background:rgba(0,0,0,.5)}
+.dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:var(--confirmDialogWidth);max-width:calc(100% - 32px);background:var(--surface);border:1px solid var(--line);border-radius:var(--radiusLarge);z-index:36;color:var(--ink)}
+.dlg h3{margin:0;font:700 var(--titleSize)/1.45 var(--font);padding:var(--panelInset)}.dlg p{margin:0;padding:var(--panelInset);min-height:calc(var(--fontSize)*1.45 + var(--panelInset)*2);color:var(--inkMuted)}.dlg .ft{display:flex;gap:var(--inset);padding:var(--panelInset)}
+.tip{position:absolute;z-index:45;background:var(--ink);color:var(--inkInverse);padding:var(--inset);border-radius:var(--radiusSmall);white-space:nowrap;pointer-events:none}
+/* ── 시안 조작 칸(앱이 아님) ── */
+#proto{position:absolute;left:0;right:0;bottom:0;background:#20242b;color:#e7e9ee;border-top:2px dashed #f59e0b;padding:6px 12px;font:12px/1.4 var(--font);display:flex;flex-direction:column;gap:5px;z-index:100}
+#proto .ln{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;min-width:0}
+#proto button{font:12px/1 var(--font);background:#2d333c;border:1px solid #454c58;color:#e7e9ee;border-radius:4px;padding:4px 7px;white-space:nowrap;cursor:pointer}
+#proto button.on{background:#f59e0b;color:#1f1300;border-color:#f59e0b}
+#proto .tag{color:#f59e0b;font-weight:700;white-space:nowrap}
+#proto .name{font-weight:700;white-space:nowrap}
+#proto .note{color:#b6bcc8;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#proto .grow{flex:1;min-width:0}
+#proto .wrap{flex-wrap:wrap}
+body.names [data-obj]{outline:1px dashed #0e7490;outline-offset:0}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-arrow-back-up" viewBox="0 0 24 24"><path d="M9 14l-4 -4l4 -4"/><path d="M5 10h11a4 4 0 1 1 0 8h-1"/></symbol><symbol id="i-arrow-forward-up" viewBox="0 0 24 24"><path d="M15 14l4 -4l-4 -4"/><path d="M19 10h-11a4 4 0 1 0 0 8h1"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 9l5 -5l5 5"/><path d="M12 4l0 12"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/><path d="M13.5 6.5l4 4"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></symbol><symbol id="i-player-play" viewBox="0 0 24 24"><path d="M7 4v16l13 -8l-13 -8"/></symbol><symbol id="i-player-pause" viewBox="0 0 24 24"><path d="M6 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -12"/><path d="M14 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -12"/></symbol><symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="M6 15l6 -6l6 6"/></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6l6 -6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5l0 14"/><path d="M5 12l14 0"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12l14 0"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></symbol><symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0"/><path d="M12 16h.01"/></symbol><symbol id="i-eraser" viewBox="0 0 24 24"><path d="M19 20h-10.5l-4.21 -4.3a1 1 0 0 1 0 -1.41l10 -10a1 1 0 0 1 1.41 0l5 5a1 1 0 0 1 0 1.41l-9.2 9.3"/><path d="M18 13.3l-6.3 -6.3"/></symbol><symbol id="i-stack-2" viewBox="0 0 24 24"><path d="M12 4l-8 4l8 4l8 -4l-8 -4"/><path d="M4 12l8 4l8 -4"/><path d="M4 16l8 4l8 -4"/></symbol><symbol id="i-badge-3d" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -10"/><path d="M7 9h1.5a1.5 1.5 0 0 1 0 3h-.5h.5a1.5 1.5 0 0 1 0 3h-1.5"/><path d="M14 9v6h1a2 2 0 0 0 2 -2v-2a2 2 0 0 0 -2 -2l-1 0"/></symbol><symbol id="i-current-location" viewBox="0 0 24 24"><path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0"/><path d="M12 2l0 2"/><path d="M12 20l0 2"/><path d="M20 12l2 0"/><path d="M2 12l2 0"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6"/></symbol><symbol id="i-plane-departure" viewBox="0 0 24 24"><path d="M14.639 10.258l4.83 -1.294a2 2 0 1 1 1.035 3.863l-14.489 3.883l-4.45 -5.02l2.897 -.776l2.45 1.414l2.897 -.776l-3.743 -6.244l2.898 -.777l5.675 5.727"/><path d="M3 21h18"/></symbol><symbol id="i-plane-arrival" viewBox="0 0 24 24"><path d="M15.157 11.81l4.83 1.295a2 2 0 1 1 -1.036 3.863l-14.489 -3.882l-1.345 -6.572l2.898 .776l1.414 2.45l2.898 .776l-.12 -7.279l2.898 .777l2.052 7.797"/><path d="M3 21h18"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/></symbol><symbol id="i-hand-stop" viewBox="0 0 24 24"><path d="M8 13v-7.5a1.5 1.5 0 0 1 3 0v6.5"/><path d="M11 5.5v-2a1.5 1.5 0 1 1 3 0v8.5"/><path d="M14 5.5a1.5 1.5 0 0 1 3 0v6.5"/><path d="M17 7.5a1.5 1.5 0 0 1 3 0v8.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7a69.74 69.74 0 0 1 -.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47"/></symbol><symbol id="i-plug-connected" viewBox="0 0 24 24"><path d="M7 12l5 5l-1.5 1.5a3.536 3.536 0 1 1 -5 -5l1.5 -1.5"/><path d="M17 12l-5 -5l1.5 -1.5a3.536 3.536 0 1 1 5 5l-1.5 1.5"/><path d="M3 21l2.5 -2.5"/><path d="M18.5 5.5l2.5 -2.5"/><path d="M10 11l-2 2"/><path d="M13 14l-2 2"/></symbol><symbol id="i-layout-sidebar-left-collapse" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12"/><path d="M9 4v16"/><path d="M15 10l-2 2l2 2"/></symbol><symbol id="i-layout-sidebar-left-expand" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12"/><path d="M9 4v16"/><path d="M14 10l2 2l-2 2"/></symbol><symbol id="i-layout-dashboard" viewBox="0 0 24 24"><path d="M5 4h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1"/><path d="M5 16h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1"/><path d="M15 12h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1"/><path d="M15 4h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1"/></symbol><symbol id="i-logs" viewBox="0 0 24 24"><path d="M4 12h.01"/><path d="M4 6h.01"/><path d="M4 18h.01"/><path d="M8 18h2"/><path d="M8 12h2"/><path d="M8 6h2"/><path d="M14 6h6"/><path d="M14 12h6"/><path d="M14 18h6"/></symbol><symbol id="i-cpu" viewBox="0 0 24 24"><path d="M5 6a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -12"/><path d="M9 9h6v6h-6l0 -6"/><path d="M3 10h2"/><path d="M3 14h2"/><path d="M10 3v2"/><path d="M14 3v2"/><path d="M21 10h-2"/><path d="M21 14h-2"/><path d="M14 21v-2"/><path d="M10 21v-2"/></symbol><symbol id="i-device-desktop" viewBox="0 0 24 24"><path d="M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10"/><path d="M7 20h10"/><path d="M9 16v4"/><path d="M15 16v4"/></symbol><symbol id="i-drone" viewBox="0 0 24 24"><path d="M10 10h4v4h-4l0 -4"/><path d="M10 10l-3.5 -3.5"/><path d="M9.96 6a3.5 3.5 0 1 0 -3.96 3.96"/><path d="M14 10l3.5 -3.5"/><path d="M18 9.96a3.5 3.5 0 1 0 -3.96 -3.96"/><path d="M14 14l3.5 3.5"/><path d="M14.04 18a3.5 3.5 0 1 0 3.96 -3.96"/><path d="M10 14l-3.5 3.5"/><path d="M6 14.04a3.5 3.5 0 1 0 3.96 3.96"/></symbol><symbol id="i-compass" viewBox="0 0 24 24"><path d="M8 16l2 -6l6 -2l-2 6l-6 2"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 3l0 2"/><path d="M12 19l0 2"/><path d="M3 12l2 0"/><path d="M19 12l2 0"/></symbol><symbol id="i-device-gamepad-2" viewBox="0 0 24 24"><path d="M12 5h3.5a5 5 0 0 1 0 10h-5.5l-4.015 4.227a2.3 2.3 0 0 1 -3.923 -2.035l1.634 -8.173a5 5 0 0 1 4.904 -4.019h3.4"/><path d="M14 15l4.07 4.284a2.3 2.3 0 0 0 3.925 -2.023l-1.6 -8.232"/><path d="M8 9v2"/><path d="M7 10h2"/><path d="M14 10h2"/></symbol><symbol id="i-switch-3" viewBox="0 0 24 24"><path d="M3 17h2.397a5 5 0 0 0 4.096 -2.133l.177 -.253m3.66 -5.227l.177 -.254a5 5 0 0 1 4.096 -2.133h3.397"/><path d="M18 4l3 3l-3 3"/><path d="M3 7h2.397a5 5 0 0 1 4.096 2.133l4.014 5.734a5 5 0 0 0 4.096 2.133h3.397"/><path d="M18 20l3 -3l-3 -3"/></symbol><symbol id="i-battery-charging" viewBox="0 0 24 24"><path d="M16 7h1a2 2 0 0 1 2 2v.5a.5 .5 0 0 0 .5 .5a.5 .5 0 0 1 .5 .5v3a.5 .5 0 0 1 -.5 .5a.5 .5 0 0 0 -.5 .5v.5a2 2 0 0 1 -2 2h-2"/><path d="M8 7h-2a2 2 0 0 0 -2 2v6a2 2 0 0 0 2 2h1"/><path d="M12 8l-2 4h3l-2 4"/></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06"/><path d="M15 19l2 2l4 -4"/></symbol><symbol id="i-propeller" viewBox="0 0 24 24"><path d="M9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M14.167 10.5c.722 -1.538 1.156 -3.043 1.303 -4.514c.22 -1.63 -.762 -2.986 -3.47 -2.986s-3.69 1.357 -3.47 2.986c.147 1.471 .581 2.976 1.303 4.514"/><path d="M13.169 16.751c.97 1.395 2.057 2.523 3.257 3.386c1.3 1 2.967 .833 4.321 -1.512c1.354 -2.345 .67 -3.874 -.85 -4.498c-1.348 -.608 -2.868 -.985 -4.562 -1.128"/><path d="M8.664 13c-1.693 .143 -3.213 .52 -4.56 1.128c-1.522 .623 -2.206 2.153 -.852 4.498s3.02 2.517 4.321 1.512c1.2 -.863 2.287 -1.991 3.258 -3.386"/></symbol><symbol id="i-adjustments" viewBox="0 0 24 24"><path d="M4 10a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M6 4v4"/><path d="M6 12v8"/><path d="M10 16a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M12 4v10"/><path d="M12 18v2"/><path d="M16 7a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M18 4v1"/><path d="M18 9v11"/></symbol><symbol id="i-chart-line" viewBox="0 0 24 24"><path d="M4 19l16 0"/><path d="M4 15l4 -6l4 2l4 -5l4 4"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11"/></symbol><symbol id="i-antenna" viewBox="0 0 24 24"><path d="M20 4v8"/><path d="M16 4.5v7"/><path d="M12 5v16"/><path d="M8 5.5v5"/><path d="M4 6v4"/><path d="M20 8h-16"/></symbol><symbol id="i-radar-2" viewBox="0 0 24 24"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M15.51 15.56a5 5 0 1 0 -3.51 1.44"/><path d="M18.832 17.86a9 9 0 1 0 -6.832 3.14"/><path d="M12 12v9"/></symbol><symbol id="i-list-details" viewBox="0 0 24 24"><path d="M13 5h8"/><path d="M13 9h5"/><path d="M13 15h8"/><path d="M13 19h5"/><path d="M3 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4"/><path d="M3 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4"/></symbol><symbol id="i-book-2" viewBox="0 0 24 24"><path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12"/><path d="M19 16h-12a2 2 0 0 0 -2 2"/><path d="M9 8h6"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></symbol><symbol id="i-components" viewBox="0 0 24 24"><path d="M3 12l3 3l3 -3l-3 -3l-3 3"/><path d="M15 12l3 3l3 -3l-3 -3l-3 3"/><path d="M9 6l3 3l3 -3l-3 -3l-3 3"/><path d="M9 18l3 3l3 -3l-3 -3l-3 3"/></symbol></defs></svg>
+<div id="win" data-obj="shellWindow">
+ <div id="map" tabindex="0" data-obj="centerMap"><canvas id="cv"></canvas><svg class="ov" id="ov" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div class="scale" id="scale"></div><div class="osdt attr" id="attr"></div><div class="mctl" id="mctl"></div><div id="stripBox"></div></div>
+ <div class="lm" id="lm"></div>
+ <div class="rb" data-obj="rightBar"><div class="ins" id="ins" data-obj="rightTop"></div><div class="tabs" id="tabs" data-obj="rightTabs"></div><div class="page" id="page" data-obj="rightTabContent"><div class="mt" data-obj="missionTab">
+  <div class="mhead"><div id="t-title"></div><div id="t-kind"></div></div>
+  <div class="mmid"><div class="mscroll" id="t-mid" data-obj="missionMiddle"><div class="mbox"><div id="t-list" style="display:contents"></div><div id="t-fields"></div></div></div><i class="sb" id="t-sb" data-obj="missionScrollBar" hidden></i></div>
+  <div class="mfoot" id="t-foot" data-obj="missionFoot"><div id="t-job"></div><div id="t-sync"></div><div id="t-res"></div><div id="t-warn"></div><div id="t-btn"></div></div></div></div></div>
+ <div class="tb" data-obj="topBar"><span class="tbi"><span class="b app"><svg viewBox="0 0 1024 1024" aria-hidden="true"><g style="fill:var(--accent)"><rect x="205" y="166" width="174" height="694"/><polygon points="675,166 823,166 823,266 771,266 525,512 773,760 823,760 823,860 662,860 409,606 409,432"/></g></svg></span></span><div class="tbc" id="tbc"></div><div class="tbr" id="tbr"></div></div>
+ <div class="bb" id="bb" data-obj="bottomBar"></div>
+ <div id="over"></div>
+</div>
+<div id="proto"></div>
+<script>
+'use strict';
+const TX={"t1":["Plan","미션"],"t2":["Mission: %1","미션: %1"],"t3":["New mission","새 미션"],"t4":["Vehicle mission","기체 미션"],"m1":["Edit","편집"],"m2":["Saved missions","저장된 미션"],"m3":["Open file","파일 열기"],"m4":["Save","저장"],"m5":["Save as","다른 이름으로 저장"],"m6":["Download from vehicle","기체에서 받기"],"m7":["Clear vehicle mission","기체 미션 지우기"],"q1":["Send this mission to the vehicle?","이 미션을 기체로 보내시겠습니까?"],"q2":["Clear the mission on the vehicle?","기체 미션을 지우시겠습니까?"],"q3":["Clear","지우기"],"f1":["Open mission file","미션 파일 열기"],"f2":["Save mission file","미션 파일 저장"],"f3":["Mission files (*.plan)","미션 파일 (*.plan)"],"b1":["Start mission","미션 시작"],"b2":["Continue","이어가기"],"b3":["Mission running","미션 진행 중"],"b4":["WP %1 / %2","WP %1 / %2"],"b5":["WP —","WP —"],"h1":["No vehicle","기체 없음"],"h2":["The vehicle is not connected","기체 연결 없음"],"h3":["Vehicle type not known yet","기체 종류 아직 모름"],"h4":["Another command is in progress","다른 명령 진행 중"],"h5":["Vehicle mission not known yet","기체 미션 아직 모름"],"h6":["No mission on the vehicle","기체에 미션 없음"],"h7":["Nothing after the takeoff","이륙 다음 항목 없음"],"h8":["Unsent changes","보내지 않은 변경 있음"],"h9":["The vehicle refused the mission","기체가 미션 거부"],"h10":["Mission running","미션 진행 중"],"h11":["Landed state not known","착륙 상태 모름"],"h12":["%1 not read yet","%1 값 아직 모름"],"h13":["The vehicle setting %1 restarts the mission from the takeoff","기체 설정 %1에 따라 이륙부터 다시 시작"],"h14":["Only in flight","비행 중에만 가능"],"h15":["Not a point to fly to","비행 지점 아님"],"h16":["The first item is not a takeoff for this vehicle","첫 항목이 이 기체용 이륙이 아님"],"e1":["Edit mission","미션 편집"],"e2":["Undo","되돌리기"],"e3":["Redo","다시 하기"],"e4":["Send","보내기"],"e5":["Done","완료"],"e6":["%1 · about %2 min","%1 · 약 %2분"],"e7":["%1 / %2","%1 / %2"],"e8":["Cancel","취소"],"r1":["Takeoff","이륙"],"r2":["VTOL takeoff","VTOL 이륙"],"r3":["No takeoff","이륙 없음"],"r4":["Waypoint","웨이포인트"],"r5":["When finished","끝나면"],"r6":["RTL","RTL"],"r7":["Land","착륙"],"r8":["Landing point","착륙 지점"],"r9":["VTOL landing point","VTOL 착륙 지점"],"r10":["Hold position","제자리"],"r11":["Circle","선회"],"r12":["RTL (circles at home)","RTL (홈에서 선회)"],"r13":["None","없음"],"r14":["Pattern (not editable)","패턴 (편집 불가)"],"r15":["Command %1","명령 %1"],"a1":["Altitude (above home)","고도(홈 기준)"],"a2":["Outside the guided limits %1–%2 m","유도 비행 한계 %1~%2 m 밖"],"a3":["Hold time","대기 시간"],"a4":["Apply this altitude to all waypoints","모든 웨이포인트에 이 고도 적용"],"a5":["Move up","위로"],"a6":["Move down","아래로"],"a7":["Delete","삭제"],"a8":["Add takeoff","이륙 추가"],"a9":["Hold to go from here","길게 눌러 여기부터"],"k1":["Vehicle type","기체 종류"],"k2":["Multicopter","멀티콥터"],"k3":["Plane","비행기"],"k4":["VTOL","VTOL"],"k5":["Other","기타"],"w1":["No landing item. The vehicle may refuse this mission (%1)","착륙 항목 없음. 기체가 거부할 수 있음 (%1)"],"w2":["Item %1: jump target missing","%1번 항목: 점프 대상 없음"],"w3":["Pattern items cannot be sent","패턴 항목 보내기 불가"],"w4":["Item %1 is for another vehicle type. Delete or replace it","%1번 항목은 다른 기체 종류용. 삭제 또는 교체"],"w5":["The first item is not a takeoff for this vehicle. Cannot start on the ground","첫 항목이 이 기체용 이륙이 아님. 지상에서 시작 불가"],"n1":["No mission","미션 없음"],"n2":["Choose New mission in the Mission menu of the top bar","상단바 미션 메뉴에서 새 미션 선택"],"n3":["Click the map to add a waypoint","지도를 눌러 웨이포인트 추가"],"s1":["Vehicle mission not known yet","기체 미션 아직 모름"],"s2a":["Downloading the vehicle mission","기체 미션 받는 중"],"s2b":["Downloading the vehicle mission %1 / %2","기체 미션 받는 중 %1 / %2"],"s3a":["Sending to the vehicle","기체로 보내는 중"],"s3b":["Sending to the vehicle %1 / %2","기체로 보내는 중 %1 / %2"],"s4":["The vehicle refused the mission: %1","기체가 미션 거부: %1"],"s6":["Same as on the vehicle","기체와 같음"],"s7":["This mission is not on the vehicle","이 미션은 기체에 없음"],"s9":["The vehicle may hold only a part","기체에 일부만 저장됐을 수 있음"],"s10":["Could not download the vehicle mission","기체 미션 받기 실패"],"s11":["Download again","다시 받기"],"p1":["Mission running. Can be sent after pausing or disarming","미션 진행 중. 일시정지 또는 시동 끄기 후 보내기 가능"],"o1":["Sent","보내기 완료"],"o2":["Download complete","받기 완료"],"o3":["Cleared","지우기 완료"],"o4":["Sending cancelled. The vehicle mission is empty","보내기 취소 완료. 기체 미션 비어 있음"],"o5":["Sending cancelled. Items on the vehicle: %1","보내기 취소 완료. 기체에 항목 %1개"],"o6":["Could not send the mission","미션 보내기 실패"],"o6b":["Could not download the mission","미션 받기 실패"],"o6c":["Could not clear the mission","미션 지우기 실패"],"o7":["Items on the vehicle: %1","기체에 항목 %1개"],"o8":["Download cancelled","받기 취소 완료"],"o9":["Sending cancelled. Vehicle mission not known yet","보내기 취소 완료. 기체 미션 아직 모름"],"x1":["Could not start the mission","미션 시작 실패"],"x2":["Could not continue the mission","미션 이어가기 실패"],"x3":["Could not go from the item","여기부터 비행 실패"],"x4":["Could not open the mission file","미션 파일 열기 실패"],"x5":["Could not save the mission file","미션 파일 저장 실패"],"j1":["Sending mission","미션 보내는 중"],"j2":["Downloading mission","미션 받는 중"],"j3":["Clearing mission","미션 지우는 중"],"j4":["Checking mission","미션 확인 중"],"er1":["The vehicle is not connected","기체 연결 없음"],"er2":["The vehicle is gone","기체 사라짐"],"er3":["Vehicle type not known yet","기체 종류 아직 모름"],"er4":["Another transfer or command is in progress","다른 전송이나 명령 진행 중"],"er5":["Mission running","미션 진행 중"],"er6":["This command cannot be sent now","현재 이 명령 전송 불가"],"er7":["Not possible right now","현재 불가"],"er8":["Pattern item %1 cannot be sent","%1번 패턴 항목 보내기 불가"],"er10":["Takeoff position not known","이륙 위치 모름"],"er11":["Item %1 has no position or altitude","%1번 항목에 위치 또는 고도 없음"],"er12":["Item %1: jump target missing","%1번 항목: 점프 대상 없음"],"er13":["The vehicle did not respond","기체 응답 없음"],"er14":["The vehicle stopped asking for items","기체의 항목 요청 멈춤"],"er15":["The vehicle is busy with another ground station","기체가 다른 지상국과 작업 중"],"er16":["Too many items for the vehicle","기체 저장 한도 초과"],"er17":["Item %1 is not supported by the vehicle","%1번은 기체가 지원하지 않는 항목"],"er17b":["The vehicle does not support an item","기체가 지원하지 않는 항목 있음"],"er18":["The vehicle refused item %1","기체가 %1번 항목 거부"],"er18b":["The vehicle refused an item","기체가 항목 거부"],"er19":["Error on the vehicle","기체 오류"],"er20":["Cancelled by the vehicle","기체가 취소"],"er21":["The vehicle holds a different mission","기체에 다른 미션이 저장됨"],"er22":["The vehicle did not switch to the item","해당 항목으로 전환 안 됨"],"er23":["The file is missing or cannot be accessed","파일 없음 또는 접근 불가"],"er24":["Not a mission file","미션 파일이 아님"],"er25":["File from a newer version","더 새 버전의 파일"],"er26":["Cannot read item %1","%1번 항목 읽기 불가"],"er27":["The folder is missing, full or write-protected","폴더 없음, 저장 공간 부족 또는 쓰기 금지"],"s12":["Clearing the vehicle mission","기체 미션 지우는 중"],"s13":["Checking the vehicle mission","기체 미션 확인 중"],"v1":["Vehicle: %1","기체: %1"],"s14":["Cancelling the send","보내기 취소 중"],"h8b":["Unsent changes. Send them or download the vehicle mission","보내지 않은 변경 있음. 보내기 또는 기체에서 받기"],"o7b":["The vehicle mission is empty","기체 미션 비어 있음"],"x6":["Saved to file","파일 저장 완료"]};
+// ── 규칙(순수 함수). 스펙 0.7.0 §4·§5와 같은 계산을 시안이 돌려 보기 위한 것이에요. ──
+const R_EARTH=6371007.2, D2R=Math.PI/180;
+const TAKEOFFS=[22,84], ENDS=[20,21,85], PATHC=[16,17,18,19,31,82,21,85];
+const isNav=c=>c>=1&&c<=95||c===213||c===42702||c===42703;
+const known=(a,o)=>Number.isFinite(a)&&Number.isFinite(o)&&!(a===0&&o===0);
+function dist(a,b){const p=a.lat*D2R,q=b.lat*D2R,dp=q-p,dl=(b.lon-a.lon)*D2R,s=Math.sin(dp/2)**2+Math.cos(p)*Math.cos(q)*Math.sin(dl/2)**2;return 2*R_EARTH*Math.asin(Math.min(1,Math.sqrt(s)));}
+function azimuth(a,b){const p=a.lat*D2R,q=b.lat*D2R,dl=(b.lon-a.lon)*D2R;return Math.atan2(Math.sin(dl)*Math.cos(q),Math.cos(p)*Math.sin(q)-Math.sin(p)*Math.cos(q)*Math.cos(dl))/D2R;}
+function ahead(a,d,az){const r=d/R_EARTH,t=az*D2R,p=a.lat*D2R,l=a.lon*D2R,q=Math.asin(Math.sin(p)*Math.cos(r)+Math.cos(p)*Math.sin(r)*Math.cos(t));return{lat:q/D2R,lon:(l+Math.atan2(Math.sin(t)*Math.sin(r)*Math.cos(p),Math.cos(r)-Math.sin(p)*Math.sin(q)))/D2R};}
+let ID=1;
+function E(cmd,o){return Object.assign({id:ID++,cmd,frame:cmd===20?2:3,p:cmd===20?[0,0,0,0]:[0,0,0,NaN],lat:NaN,lon:NaN,alt:cmd===21||cmd===85?0:cmd===20?0:NaN,jump:0,own:true,fromVehicle:false,locked:false},o||{});}
+const pick=(t,c,d)=>c in t?t[c]:d;
+const RULES={
+ ap:{name:'ArduPilot',plan:3,homeIsItem:true,keepsOld:false,needsTakeoff:c=>c!=='o',launches:c=>c==='fw'||c==='vt',
+  takeoff:c=>pick({mc:22,fw:22,vt:84},c,0),ends:c=>pick({mc:[20,21],fw:[20,21],vt:[85,20],o:[20]},c,[]),none:c=>pick({mc:'Hover',fw:'Rtl',vt:'Rtl'},c,'Unknown'),
+  place:()=>'Ignored',hold:c=>c==='mc',modes:c=>({mc:['AUTO','AUTO_RTL']}[c]||['AUTO']),afterRtl:c=>c==='fw'||c==='vt'?['RTL','QLAND','QRTL']:[],
+  restart:'MIS_RESTART',restartBlocks:c=>c==='vt',landParam:'',landReq:()=>false,steps:c=>c!=='o'},
+ px4:{name:'PX4',plan:12,homeIsItem:false,keepsOld:true,needsTakeoff:()=>false,launches:c=>c!=='o',
+  takeoff:c=>pick({mc:22,fw:22,vt:84},c,0),ends:c=>pick({mc:[20,21],fw:[21],vt:[85],o:[20]},c,[]),none:c=>pick({mc:'Hover',fw:'Circle',vt:'Circle'},c,'Unknown'),
+  place:(c,cmd)=>cmd===84?'Ahead':c==='fw'?'Ahead':'AtHome',hold:c=>c==='mc',modes:()=>['Mission'],afterRtl:()=>['Return'],
+  restart:'',restartBlocks:()=>false,landParam:'MIS_TKO_LAND_REQ',landReq:(c,v,t)=>(c==='fw'||c==='vt')&&(v===null||v===2||v===3?true:v===4||v===5?t:false),steps:c=>c!=='o'}};
+function rowKinds(en){return en.map((e,i)=>e.locked?'Locked':i===0&&TAKEOFFS.includes(e.cmd)?'Takeoff':i===en.length-1&&ENDS.includes(e.cmd)?'End':
+ e.cmd===16&&e.frame===3&&known(e.lat,e.lon)&&Number.isFinite(e.alt)?'Waypoint':'Other');}
+function missionRows(en,takeoffCommand){
+ const kinds=rowKinds(en),first=en.findIndex(e=>!e.locked&&isNav(e.cmd)&&e.cmd!==93),tk=first>=0&&TAKEOFFS.includes(en[first].cmd);
+ const lo=tk?first+1:0,hi=kinds.length&&kinds[kinds.length-1]==='End'?kinds.length-1:kinds.length;let A=0;
+ for(let i=lo;i<en.length;i++)if(!en[i].locked&&isNav(en[i].cmd)){A=i+1;break;}
+ return{kinds,lo,hi,virtualTop:takeoffCommand!==0&&!en.some(e=>!e.locked&&TAKEOFFS.includes(e.cmd)),virtualBottom:!(en.length&&!en[en.length-1].locked&&ENDS.includes(en[en.length-1].cmd)),
+  startsWithTakeoff:tk,airStartRow:A,hasLanding:en.some(e=>!e.locked&&(e.cmd===21||e.cmd===85))};}
+// 지상 시작에 쓰는 이륙이 맞는지(고정익은 84로 날지 않아요), 이륙 고도를 프레임과 상관없이 지금 자리 위 높이로 나는 기체인지.
+const takesOff=(en,rows,cls)=>rows.startsWithTakeoff&&!(cls==='fw'&&en[rows.lo-1].cmd===84), relTakeoff=(ru,cls)=>cls==='vt'&&ru.place(cls,84)==='Ignored';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function insertIndex(rows,selId,idx){if(selId===0||(selId>0&&idx<0))return rows.hi;if(selId===-1)return rows.lo;if(selId===-2)return rows.hi;return rows.kinds[idx]==='End'?rows.hi:clamp(idx+1,rows.lo,rows.hi);}
+const handleIndex=(rows,i)=>clamp(i,rows.lo,rows.hi);
+function inheritedAltitude(en,index){for(let i=Math.min(index,en.length)-1;i>=0;i--)if(!en[i].locked&&isNav(en[i].cmd)&&en[i].frame===3&&en[i].alt>=1&&en[i].alt<=5000)return en[i].alt;return 50;}
+function firstPoint(en){for(const e of en)if(!e.locked&&PATHC.includes(e.cmd)&&e.own&&e.frame!==2&&known(e.lat,e.lon))return{lat:e.lat,lon:e.lon};return null;}
+// how = H 표의 ①~⑥
+function planHome(v){let c=null,how=1;
+ if(v.veh&&!v.armed&&v.pos)c=v.pos;else if(v.veh&&v.home)return{place:v.home,owned:false,how:2};else if(v.veh&&v.pos){c=v.pos;how=3;}
+ if(c){const use=v.inUse&&dist(v.inUse,c)<=10?v.inUse:c;return{place:use,owned:false,how};}
+ if(v.planned)return{place:v.planned,owned:true,how:4};
+ if(v.first)return{place:ahead(v.first,30,0),owned:true,fromFirst:true,how:5};
+ return{place:null,owned:false,how:6};}
+function rowPlaces(en,rows,x){const rel=relTakeoff(x.rules,x.cls),none={known:false,lat:NaN,lon:NaN,h:NaN,onPath:false,draggable:false,automatic:false},out=[];
+ en.forEach((e,i)=>{let pl={...none};
+  if(e.locked){out.push(pl);return;}
+  const h=rel&&TAKEOFFS.includes(e.cmd)||e.frame===3||e.frame===0?e.alt:0;
+  if(rows.kinds[i]==='Takeoff'){const how=x.rules.place(x.cls,e.cmd),T=x.takeoffHome;
+   if(how!=='Ignored'&&e.frame===2);else if(how==='Ignored'||(how==='AtHome'&&!e.own)){if(T)pl={known:true,lat:T.lat,lon:T.lon,h,onPath:true,draggable:how!=='Ignored',automatic:true};}
+   else if(e.own&&known(e.lat,e.lon))pl={known:true,lat:e.lat,lon:e.lon,h,onPath:true,draggable:true,automatic:false};
+   else if(T){const f=firstPoint(en.slice(i+1)),d=f?clamp(dist(T,f)/2,100,300):300,q=ahead(T,d,f?azimuth(T,f):Number.isFinite(x.heading)?x.heading:0);pl={known:true,lat:q.lat,lon:q.lon,h,onPath:true,draggable:true,automatic:true};}
+   out.push(pl);return;}
+  if(rows.startsWithTakeoff&&i===rows.lo-1){const q=x.rules.place(x.cls,e.cmd)==='Ignored'?x.takeoffHome:e.frame!==2&&known(e.lat,e.lon)?e:null;if(q)pl={known:true,lat:q.lat,lon:q.lon,h,onPath:true,draggable:false,automatic:false};out.push(pl);return;}
+  if(rows.kinds[i]==='End'&&(e.cmd===21||e.cmd===85)&&!e.own){let b=null;if(x.cls==='mc')for(let j=i-1;j>=0;j--)if(out[j].known&&out[j].onPath){b=out[j];break;}const q=b||x.home;
+   if(q&&e.frame!==2)pl={known:true,lat:q.lat,lon:q.lon,h,onPath:true,draggable:e.frame===3,automatic:true};out.push(pl);return;}
+  if(e.frame!==2&&known(e.lat,e.lon)&&(PATHC.includes(e.cmd)||e.cmd===195||e.cmd===201))
+   pl={known:true,lat:e.lat,lon:e.lon,h,onPath:PATHC.includes(e.cmd),draggable:rows.kinds[i]==='Waypoint'||(rows.kinds[i]==='End'&&e.frame===3),automatic:false};
+  out.push(pl);});
+ return out;}
+function missionStats(en,rows,pl,home,cls){let d=0,s=0,p=null;const sp=cls==='fw'||cls==='vt'?15:5;
+ pl.forEach((q,i)=>{if(q.known&&q.onPath){if(p){const a=dist(p,q);d+=a;s+=Math.hypot(a,(q.h-p.h)||0)/sp;}p=q;}if(rows.kinds[i]==='Waypoint'&&en[i].p[0]>0)s+=en[i].p[0];});
+ const last=en[en.length-1];if(last&&rows.kinds[en.length-1]==='End'&&last.cmd===20&&p&&home){const a=dist(p,home);d+=a;s+=a/sp;}
+ return{d,s};}
+function newItem(cmd,cls,alt){const e=E(cmd);if(cmd===22){e.p[0]=cls==='fw'?15:0;e.alt=alt;e.own=false;}else if(cmd===84){e.alt=alt;e.own=false;}else if(cmd===16)e.alt=alt;return e;}
+function endEntry(cmd,cls,home){const e=newItem(cmd,cls,0);endPlace(e,cls,home);return e;}
+function newEntries(ru,cls,home){const t=ru.takeoff(cls);if(!t)return[];return[newItem(t,cls,50),endEntry(ru.ends(cls)[0],cls,home)];}
+const endPlace=(e,cls,home)=>{if(e.cmd===20){e.own=true;return;}e.own=false;e.lat=e.lon=NaN;if(cls!=='mc'&&home){e.lat=home.lat;e.lon=home.lon;e.own=true;}};
+// 끝 줄을 cmd로(0 = 없앰). 21과 85 사이에서는 점이 남고, 자동이던 자리는 다시 정해요.
+function setEndCommand(en,rows,cmd,cls,home){const last=en.length-1,old=rows.kinds[last]==='End'?en[last]:null;
+ if(!cmd){if(!old)return false;en.pop();en.forEach(e=>{if(e.jump===old.id)e.jump=0;});return true;}
+ if(!old){const e=newItem(cmd,cls,0);endPlace(e,cls,home);en.push(e);return true;}
+ if(old.cmd===cmd){if(cmd===20||old.own||cls==='mc'||!home)return false;const e={...old};endPlace(e,cls,home);en[last]=e;return true;}
+ const e=newItem(cmd,cls,0);e.id=old.id;if(cmd!==20&&old.cmd!==20){e.frame=old.frame;e.lat=old.lat;e.lon=old.lon;e.alt=old.alt;e.own=old.own;if(!e.own)endPlace(e,cls,home);}else endPlace(e,cls,home);en[last]=e;return true;}
+// 이륙 줄: 명령과 param1만 그 종류 것이 돼요(고정익은 0보다 큰 param1을 그대로 둠). 다른 줄은 그대로예요.
+function adaptEntries(en,ru,cls,home){const out=[...en],t=ru.takeoff(cls),ends=ru.ends(cls);
+ if(rowKinds(out)[0]==='Takeoff'){if(!t){const id=out.shift().id;out.forEach(e=>{if(e.jump===id)e.jump=0;});}else{const e={...out[0],cmd:t,p:[...out[0].p],fromVehicle:false},v=e.p[0];e.p[0]=cls==='fw'?(Number.isFinite(v)&&v>0?v:15):newItem(t,cls,50).p[0];out[0]=e;}}
+ const rows=missionRows(out,t);if(rows.kinds[out.length-1]==='End'){const c=out[out.length-1].cmd;setEndCommand(out,rows,ends.includes(c)?c:(ends[0]||0),cls,home);}
+ return out;}
+function rowWarning(en,rows,ru,cls,landing){
+ if(en.some(e=>e.locked))return{w:'Pattern',row:0};
+ let j=en.findIndex(e=>e.cmd===177&&!en.some(t=>t.id===e.jump));if(j>=0)return{w:'JumpTarget',row:j+1};
+ for(let i=0;i<en.length;i++){const e=en[i],k=rows.kinds[i];if((k==='Takeoff'&&e.cmd!==ru.takeoff(cls))||(k==='End'&&!ru.ends(cls).includes(e.cmd))||(k==='Takeoff'&&e.cmd===22&&cls==='fw'&&!(Math.abs(e.p[0])>0)))return{w:'WrongKind',row:i+1};}
+ if(en.length&&ru.needsTakeoff(cls)&&!takesOff(en,rows,cls))return{w:'NoTakeoff',row:0};
+ if(en.length&&ru.landReq(cls,landing,rows.startsWithTakeoff)&&!rows.hasLanding)return{w:'NoLanding',row:0};
+ return{w:'None',row:0};}
+// 0.7.0 §6.3 시작 판정표(첫 줄이 맞는 것)
+function startReadiness(x){const ground=x.landed===1||(!x.armed&&(x.landed===-1||x.landed===0)),air=x.armed&&(x.landed===2||x.landed===3||x.landed===4);
+ let action='Start',row=0;
+ if(!ground&&air){const again=x.seq===0||x.row===0||x.row>x.count||(x.total>=0&&x.row>x.total)||x.finished||x.uploadedSinceRun||(x.inRtl&&x.isRtl)||(x.vtol&&x.isTakeoff);
+  action=again?'StartInAir':'Continue';row=again?x.A:x.row;}
+ const r=(block,a)=>({hidden:false,action:a||action,block,row});
+ if(x.classKnown&&!x.hasSteps)return{hidden:true,action:'None',block:'None',row:0};
+ if(!x.link)return r('NoLink');if(!x.classKnown)return r('ClassUnknown');
+ if(x.armed&&x.inMode&&!x.finished&&(air||(ground&&x.launches)))return r('Running');
+ if(!x.listKnown||(ground&&!x.listStateKnown)||(air&&x.total<0))return r('NotRead');
+ if(x.count===0)return r('Empty');if(x.A===0)return r('OnlyTakeoff');
+ if(x.relation!=='Same')return r('Unsent');if(x.rejected)return r('Rejected');if(x.busy)return r('Busy');
+ if(ground&&x.needsTakeoff&&!x.startsWithTakeoff)return r('NoTakeoff');
+ if(ground)return r('None');if(!air)return r('LandedUnknown');
+ if(x.restartBlocks&&x.restart===null)return r('RestartUnknown');if(x.restartBlocks&&x.restart!==0)return r('RestartOn');
+ if(action==='StartInAir'&&x.A===0)return r('OnlyTakeoff');
+ return r('None');}
+function rowReadiness(x,nav,tk){const ground=x.landed===1||(!x.armed&&(x.landed===-1||x.landed===0)),air=x.armed&&(x.landed===2||x.landed===3||x.landed===4),r=b=>({hidden:false,block:b});
+ if(x.classKnown&&!x.hasSteps)return{hidden:true,block:'None'};if(!x.link)return r('NoLink');if(!x.classKnown)return r('ClassUnknown');
+ if(!x.listKnown||(ground&&!x.listStateKnown)||(air&&x.total<0))return r('NotRead');if(x.count===0)return r('Empty');if(x.A===0)return r('OnlyTakeoff');
+ if(x.relation!=='Same')return r('Unsent');if(x.rejected)return r('Rejected');if(x.busy)return r('Busy');if(!air)return r('NotInAir');if(tk||!nav)return r('NotNavigation');
+ if(x.restartBlocks&&x.restart===null)return r('RestartUnknown');if(x.restartBlocks&&x.restart!==0)return r('RestartOn');return r('None');}
+// ── 지도 투영(Qt 카메라, 시야각 20°) ──
+const FOV=20;
+const mercX=lon=>(lon+180)/360, mercY=lat=>{const s=Math.sin(lat*D2R);return .5-Math.log((1+s)/(1-s))/(4*Math.PI);};
+const latOf=y=>90-360*Math.atan(Math.exp((y-.5)*2*Math.PI))/Math.PI;
+const ppm=(lat,zoom)=>1/(156543.03392804097*Math.cos(lat*D2R)/2**zoom);
+function cam(v){const t=v.tilt*D2R;return{...v,k:v.h/(2*Math.tan(FOV*D2R/2)),c:Math.cos(t),s:Math.sin(t),world:256*2**v.zoom,mx:mercX(v.lon),my:mercY(v.lat)};}
+function camXYD(c,lat,lon){let dx=mercX(lon)-c.mx;dx-=Math.round(dx);const X=dx*c.world,Y=(c.my-mercY(lat))*c.world;return{X,Y,D:c.k+Y*c.s};}
+function ground(c,lat,lon){const q=camXYD(c,lat,lon);return{ahead:q.D>0,x:c.w/2+q.X*c.k/q.D,y:c.h/2-q.Y*c.c*c.k/q.D};}
+function poleOffset(c,gx,gy,lat,h,minLen){const no={valid:false,dx:0,dy:0};if(!(c.tilt>0)||!Number.isFinite(h)||h<.5||!Number.isFinite(gx)||!Number.isFinite(gy))return no;
+ const A=gy-c.h/2,B=gx-c.w/2,H=h*ppm(lat,c.zoom),Q=c.k*c.c+A*c.s;if(!(Q>0))return no;const D0=c.k*c.k*c.c/Q,D1=D0-H*c.c;if(!(D1>0)||!(H<c.k*c.c))return no;
+ const s=H/D1;let dx=s*B*c.c,dy=s*(A*c.c-c.k*c.s);const L=Math.hypot(dx,dy);if(L>c.h||!(L>0))return no;if(L<minLen){dx*=minLen/L;dy*=minLen/L;}return{valid:true,dx,dy};}
+function projectPoint(c,p,minLen){const g=ground(c,p.lat,p.lon),o=g.ahead?poleOffset(c,g.x,g.y,p.lat,p.h,minLen):{valid:false,dx:0,dy:0};return{ahead:g.ahead,gx:g.x,gy:g.y,x:g.x+o.dx,y:g.y+o.dy,lifted:o.valid};}
+function toCoord(c,x,y){const A=y-c.h/2,B=x-c.w/2,D=c.k*c.k*c.c/(c.k*c.c+A*c.s),Y=-A*D/(c.k*c.c),X=B*D/c.k;return{lat:latOf(c.my-Y/c.world),lon:(c.mx+X/c.world)*360-180};}
+function groundFor(c,x,y,lat,h,minLen){let gx=x,gy=y;if(!(c.tilt>0))return{x,y};for(let i=0;i<4;i++){const o=poleOffset(c,gx,gy,lat,h,minLen);gx=x-o.dx;gy=y-o.dy;}return{x:gx,y:gy};}
+function fitPoints(pts,w,h,margin,minZoom,maxZoom){if(!pts.length)return null;if(pts.length===1)return{lat:pts[0].lat,lon:pts[0].lon,zoom:Math.min(16,maxZoom)};
+ const ref=pts[0].lon,xs=pts.map(p=>{let d=p.lon-ref;d-=360*Math.round(d/360);return mercX(ref+d);}),ys=pts.map(p=>mercY(p.lat)),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const z=Math.min(Math.log2(Math.max(1,w-2*margin)/Math.max(1e-12,(x1-x0)*256)),Math.log2(Math.max(1,h-2*margin)/Math.max(1e-12,(y1-y0)*256)));
+ let lon=(x0+x1)/2*360-180;lon-=360*Math.round(lon/360);return{lat:latOf((y0+y1)/2),lon,zoom:clamp(z,minZoom,maxZoom)};}
+// 표식 잡기: 탭은 줄만, 끌기는 움직일 수 있는 줄 → 없으면 H. 가장 가까운 표식에서 1 px 안이면 움직일 수 있는 줄, 고른 줄, 자기 자리 줄, 뒤 줄 차례예요.
+function markIndexAt(marks,x,y,radius,drag,selId){const d=m=>Math.hypot(m.x-x,m.y-y),c=marks.filter(m=>m.shown&&m.id>0&&(!drag||m.draggable)&&d(m)<=radius);
+ if(!c.length)return drag?marks.find(m=>m.id===-3&&m.shown&&d(m)<=radius)||null:null;
+ let near=c[0];for(const m of c)if(d(m)<=d(near))near=m;
+ const rank=m=>(m.draggable?4:0)+(m.id===selId?2:0)+(m.automatic?0:1);let best=null;
+ for(const m of c)if(Math.hypot(m.x-near.x,m.y-near.y)<=1&&(!best||rank(m)>=rank(best)))best=m;return best;}
+
+// ── 시안 상태 ──
+const $=i=>document.getElementById(i), esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const Q=new URLSearchParams(location.search);
+const U={lang:Q.get('lang')==='en'?'en':'ko',theme:Q.get('theme')==='dark'?'dark':'light',names:false,scene:+(Q.get('scene')||1),v:+(Q.get('v')||0),panel:Q.get('panel')!=='0',freeze:Q.get('freeze')==='1',fold:false,tab:'mission',s:1,mw:0,mh:0};
+const HOME={lat:35.1587,lon:129.1604}, G={min:2,max:121.92};
+let V=null,ED=null,view={lat:HOME.lat,lon:HOME.lon,zoom:17,tilt:0,follow:false},UI={},SIM=null,T={};
+const TOK={topBarHeight:48,leftMenuCollapsedWidth:56,leftMenuWidth:200,rightBarWidth:280,bottomBarHeight:32,instrumentHeight:240,inset:8,panelInset:16,menuGap:3,menuSeparatorSpace:17,menuHeight:36,iconSize:20,appIconSize:40,rightTabHeight:32,scrollBarWidth:8,fontSize:13,titleSize:14,captionSize:11,dialogWidth:720,controlHeight:36,flatIconButtonSize:24,flatIconSize:16,frameButtonSize:28,frameIconSize:18,topbarFieldWidth:150,comboPopupHeight:240,holdProgressHeight:3,confirmDialogWidth:480,instrumentStyleBarHeight:24,mapVehicleSize:28,mapHomeSize:22,mapTrailWidth:3,mapScaleMaxWidth:120,mapScaleTickHeight:6,mapControlGap:6,mapPoleWidth:2,mapPoleMinLength:16,mapLabelGap:4,flyWindowWidth:260,radiusSmall:4,radiusMedium:8,radiusLarge:12,
+ missionMarkSize:24,missionDotSize:8,missionHandleSize:16,missionLineWidth:3,missionArrowSize:7,missionMarkReach:22,missionHandleReach:14,missionHandleMinLength:60,missionRowHeight:34,missionMenuWidth:260,missionTitleWidth:150};
+const HOLD_MS=1500,TOAST_MS=6000,FLOWN=.35;
+const APPTX={'기체 없음':'No vehicle','기체 %1':'Vehicle %1','모드: %1':'Mode: %1','모드: —':'Mode: —','시동':'Arm','시동 끄기':'Disarm','이륙':'Takeoff','착륙':'Land','RTL':'RTL','일시정지':'Pause','비상 정지':'Emergency stop','포트: %1':'Port: %1','속도: %1':'Baud: %1','연결':'Connect','끊기':'Disconnect','알림':'Notifications','AI':'AI','개요':'Status','상세':'Data','메시지':'Msgs','로그':'Logs','점검':'Check','기체 연결':'Connect vehicle','%1 · 시스템 %2':'%1 · System %2','GPS':'GPS','나침반':'Compass','IMU':'IMU','기압계':'Barometer','RC':'RC','TLM':'TLM','배터리':'Battery','트래커':'Tracker','GCS GPS':'GCS GPS','지도 저장':'Saved maps','궤적 지우기':'Clear trails','지도 종류':'Map type','3D 보기':'3D view','기체 따라가기':'Follow vehicle','축소':'Zoom out','확대':'Zoom in','지도 데이터 © Google':'Map data © Google','취소':'Cancel','약 %1초 남음':'About %1 seconds remaining','기체가 거부':'The vehicle refused','기체 응답 없음':'The vehicle did not respond','시동 실패':'Could not arm','일시정지 실패':'Could not pause','%1~%2 사이 값 입력':'Enter a value between %1 and %2','메뉴 접기':'Collapse menu','펌웨어 세팅':'Firmware Setup','시뮬레이션':'Simulation','기체 구성도':'Vehicle Layout','센서 보정':'Sensor Calibration','조종기':'Radio','비행 모드':'Flight Modes','배터리 · 전원':'Battery & Power','안전 · 페일세이프':'Safety & Failsafe','모터 시험':'Motor Test','튜닝':'Tuning','로그 분석':'Log Analysis','ESC 설정':'ESC Setup','ELRS 설정':'ELRS Setup','안테나 트래커':'Antenna Tracker','수동 기체 설정':'Manual Vehicle Setup','참고':'References','앱 설정':'App Settings','UI 부품 목록':'UI Components'};
+const fill=(s,a)=>s.replace(/%(\d)/g,(m,n)=>a[n-1]!==undefined?a[n-1]:m);
+function L(id,...a){const t=TX[id];if(!t)throw Error('text '+id);return fill(t[U.lang==='ko'?1:0],a);}
+function A(k,...a){return fill(U.lang==='ko'?k:(APPTX[k]??k),a);}
+const ic=(n,c)=>`<svg class="ic ${c||''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const num=v=>{const t=v.toFixed(1);return t.endsWith('.0')?t.slice(0,-2):t;};
+const distText=m=>Math.round(m)<1000?Math.round(m)+' m':num(m/1000)+' km';
+function html(el,s){if(el._h!==s){el.innerHTML=s;el._h=s;}}
+// ── 초안·기체에서 셈하는 값 ──
+const kindOf=()=>V&&V.clsKnown?{fw:V.fw,cls:V.cls}:ED.kind, ruleOf=()=>RULES[kindOf().fw];
+const landValue=()=>V&&V.params&&'MIS_TKO_LAND_REQ' in V.params?V.params.MIS_TKO_LAND_REQ:null;
+function rebase(f){for(const s of[...ED.undo,...ED.redo,ED.drag&&ED.drag.before])if(s&&s.doc.id===ED.doc.id)f(s);}
+function homeNow(){const c=planHome({veh:!!V,armed:V&&V.armed,pos:V&&V.pos,home:V&&V.home,planned:ED.plannedHome,inUse:ED.inUse,first:firstPoint(ED.entries)});
+ ED.inUse=c.place;if(c.fromFirst){ED.plannedHome=ED.doc.savedHome=c.place;rebase(s=>s.plannedHome=c.place);}
+ // 이륙 H(자리와 기수): 그 기체의 H를 ①·②로 볼 때까지(처음 본 때도)와 시동이 꺼진 동안 H를 따라가요. 나는 기체는 위치가 홈보다 먼저 와서 ③은 본 것이 아니에요.
+ if(!V||!V.seenHome||c.how<=3&&!V.armed){ED.takeoffHome=c.place;ED.takeoffHdg=V?V.hdg:NaN;}if(V&&c.how<=2)V.seenHome=true;return c;}
+function model(){const k=kindOf(),ru=ruleOf(),h=homeNow(),rows=missionRows(ED.entries,ru.takeoff(k.cls)),knows=!!h.place&&h.how!==3;
+ if(knows&&!ED.hadHome&&ED.lastCls!=='mc'&&k.cls!=='mc'){const give=en=>{const e=en[en.length-1];if(e&&!e.locked&&(e.cmd===21||e.cmd===85)&&!e.own&&!e.fromVehicle)setEndCommand(en,missionRows(en,ru.takeoff(k.cls)),e.cmd,k.cls,h.place);};
+  const mine=k=>V&&V.clsKnown||k.cls!=='mc';give(ED.entries);if(mine(ED.doc.savedKind))give(ED.doc.saved);rebase(s=>{if(mine(s.kind))give(s.entries);});}
+ if(h.how!==3)ED.hadHome=knows;ED.lastCls=k.cls;if(ED.sel===-1&&!rows.virtualTop||ED.sel===-2&&!rows.virtualBottom)ED.sel=0;
+ const pl=rowPlaces(ED.entries,rows,{rules:ru,cls:k.cls,home:h.place,takeoffHome:ED.takeoffHome,heading:ED.takeoffHdg});
+ return{k,ru,home:h.place,homeOwned:h.owned,rows,pl,stats:missionStats(ED.entries,rows,pl,h.place,k.cls)};}
+const svc=()=>V?V.svc:null, listKnown=()=>!!V&&(V.svc.state==='Known'||V.svc.usable===true);
+const nkey=e=>[e.cmd,e.frame,...e.p.map(v=>Number.isFinite(v)?v:null),Number.isFinite(e.alt)?Math.round(e.alt*100):null,e.locked];
+function sameList(m){const a=ED.entries,b=V.svc.list;if(a.length!==b.length)return false;
+ return a.every((e,i)=>{const f=b[i];if(JSON.stringify(nkey(e))!==JSON.stringify(nkey(f)))return false;
+  if(e.cmd===177)return a.findIndex(x=>x.id===e.jump)===b.findIndex(x=>x.id===f.jump);
+  if(TAKEOFFS.includes(e.cmd)&&m.ru.place(m.k.cls,e.cmd)==='Ignored')return true;
+  const p=m.pl[i];if(p.known&&p.automatic&&!known(f.lat,f.lon))return e.fromVehicle;if(p.known)return known(f.lat,f.lon)&&dist(p,f)<=(p.automatic?10:.02);return !known(f.lat,f.lon)||!known(e.lat,e.lon);});}
+function relation(m){if(!V)return'NoVehicle';if(!listKnown())return'Unknown';return V.lastRel=sameList(m||model())?'Same':'Differs';}
+const shownRel=m=>{const r=relation(m);return r==='Unknown'&&V.lastRel?V.lastRel:r;};
+function asList(m){const ids=new Map();const out=ED.entries.map((e,i)=>{const n={...e,p:[...e.p],id:ID++,fromVehicle:true,own:true};ids.set(e.id,n.id);const p=m.pl[i];if(p.known&&p.automatic){n.lat=p.lat;n.lon=p.lon;}return n;});
+ out.forEach(n=>{if(n.jump)n.jump=ids.get(n.jump)||0;});return out;}
+function takeList(){const ids=new Map(),h=homeNow(),H=h.how<=2?h.place:null;const out=V.svc.list.map(e=>{const n={...e,p:[...e.p],id:ID++};ids.set(e.id,n.id);return n;});out.forEach(n=>{if(n.jump)n.jump=ids.get(n.jump)||0;});
+ const f=out[0],l=out[out.length-1];
+ if(f&&TAKEOFFS.includes(f.cmd))f.own=f.frame!==2&&known(f.lat,f.lon)&&(!H||dist(H,f)>10);
+ if(l&&!l.locked&&(l.cmd===21||l.cmd===85))l.own=Number.isFinite(l.lat)&&Number.isFinite(l.lon);
+ return out;}
+function runInput(m){const s=V.svc,rows=missionRows(s.list,RULES[V.fw].takeoff(V.cls)),ru=RULES[V.fw],row=V.total>0?(ru.homeIsItem?V.seq:V.seq+1):0,e=s.list[row-1];
+ return{hasSteps:ru.steps(V.cls),classKnown:V.clsKnown,link:V.link,busy:V.busy,armed:V.armed,landed:V.landed,inMode:ru.modes(V.cls).includes(V.mode),inRtl:ru.afterRtl(V.cls).includes(V.mode),listKnown:listKnown(),listStateKnown:s.state==='Known',count:s.list.length,A:rows.airStartRow,startsWithTakeoff:takesOff(s.list,rows,V.cls),needsTakeoff:ru.needsTakeoff(V.cls),relation:relation(m),seq:V.seq,row,total:V.total,finished:V.finished,rejected:s.rejected,uploadedSinceRun:V.uploaded,isRtl:!!e&&e.cmd===20,isTakeoff:!!e&&TAKEOFFS.includes(e.cmd),vtol:V.cls==='vt',launches:ru.launches(V.cls),restartBlocks:ru.restartBlocks(V.cls),restart:V.params&&ru.restart in V.params?V.params[ru.restart]:null};}
+const BLOCK={NoVehicle:'h1',NoLink:'h2',ClassUnknown:'h3',Busy:'h4',NotRead:'h5',Empty:'h6',OnlyTakeoff:'h7',Unsent:'h8b',Rejected:'h9',Running:'h10',LandedUnknown:'h11',RestartUnknown:'h12',RestartOn:'h13',NotInAir:'h14',NotNavigation:'h15',NoTakeoff:'h16'};
+const blockText=b=>b==='None'?'':L(BLOCK[b],V&&RULES[V.fw].restart||'MIS_RESTART');
+function startState(m){if(!V)return{hidden:false,action:'Start',block:'NoVehicle'};return startReadiness(runInput(m));}
+function startText(r){if(r.block==='Running')return L('b3');if(['Unsent','Busy','RestartUnknown','RestartOn','None'].includes(r.block)&&r.action==='Continue')return L('b2');return L('b1');}
+function sendState(m){const no=h=>({can:false,hint:h});if(!V)return no(L('h1'));const s=V.svc;if(!V.link)return no(L('er1'));if(!V.clsKnown)return no(L('er3'));if(V.busy||s.job)return no(L('er4'));
+ if(V.armed&&RULES[V.fw].modes(V.cls).includes(V.mode))return no(L('p1'));const c=encodeBlock(m);if(c)return no(c);const r=relation(m);if(r==='Same')return no(s.list.length?L('s6'):L('h6'));
+ if(!ED.entries.length&&!listKnown())return no(L('h5'));return{can:true,hint:''};}
+function encodeBlock(m){for(let i=0;i<ED.entries.length;i++){const e=ED.entries[i],p=m.pl[i];if(e.locked)return L('er8',i+1);if(e.cmd===177&&!ED.entries.some(t=>t.id===e.jump))return L('er12',i+1);
+  const place=e.frame!==2&&(PATHC.includes(e.cmd)||TAKEOFFS.includes(e.cmd)||e.cmd===195||e.cmd===201);if(!place)continue;
+  if(!m.ru.homeIsItem&&!(p.known||known(e.lat,e.lon))){if(TAKEOFFS.includes(e.cmd))return L('er10');if([16,17,19,21,31,85].includes(e.cmd))return L('er11',i+1);}
+  if(!Number.isFinite(e.alt))return L('er11',i+1);}return'';}
+const idleNow=()=>!V.busy&&!V.svc.job;
+// 받기: 목록을 알면 다른 전송·명령이 도는 중에도 눌려요(그 목록이 곧바로 초안이 되고, 다시 받지는 않음).
+function readState(){return!!V&&V.link&&V.clsKnown&&(idleNow()||listKnown());}
+function clearState(){return!!V&&V.link&&V.clsKnown&&idleNow()&&!(V.armed&&RULES[V.fw].modes(V.cls).includes(V.mode));}
+function titleText(){if(!ED.entries.length)return'—';const d=ED.doc;return d.file||(d.origin==='Vehicle'?L('t4'):L('t3'));}
+const savedKey=en=>JSON.stringify(en.map(e=>[...nkey(e),e.own?e.lat:null,e.own?e.lon:null,e.cmd===177?en.findIndex(x=>x.id===e.jump):0]));
+const unsaved=()=>savedKey(ED.entries)!==savedKey(ED.doc.saved)||JSON.stringify(ED.plannedHome)!==JSON.stringify(ED.doc.savedHome);
+const markSaved=()=>{ED.doc.saved=structuredClone(ED.entries);ED.doc.savedHome=ED.plannedHome;ED.doc.savedKind=ED.kind;};
+function starred(m){const r=shownRel(m);return r==='NoVehicle'?unsaved():r==='Differs';}
+const rowTitle=(e,k)=>k==='Locked'?L('r14'):k==='End'?L('r5'):e.cmd===22?L('r1'):e.cmd===84?L('r2'):e.cmd===16?L('r4'):L('r15',e.cmd);
+const endTitle=(cmd,none)=>cmd===20?L('r6'):cmd===21?L(none==='Circle'||none==='Rtl'?'r8':'r7'):cmd===85?L('r9'):L({Hover:'r10',Circle:'r11',Rtl:'r12',Unknown:'r13'}[none]);
+// 고도로 보이는 줄인지(ArduPilot VTOL의 이륙은 프레임과 상관없이)와 줄 값. 점프(177)의 첫 수는 대상 줄의 지금 번호예요.
+const isAlt=(e,k,m)=>(k==='Takeoff'||k==='Waypoint')&&e.frame===3||k==='Takeoff'&&relTakeoff(m.ru,m.k.cls);
+function rowValue(en,i,k,m){const e=en[i];if(isAlt(e,k,m))return Number.isFinite(e.alt)?num(e.alt)+' m':'—';if(k==='End'||k==='Locked')return'';const v=[...e.p,e.lat,e.lon,e.alt];if(e.cmd===177){const t=en.findIndex(x=>x.id===e.jump);v[0]=t<0?NaN:t+1;}while(v.length&&!(Math.abs(v[v.length-1])>0))v.pop();return v.map(x=>Number.isFinite(x)?String(Number(x.toPrecision(10))):'—').join(', ');}
+const rowWarnText=(e,k,en,m)=>isAlt(e,k,m)&&altBad(e)?L('a2',num(G.min),num(G.max)):e.cmd===177&&!en.some(x=>x.id===e.jump)?L('w2',en.indexOf(e)+1):'';
+const altBad=e=>Number.isFinite(e.alt)&&(e.alt<G.min||e.alt>G.max||e.alt<1||e.alt>5000);
+function warnText(m){const w=rowWarning(ED.entries,m.rows,m.ru,m.k.cls,landValue());return w.w==='None'?'':w.w==='NoLanding'?L('w1',m.ru.landParam):w.w==='JumpTarget'?L('w2',w.row):w.w==='Pattern'?L('w3'):w.w==='WrongKind'?L('w4',w.row):L('w5');}
+function syncState(m){if(!V)return null;const s=V.svc,j=s.job,n=s.list.length;
+ if(s.state==='Unknown')return[L('s1'),'idle'];if(s.state==='Reading')return[j&&j.total?L('s2b',j.done,j.total):L('s2a'),'idle'];if(s.state==='Writing')return[j&&j.cancelling?L('s14'):j&&j.kind==='Clear'?L('s12'):j&&j.kind==='Verify'?L('s13'):j&&j.total?L('s3b',j.done,j.total):L('s3a'),'idle'];
+ if(s.state==='Mixed')return[L('s9'),'warn'];if(s.state==='Failed')return[L('s10'),'danger'];
+ if(s.rejected||s.rejectText)return[s.rejectText?L('s4',s.rejectText):L('h9'),'danger'];
+ return relation(m)==='Same'?(n?[L('s6'),'ok']:[L('h6'),'idle']):n?[L('h8'),'warn']:[L('s7'),'warn'];}
+// ── 편집(되돌리기 한 걸음씩) ──
+const snap=()=>structuredClone({entries:ED.entries,plannedHome:ED.plannedHome,kind:ED.kind,doc:ED.doc});
+function step(before){ED.clean=false;ED.undo.push(before||snap());if(ED.undo.length>100)ED.undo.shift();ED.redo=[];}
+function restore(from,to){if(ED.drag||!from.length)return;ED.clean=false;to.push(snap());const s=from.pop(),doc=s.doc.id===ED.doc.id?ED.doc:s.doc;Object.assign(ED,s);ED.doc=doc;if(!ED.entries.some(e=>e.id===ED.sel)&&ED.sel>0)ED.sel=0;touch();}
+const idx=id=>ED.entries.findIndex(e=>e.id===id);
+function addAt(c){if(ED.drag)return;const m=model();step();const i=insertIndex(m.rows,ED.sel,idx(ED.sel));const e=newItem(16,m.k.cls,inheritedAltitude(ED.entries,i));e.lat=c.lat;e.lon=c.lon;ED.entries.splice(i,0,e);ED.sel=e.id;touch();}
+function insertBefore(id,c,push=true){if(ED.drag)return 0;const m=model();if(push)step();const i=handleIndex(m.rows,idx(id));const e=newItem(16,m.k.cls,inheritedAltitude(ED.entries,i));e.lat=c.lat;e.lon=c.lon;ED.entries.splice(i,0,e);ED.sel=e.id;touch();return e.id;}
+// 지운 뒤 고른 줄: 같은 자리의 줄. 없거나 끝 줄이면 앞으로 가며 끝 줄이 아닌 첫 줄. 이렇게 고른 줄이 이륙이거나 없으면 없음(이어서 누른 Delete가 끝 줄과 이륙을 지우지 않게).
+function removeRow(id){const i=idx(id);if(i<0||ED.drag)return;const kd=rowKinds(ED.entries)[i];step();ED.entries.splice(i,1);ED.entries.forEach(e=>{if(e.jump===id)e.jump=0;});
+ const en=ED.entries,n=en.length,ks=rowKinds(en);
+ if(kd==='End'||kd==='Takeoff')ED.sel=n?en[Math.min(i,n-1)].id:0;
+ else{let j=Math.min(i,n-1);while(j>=0&&ks[j]==='End')j--;ED.sel=j>=0&&!TAKEOFFS.includes(en[j].cmd)?en[j].id:0;}
+ touch();}
+function moveRow(id,by){if(ED.drag)return;const m=model(),i=idx(id),j=i+by;if(i<m.rows.lo||i>m.rows.hi-1||j<m.rows.lo||j>m.rows.hi-1)return;step();const e=ED.entries.splice(i,1)[0];ED.entries.splice(j,0,e);touch();}
+function setAlt(id,v){const e=ED.entries[idx(id)];if(!e||ED.drag||!(v>=1&&v<=5000))return;v=Math.round(v*10)/10;if(Math.round(e.alt*10)===Math.round(v*10))return;step();e.alt=v;e.fromVehicle=false;touch();}
+function setHold(id,v){const e=ED.entries[idx(id)];if(!e||ED.drag||!(v>=0&&v<=65535))return;v=Math.round(v);if(e.p[0]===v)return;step();e.p[0]=v;e.fromVehicle=false;touch();}
+function applyAlt(id){const e=ED.entries[idx(id)],m=model();if(!e||ED.drag)return;step();ED.entries.forEach((x,i)=>{if(m.rows.kinds[i]==='Waypoint')x.alt=e.alt;});touch();}
+function setEnd(cmd){if(ED.drag)return;const m=model(),before=snap(),last=ED.entries.length-1,had=m.rows.kinds[last]==='End'?ED.entries[last].id:0;if(!setEndCommand(ED.entries,m.rows,cmd,m.k.cls,m.home))return;step(before);if(!had&&ED.sel===-2)ED.sel=ED.entries[ED.entries.length-1].id;else if(had&&ED.sel===had&&idx(had)<0)ED.sel=-2;touch();}
+function addTakeoff(){const m=model();if(ED.drag||!m.rows.virtualTop)return;step();ED.entries.unshift(newItem(m.ru.takeoff(m.k.cls),m.k.cls,50));ED.sel=ED.entries[0].id;touch();}
+function chooseKind(k){if(ED.drag)return;if(k.fw===ED.kind.fw&&k.cls===ED.kind.cls)return;const before=snap();ED.kind=k;const h=homeNow().place;ED.entries=adaptEntries(ED.entries,RULES[k.fw],k.cls,h);if(ED.sel>0&&idx(ED.sel)<0)ED.sel=0;step(before);touch();}
+let DOC=1;const newDoc=(origin,file)=>({id:DOC++,origin,file:file||'',saved:[]});
+function newMission(quiet){if(ED.drag)return;if(!quiet)step();const k=kindOf();ED.entries=newEntries(RULES[k.fw],k.cls,homeNow().place);ED.doc=newDoc('New');markSaved();ED.sel=ED.entries.length?ED.entries[0].id:0;enter();}
+function enter(){ED.editing=true;U.tab='mission';view.follow=false;UI.menu=false;touch();$('map').focus();}
+function leave(){if(ED.drag)endDrag(true);ED.editing=false;touch();}
+function endDrag(keep){const d=ED.drag;if(!d)return;ED.drag=null;if(!keep){const s=d.before;Object.assign(ED,{entries:s.entries,plannedHome:s.plannedHome,kind:s.kind,sel:d.sel});}else if(d.moved||d.insert)step(d.before);if(ED.put){const f=ED.put;ED.put=null;f();}touch();}
+// ── 전송·시작 흉내 ──
+function outcome(kind,end,err,extra){V.svc.out={kind,end,err:err||'',extra:extra||''};}
+// 결과 줄: 사용자가 시킨 마지막 전송의 결과예요. 사용자의 다음 전송까지 남고(저절로 시작한 받기는 지우지 않음), 기체가 사라져도 그 글이 남아요.
+function resultText(){if(!V)return UI.gone?[UI.gone,'danger']:null;const o=V.svc.out;if(!o)return null;const n=V.svc.list.length;
+ if(o.end==='Done')return[L({Upload:'o1',Download:'o2',Clear:'o3'}[o.kind]),''];
+ if(o.end==='Cancelled')return[o.kind==='Download'?L('o8'):!listKnown()?L('o9'):n?L('o5',n):L('o4'),''];
+ return[L({Upload:'o6',Download:'o6b',Clear:'o6c'}[o.kind])+'. '+o.err+(o.kind!=='Download'&&listKnown()?'\n'+(n?L('o7',n):L('o7b')):''),'danger'];}
+let TR=null;
+// auto: 저절로 시작한 받기(되받기). 'regained' = 끊겼다 이어진 뒤의 받기라 앞 목록을 계속 써요.
+// 취소할 수 있는 것은 보내기와 받기뿐이에요(확인·지우기·취소하는 중은 아님).
+const cancellable=j=>!!j&&(j.kind==='Upload'||j.kind==='Download')&&!j.cancelling;
+function runTransfer(kind,total,ms,done,auto){const s=V.svc,was=s.state==='Known';if(!auto)s.out=UI.gone=null;s.job={kind,auto:!!auto,done:0,total:kind==='Upload'?total:0,step:{Upload:'j1',Download:'j2',Clear:'j3',Verify:'j4'}[kind],eta:-1};s.from=s.state;s.state=kind==='Download'?'Reading':'Writing';if(kind==='Download')s.usable=was&&(!auto||auto==='regained');
+ clearInterval(TR);touch();TR=setInterval(()=>{const j=s.job;if(!j||!V||V.svc!==s){clearInterval(TR);return;}if(kind==='Upload'||kind==='Download'&&total){j.total=total;j.done++;j.eta=Math.round((total-j.done)*ms/1000);}else if(++j.done<total)return;if(j.done>=total){clearInterval(TR);s.job=null;s.usable=false;done();}touch();},ms);}
+function send(){const m=model();if(!sendState(m).can)return;if(!ED.entries.length){UI.dialog='q2';touch();return;}
+ const list=asList(m),sent=new Set(ED.entries.filter((e,i)=>m.rows.kinds[i]==='Other').map(e=>e.id)),back=ED.entries.some((e,i)=>m.rows.kinds[i]==='Other'&&!e.fromVehicle&&e.cmd!==177),end=()=>{V.svc.list=list;V.svc.state='Known';V.svc.rev++;V.svc.rejected=false;V.svc.rejectText='';V.total=list.length;V.seq=0;V.uploaded=true;V.finished=false;if(back)for(const en of[ED.entries,...[...ED.undo,...ED.redo].map(q=>q.entries)])en.forEach(e=>{if(sent.has(e.id))e.fromVehicle=true;});outcome('Upload','Done');if(relation()==='Same'){ED.clean=true;ED.news=false;if(!ED.drag)ED.editing=false;}};ED.clean=false;
+ runTransfer('Upload',list.length,260,()=>back?runTransfer('Verify',4,300,end):end());}
+// 보내기 취소: 곧바로 취소할 수 없는 "보내기 취소 중"이 되고, ArduPilot은 목록을 비우라는 명령의 답을 기다려요(PX4는 그 자리에서 끝). 끝나면 조용히 되받아 무엇이 남았는지 봐요.
+function cancelJob(){const s=V&&V.svc,j=s&&s.job;if(!j||!cancellable(j))return;clearInterval(TR);
+ if(j.kind==='Download'){s.job=null;if(!j.auto)outcome('Download','Cancelled');s.state=s.from==='Mixed'?'Mixed':s.usable?'Known':'Failed';s.usable=false;touch();return;}
+ const keep=RULES[V.fw].keepsOld,v=V;Object.assign(j,{cancelling:true,step:'s14',eta:-1,done:0,total:0});touch();
+ TR=setTimeout(()=>{if(V!==v)return;s.job=null;outcome('Upload','Cancelled');s.state=keep?'Unknown':'Mixed';
+  runTransfer('Download',keep?s.list.length:0,keep?200:900,()=>{if(!keep){s.list=[];V.total=0;V.seq=0;}s.state='Known';s.rev++;},true);},keep?0:900);}
+// 손대지 않은 초안은 새로 안 기체 목록을 따라가요(되돌릴 수 있는 한 단계, 지도는 옮기지 않음).
+// 끄는 동안과, 초안에 견주는 자동 자리(ArduPilot의 이륙은 빼고)가 있고 H가 ③인 동안은 미뤄 두고(news가 남음) 끌기가 끝나거나 홈을 알면 다시 그릴 때 다시 봐요.
+const comparedAuto=m=>m.pl.some((p,i)=>p.automatic&&!(TAKEOFFS.includes(ED.entries[i].cmd)&&m.ru.place(m.k.cls,ED.entries[i].cmd)==='Ignored'));
+function follow(){if(relation()==='Same')ED.clean=true;else if(ED.news&&ED.clean&&V.svc.list.length){if(ED.drag||homeNow().how===3&&comparedAuto(model()))return;if(ED.entries.length||ED.undo.length||ED.redo.length)step();adopt();}ED.news=false;}
+function readList(take){const s=V.svc;runTransfer('Download',s.list.length,200,()=>{s.state='Known';follow();outcome('Download','Done');if(take){const put=()=>{if(relation()==='Same'&&ED.doc.origin==='Vehicle'){wantView();return;}step();adopt();wantView();};if(ED.drag)ED.put=put;else put();}});}
+function clearList(){const s=V.svc;ED.clean=false;runTransfer('Clear',3,300,()=>{s.list=[];s.state='Known';s.rev++;V.total=0;V.seq=0;outcome('Clear','Done');});}
+let toastT=null;function toast(t,sticky){UI.toast=t;clearTimeout(toastT);if(!sticky)toastT=setTimeout(()=>{UI.toast='';touch();},TOAST_MS);touch();}
+// 기체가 사라짐: 초안은 남고, 쓰던 H가 ①·②였으면 계획 홈이 되고(시동이 걸렸는데 홈을 모르는 ③이면 시동을 건 때의 H, 그것을 본 적이 없으면 계획 홈은 그대로), 그 기체의 종류를 알았으면 초안의 종류가 돼요. 돌던 전송의 글은 남아요.
+function vehicleGone(text){const k=kindOf(),c=homeNow(),p=c.how<=2?c.place:c.how===3&&V.seenHome?ED.takeoffHome:null;if(p){ED.plannedHome=ED.doc.savedHome=p;rebase(s=>s.plannedHome=p);}if(V.clsKnown){ED.kind=ED.doc.savedKind=k;rebase(s=>s.kind=k);}clearInterval(TR);V=null;SIM=null;ED.put=null;UI.gone=text;touch();}
+function wantView(){const m=model(),p=m.pl.filter(q=>q.known).map(q=>({lat:q.lat,lon:q.lon,h:q.h}));if(m.home)p.push({...m.home,h:0});const c=cam({...view,w:U.mw,h:U.mh});
+ if(p.some(q=>{const g=projectPoint(c,q,0);return g.ahead&&g.x>=0&&g.x<=U.mw&&g.y>=0&&g.y<=U.mh;}))return;fitView(p);}
+function fitView(p){const f=fitPoints(p,U.mw,U.mh,80,2,17);if(f){view.lat=f.lat;view.lon=f.lon;view.zoom=f.zoom;view.follow=false;}}
+// 비행 흉내: 기체 목록을 따라 움직여요(시간을 빠르게).
+const SPEED=70,CLIMB=28;
+function rowTarget(i){const s=V.svc.list,e=s[i];if(!e)return null;if(TAKEOFFS.includes(e.cmd))return{lat:V.pos.lat,lon:V.pos.lon,alt:e.alt};if(e.cmd===20)return{lat:V.home.lat,lon:V.home.lon,alt:V.alt,land:true};if(e.cmd===21||e.cmd===85)return{lat:e.lat,lon:e.lon,alt:V.alt,land:true};if(known(e.lat,e.lon))return{lat:e.lat,lon:e.lon,alt:e.alt};return{skip:true};}
+function startRun(action,row){V.busy=true;touch();setTimeout(()=>{if(!V)return;V.busy=false;V.armed=true;V.mode=RULES[V.fw].modes(V.cls)[0];V.finished=false;V.uploaded=false;if(action==='Start'){V.seq=RULES[V.fw].homeIsItem?1:0;if(V.landed===1)V.alt=0;V.home={...V.pos};V.trail=[{...V.pos}];}else setRow(row);V.landed=action==='Start'?V.landed:2;V.lift=action==='Start';SIM={on:true};touch();},600);}
+const setRow=r=>{V.seq=RULES[V.fw].homeIsItem?r:r-1;}, curRow=()=>V&&V.total>0?(RULES[V.fw].homeIsItem?V.seq:V.seq+1):0;
+let last=0;
+function simStep(t){const dt=Math.min(.12,(t-last)/1000||0);last=t;if(U.freeze||!SIM||!SIM.on||!V)return;
+ const r=curRow(),g=rowTarget(r-1);if(!g){SIM.on=false;V.finished=true;touch();return;}if(g.skip){setRow(r+1);touch();return;}
+ if(V.landed===1&&V.alt>.5)V.landed=2;
+ const d=dist(V.pos,g),alt=g.land&&d<2?0:g.alt,da=alt-V.alt,vs=Math.sign(da)*Math.min(Math.abs(da),CLIMB*dt);V.alt+=vs;
+ if(d>1){const az=azimuth(V.pos,g),mv=Math.min(d,SPEED*dt),q=ahead(V.pos,mv,az);V.hdg=az;V.pos=q;const l=V.trail[V.trail.length-1];if(!l||dist(l,q)>4)V.trail.push({...q});}
+ if(d<=1&&Math.abs(da)<.3){if(g.land){V.landed=1;V.alt=0;V.armed=false;V.finished=true;V.seq=V.total;SIM.on=false;}else if(r>=V.svc.list.length){V.finished=true;SIM.on=false;}else setRow(r+1);}
+ if(view.follow){view.lat=V.pos.lat;view.lon=V.pos.lon;}
+ touch();}
+// ── 창 배치와 크기 토큰 ──
+function layout(){const ph=U.panel?$('proto').offsetHeight:0,W=Math.max(960,innerWidth),H=Math.max(540,innerHeight-ph),s=Math.min(1,W/1920,H/900),st=document.documentElement.style;
+ U.s=s;T={};for(const k in TOK){T[k]=Math.round(TOK[k]*s);st.setProperty('--'+k,T[k]+'px');}
+ T.lineWidth=Math.max(1,Math.round(s));const lm=U.fold?T.leftMenuCollapsedWidth:T.leftMenuWidth;st.setProperty('--lmw',lm+'px');
+ $('win').style.width=W+'px';$('win').style.height=H+'px';U.mw=W-lm-T.rightBarWidth;U.mh=H-T.topBarHeight-T.bottomBarHeight;U.W=W;U.H=H;
+ const cv=$('cv'),dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(U.mw*dpr);cv.height=Math.round(U.mh*dpr);cv._d=dpr;groundKey='';$('ov').setAttribute('viewBox',`0 0 ${U.mw} ${U.mh}`);}
+// ── 그리기: 지도 바닥(그림일 뿐 실제 위성 사진이 아님) ──
+const PAL=['#5d7a45','#87905a','#6b7f4a','#93835c','#4f6b3d','#8a8f5e','#5a7544','#7d7a52','#667d48','#8f875f','#70864f','#58703f'];
+function h2(i,j,k){let x=Math.imul(i*374761393+j*668265263+k*2147483647|0,1274126177);x^=x>>>13;x=Math.imul(x,1103515245);x^=x>>>16;return(x>>>0)/4294967296;}
+function drawGround(c){const cv=$('cv'),g=cv.getContext('2d');g.setTransform(cv._d,0,0,cv._d,0,0);g.fillStyle='#63794a';g.fillRect(0,0,c.w,c.h);
+ const M=2*Math.PI*6378137*Math.cos(HOME.lat*D2R),ox=mercX(HOME.lon),oy=mercY(HOME.lat),pp=c.world/M,cx=(c.mx-ox)*M,cy=(oy-c.my)*M;
+ const P=(x,y)=>{const X=(x-cx)*pp,Y=(y-cy)*pp,D=c.k+Y*c.s;return D>.05*c.k?[c.w/2+X*c.k/D,c.h/2-Y*c.c*c.k/D]:null;};
+ const un=(x,y)=>{const A=y-c.h/2,B=x-c.w/2,D=c.k*c.k*c.c/(c.k*c.c+A*c.s);return[cx+B*D/c.k/pp,cy-A*D/(c.k*c.c)/pp];};
+ const b=[un(0,0),un(c.w,0),un(0,c.h),un(c.w,c.h)],x0=Math.min(...b.map(q=>q[0])),x1=Math.max(...b.map(q=>q[0])),y0=Math.min(...b.map(q=>q[1])),y1=Math.max(...b.map(q=>q[1]));
+ let S=150;while((x1-x0)/S*(y1-y0)/S>900)S*=2;const i0=Math.floor(x0/S)-1,i1=Math.ceil(x1/S)+1,j0=Math.floor(y0/S)-1,j1=Math.ceil(y1/S)+1;
+ const vx=(i,j)=>[(i+.46*(h2(i,j,1)-.5))*S,(j+.46*(h2(i,j,2)-.5))*S];
+ const poly=(pts,col)=>{g.beginPath();for(let n=0;n<pts.length;n++){const q=P(...pts[n]);if(!q)return;n?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);}g.closePath();g.fillStyle=col;g.fill();};
+ for(let j=j1;j>=j0;j--)for(let i=i0;i<=i1;i++){const a=vx(i,j),e=vx(i+1,j),f=vx(i+1,j+1),d=vx(i,j+1),h=h2(i,j,3);poly([a,e,f,d],PAL[Math.floor(h*PAL.length)]);
+  const mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+  if(h2(i,j,4)<.45){const n=4;for(let k=0;k<n;k+=2)poly([mix(a,e,k/n),mix(a,e,(k+1)/n),mix(d,f,(k+1)/n),mix(d,f,k/n)],'rgba(255,255,220,.07)');}
+  else if(h2(i,j,4)<.62)poly([mix(a,f,.2),mix(e,d,.2),mix(f,a,.2),mix(d,e,.2)],'rgba(40,60,25,.28)');}
+ const road=(f,w,col)=>{for(let n=-60;n<60;n++){const p=f(n),q=f(n+1),dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy),nx=-dy/l*w,ny=dx/l*w;if(Math.max(p[0],q[0])<x0-S||Math.min(p[0],q[0])>x1+S||Math.max(p[1],q[1])<y0-S||Math.min(p[1],q[1])>y1+S)continue;poly([[p[0]+nx,p[1]+ny],[q[0]+nx,q[1]+ny],[q[0]-nx,q[1]-ny],[p[0]-nx,p[1]-ny]],col);}};
+ road(n=>[n*220,-95+60*Math.sin(n*.7)],7,'#8b8b86');road(n=>[215+45*Math.sin(n*.5),n*220],6,'#8b8b86');road(n=>[n*220,520+90*Math.sin(n*.45+1)],5,'#9a9484');
+ for(let j=j1;j>=j0;j--)for(let i=i0;i<=i1;i++)if(S===150&&h2(i,j,5)<.35)for(let k=0;k<7;k++){const q=P((i+h2(i,j,10+k))*S,(j+h2(i,j,20+k))*S);if(!q)continue;const r=Math.max(1.2,4.5*pp);g.beginPath();g.ellipse(q[0],q[1],r,r*c.c,0,0,7);g.fillStyle='rgba(38,58,30,.75)';g.fill();}
+}
+// ── 그리기: 미션 겹 ──
+let SH={marks:[],handles:[]};
+function shapes(c,m){const ml=T.missionMarkSize/2+T.mapPoleMinLength,out={marks:[],handles:[],legs:[],flown:[],toHome:null,vleg:[],dots:[]},rel=relation(m);out.differs=rel==='Differs'||(rel==='Unknown'&&(V.svc.state==='Reading'||V.svc.state==='Writing')&&V.lastRel==='Differs');out.dashed=!!V&&rel!=='Same';
+ const pr=p=>projectPoint(c,p,ml);const shownRow=V&&V.armed&&(rel==='Same'||rel==='Differs')&&V.total===V.svc.list.length?curRow():0,cur=out.differs?0:shownRow;let prev=null;
+ m.pl.forEach((p,i)=>{if(!p.known)return;const q=pr(p),e=ED.entries[i],k=m.rows.kinds[i],mk={id:e.id,index:i,n:i+1,kind:k,x:q.x,y:q.y,gx:q.gx,gy:q.gy,lifted:q.lifted,shown:q.ahead,draggable:p.draggable,automatic:p.automatic,alt:isAlt(e,k,m)?e.alt:NaN,state:cur===i+1?'cur':ED.sel===e.id?'sel':cur>i+1?'flown':'',atHome:k==='Takeoff'&&p.automatic&&!!m.home&&dist(p,m.home)<.01,cmd:e.cmd};out.marks.push(mk);
+  if(p.onPath){if(prev&&prev.ahead&&q.ahead){const leg={a:prev,b:q,before:e.id,len:Math.hypot(q.x-prev.x,q.y-prev.y)};(cur&&i+1<=cur-1?out.flown:out.legs).push(leg);if(ED.editing&&leg.len>T.missionHandleMinLength)out.handles.push({before:e.id,x:(q.x+prev.x)/2,y:(q.y+prev.y)/2});}prev=q;}});
+ const le=ED.entries[ED.entries.length-1];if(le&&le.cmd===20&&m.rows.kinds[ED.entries.length-1]==='End'&&prev&&m.home){const q=pr({...m.home,h:0});if(q.ahead&&prev.ahead)out.toHome={a:prev,b:q};}
+ if(m.homeOwned&&m.home){const q=pr({...m.home,h:0});out.home={id:-3,index:-1,x:q.x,y:q.y,shown:q.ahead,draggable:true,automatic:false};out.marks.push(out.home);}
+ if(out.differs){const ru=RULES[V.fw],l=V.svc.list,rows=missionRows(l,ru.takeoff(V.cls)),pl=rowPlaces(l,rows,{rules:ru,cls:V.cls,home:m.home,takeoffHome:ED.takeoffHome,heading:ED.takeoffHdg});let pv=null;
+  pl.forEach((p,i)=>{if(!p.known)return;const q=pr(p);out.dots.push({...q,n:i+1,cur:shownRow===i+1});if(p.onPath){if(pv)out.vleg.push({a:pv,b:q});pv=q;}});}
+ return out;}
+const ln=(l,w,col,dash,op)=>`<line x1="${l.a.x.toFixed(1)}" y1="${l.a.y.toFixed(1)}" x2="${l.b.x.toFixed(1)}" y2="${l.b.y.toFixed(1)}" stroke="${col}" stroke-width="${w}"${dash?` stroke-dasharray="${dash}"`:''}${op?` opacity="${op}"`:''}/>`;
+function arrow(l){const len=Math.hypot(l.b.x-l.a.x,l.b.y-l.a.y),a=T.missionArrowSize;if(len<4*a||!(len>0))return'';const t=.72,x=l.a.x+(l.b.x-l.a.x)*t,y=l.a.y+(l.b.y-l.a.y)*t,r=Math.atan2(l.b.y-l.a.y,l.b.x-l.a.x)/D2R;return`<path d="M${-a} ${-a}L${a} 0L${-a} ${a}Z" fill="var(--missionLine)" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r.toFixed(1)})"/>`;}
+function drawOverlay(c,m){const s=SH=shapes(c,m),w=T.missionLineWidth,C='var(--missionLine)';let o='';
+ if(V&&V.trail&&V.trail.length>1){o+=`<polyline fill="none" stroke="var(--mapTrail)" stroke-width="${T.mapTrailWidth}" points="${V.trail.map(p=>{const g=ground(c,p.lat,p.lon);return g.x.toFixed(1)+','+g.y.toFixed(1);}).join(' ')}"/>`;}
+ const hm=p=>{const g=ground(c,p.lat,p.lon);return`<g transform="translate(${g.x.toFixed(1)} ${g.y.toFixed(1)})"><circle r="${T.mapHomeSize/2-1}" fill="var(--mapHome)" stroke="var(--mapVehicleOutline)" stroke-width="2"/><text text-anchor="middle" y="${T.captionSize*.36}" style="font:700 ${T.captionSize}px var(--font)" fill="var(--mapHomeInk)">H</text></g>`;};
+ if(V&&V.home)o+=hm(V.home);
+ s.flown.forEach(l=>o+=ln(l,w,C,'',FLOWN));s.vleg.forEach(l=>o+=ln(l,w,C));s.legs.forEach(l=>o+=ln(l,w,C,s.dashed?`${2.4*w} ${1.6*w}`:''));
+ const hw=T.mapPoleWidth;if(s.toHome)o+=ln(s.toHome,hw,C,`${hw} ${2.5*hw}`);
+ s.marks.forEach(q=>{if(q.shown&&q.lifted)o+=`<line x1="${q.gx.toFixed(1)}" y1="${q.gy.toFixed(1)}" x2="${q.x.toFixed(1)}" y2="${q.y.toFixed(1)}" stroke="${C}" stroke-width="${hw}"/>`;});
+ s.legs.forEach(l=>o+=arrow(l));
+ s.dots.forEach(q=>{if(q.ahead)o+=`<circle data-obj="missionDot_${q.n}" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${T.missionDotSize/2}" fill="${q.cur?'var(--missionCurrent)':C}"/>`;});
+ const gap=T.mapLabelGap,R=T.missionMarkSize/2;
+ s.handles.forEach(q=>{const r=T.missionHandleSize/2,a=r*.5;o+=`<g transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})" data-obj="missionHandle_${q.before}"><circle r="${r-T.lineWidth/2}" fill="var(--missionMarkInk)" stroke="var(--missionMark)" stroke-width="${T.lineWidth}"/><path d="M${-a} 0H${a}M0 ${-a}V${a}" stroke="var(--missionMark)" stroke-width="${2*T.lineWidth}"/></g>`;});
+ if(s.home&&s.home.shown)o+=`<g data-obj="missionHome">${hm(m.home)}</g>`;
+ s.marks.forEach(q=>{if(!q.shown||q.id<0)return;const fillc=q.state==='sel'?'var(--missionSelected)':q.state==='cur'?'var(--missionCurrent)':'var(--missionMark)',ink=q.state==='sel'?'var(--missionMark)':'var(--missionMarkInk)',ring=q.atHome&&(q.state===''||q.state==='flown'),bd=ring?'var(--mapHome)':q.state==='sel'?'var(--missionMark)':'var(--missionMarkInk)',wd=2*T.lineWidth;
+  const lab=Number.isFinite(q.alt)?num(q.alt)+' m':'',left=q.kind==='Takeoff';
+  o+=`<g transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})" data-obj="missionMark_${q.id}"${q.state==='flown'&&q.kind!=='Takeoff'?` opacity="${FLOWN}"`:''}>${q.lifted?`<circle cx="${(q.gx-q.x).toFixed(1)}" cy="${(q.gy-q.y).toFixed(1)}" r="${T.missionMarkSize/4}" fill="var(--mapShadow)"/>`:''}<circle r="${R-wd/2}" fill="${fillc}" stroke="${bd}" stroke-width="${wd}"/><text text-anchor="middle" y="${T.captionSize*.36}" style="font:700 ${T.captionSize}px var(--font)" fill="${ink}">${q.n}</text>${lab?`<text class="osd" x="${left?-R-gap:R+gap}" y="${T.captionSize*.36}" text-anchor="${left?'end':'start'}">${lab}</text>`:''}</g>`;});
+ if(V&&V.pos){const p={...V.pos,h:V.landed===1?NaN:V.alt},q=projectPoint(c,p,T.mapVehicleSize/2+T.mapPoleMinLength),f=projectPoint(c,{...ahead(V.pos,8,V.hdg),h:p.h},T.mapVehicleSize/2+T.mapPoleMinLength),r=Math.atan2(f.x-q.x,-(f.y-q.y))/D2R,v=T.mapVehicleSize;
+  if(q.lifted)o+=`<line x1="${q.gx}" y1="${q.gy}" x2="${q.x}" y2="${q.y}" stroke="var(--mapVehicle)" stroke-width="${T.mapPoleWidth}" opacity=".75"/><circle cx="${q.gx}" cy="${q.gy}" r="${v/4}" fill="var(--mapShadow)"/>`;
+  o+=`<g transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})"><path transform="rotate(${r.toFixed(1)})" d="M0 ${-v/2}L${v*.4} ${v*.4}L0 ${v*.2}L${-v*.4} ${v*.4}Z" fill="var(--mapVehicle)" stroke="var(--mapVehicleOutline)" stroke-width="2" stroke-linejoin="round"/><text class="osd" x="${v/2+gap}" y="${T.captionSize*.36}">${Math.round(V.alt)} m</text></g>`;}
+ $('ov').innerHTML=o;}
+// ── 화면 부품 ──
+const btn=(act,txt,o={})=>`<span class="b ${o.c||''} ${o.dis?'dis':''}" ${o.dis||!act?'':`data-act="${act}"`} ${o.obj?`data-obj="${o.obj}"`:''} ${o.hold&&!o.dis?`data-hold="${o.hold}"`:''}>${o.ic?ic(o.ic):''}${txt?`<span>${esc(txt)}</span>`:''}${o.tail?ic(o.tail):''}<i class="pr"></i></span>`;
+const tipw=(tip,inner,o='')=>`<span class="ent" ${tip?`data-tip="${esc(tip)}"`:''} ${o}>${inner}</span>`;
+const iconb=(act,name,hint,o={})=>`<span class="b icb ${o.chk?'chk':''} ${o.flat?'flat':''} ${o.dis?'dis':''}" ${o.dis||!act?'':`data-act="${act}"`} data-tip="${esc(hint)}" ${o.obj?`data-obj="${o.obj}"`:''}>${ic(name,o.flat?'sm':'')}</span>`;
+const combo=(act,txt,o={})=>`<span class="cf ${o.c||''} ${o.dis?'dis':''}" ${o.dis?'':`data-act="${act}"`} ${o.obj?`data-obj="${o.obj}"`:''} ${o.tip?`data-tip="${esc(o.tip)}"`:''}><span>${esc(txt)}</span>${ic('chevron-down')}</span>`;
+const MENU=[['cpu','펌웨어 세팅'],['device-desktop','시뮬레이션'],0,['drone','기체 구성도'],['compass','센서 보정'],['device-gamepad-2','조종기'],['switch-3','비행 모드'],['battery-charging','배터리 · 전원'],['shield-check','안전 · 페일세이프'],['propeller','모터 시험'],['adjustments','튜닝'],['chart-line','로그 분석'],0,['bolt','ESC 설정'],['antenna','ELRS 설정'],['radar-2','안테나 트래커'],0,['list-details','수동 기체 설정'],['book-2','참고'],['settings','앱 설정'],0,['components','UI 부품 목록']];
+function renderFrame(m){const S='<i class="sep"></i>',on=!!V,known=on&&V.clsKnown&&V.link,air=on&&V.armed&&V.landed!==1,r=startState(m),px=on&&V.fw==='px4';
+ const mode=!on||!V.clsKnown?A('모드: —'):A('모드: %1',V.mode);
+ const nm=titleText(),star=starred(m);
+ const box=$('tbc');if(!box.firstChild)box.innerHTML='<span class="ent" id="tb1"></span><span class="ent" id="tb2"></span><span class="ent" id="tb3"></span><span class="ent" id="tb4"></span><span class="ent" id="tb5"></span>';
+ html($('tb1'),`<span class="ent"><span class="disp">${esc(on?A('기체 %1',1):A('기체 없음'))}</span><i class="spin ${on&&V.busy?'on':''}"></i></span>${S}`+btn('',mode,{tail:'chevron-down',dis:!known,obj:'topbar_fly.mode'})+btn('',A(on&&V.armed?'시동 끄기':'시동'),{dis:!on||!V.link||air,c:on&&V.armed?'red':'',obj:'topbar_fly.arm'})+S
+ +btn('',A('이륙'),{ic:'plane-departure',dis:!known||on&&V.armed})+btn('',A('착륙'),{ic:'plane-arrival',dis:!known||!air})+btn('',A('RTL'),{ic:'home',dis:!known||!air}));
+ html($('tb2'),btn('',A('일시정지'),{ic:'player-pause',dis:!known||!air||!!V.busy,hold:'pause',obj:'topbar_fly.pause'})+S+btn('',A('비상 정지'),{ic:'hand-stop',c:'red',dis:!on||!V.link||!V.armed})+S);
+ html($('tb3'),`<span class="ent" id="selAnchor"><span class="b" data-act="menu" data-obj="topbar_mission.select" data-cut=".elide" data-tip="${esc(L('t2',nm))}"><span style="display:flex"><span class="elide" style="max-width:${T.missionTitleWidth}px">${esc(L('t2',nm))}</span><span data-obj="missionSelectStar">${star?'*':''}</span></span>${ic('chevron-down')}</span></span>`);
+ html($('tb4'),r.hidden?'':tipw(blockText(r.block),btn('',startText(r),{ic:'player-play',dis:r.block!=='None',hold:'start',obj:'topbar_mission.start'}),'id="startAnchor"'));$('tb4').hidden=r.hidden;
+ html($('tb5'),`<span class="disp" data-obj="topbar_mission.progress">${esc(progress())}</span>`);
+ html($('tbr'),combo('',A('포트: %1','UDP 14550'),{c:'tbf',dis:on})+combo('',A('속도: %1','115200'),{c:'tbf',dis:true})+btn('',A(on?'끊기':'연결'),{ic:'plug-connected'})+S+iconb('','bell',A('알림'))+iconb('','sparkles',A('AI')));
+ const chip=(t,l)=>`<span class="chip ${l||''}">${esc(t)}</span>`;
+ html($('bb'),(on?chip(A('%1 · 시스템 %2',RULES[V.fw].name,1),V.link?'ok':'danger'):chip(A('기체 연결')))+['GPS','나침반','IMU','기압계','RC','TLM','배터리'].map(t=>chip(A(t))).join('')+'<span class="sp"></span>'+chip(A('트래커'))+chip(A('GCS GPS'))+iconb('','layout-dashboard','')+iconb('','logs',''));
+ html($('lm'),`<span class="b icb fold" data-act="fold">${ic(U.fold?'layout-sidebar-left-expand':'layout-sidebar-left-collapse')}</span><ul>`+MENU.map(x=>x?`<li><span class="b" ${U.fold?`data-tip="${esc(A(x[1]))}"`:''}>${ic(x[0])}${U.fold?'':`<span>${esc(A(x[1]))}</span>`}</span></li>`:'<li class="g"></li>').join('')+'</ul>');
+ const pitch=on&&air?6:0,ry=50+pitch*1.2;
+ html($('ins'),`<svg viewBox="0 0 262 214" preserveAspectRatio="none"><rect width="262" height="214" fill="var(--attitudeSky)"/><rect y="${ry+57}" width="262" height="160" fill="var(--attitudeGround)"/><path d="M0 ${ry+57}H262" stroke="#fff"/><path d="M91 77H171M107 47H155M91 137H171M107 167H155" stroke="#fff" opacity=".7"/><path d="M96 107H122L131 116L140 107H166" fill="none" stroke="#facc15" stroke-width="3"/></svg>`);
+ html($('tabs'),[['개요'],['상세'],['메시지'],['로그'],['점검'],['mission']].map(([k])=>{const t=k==='mission'?L('t1'):A(k);return`<button class="${U.tab===k?'on':''}" data-act="tab:${k}" data-obj="rightTab_${k==='mission'?'mission':''}">${esc(t)}</button>`;}).join(''));
+ $('page').hidden=U.tab!=='mission';
+ html($('mctl'),iconb('','download',A('지도 저장'))+iconb('','eraser',A('궤적 지우기'))+iconb('','stack-2',A('지도 종류'))+iconb('tilt','badge-3d',A('3D 보기'),{chk:view.tilt>0})+iconb('follow','current-location',A('기체 따라가기'),{chk:view.follow,dis:!V||!V.pos})+iconb('zout','minus',A('축소'))+iconb('zin','plus',A('확대')));
+ html($('attr'),esc(A('지도 데이터 © Google')));
+ const mpp=1/ppm(view.lat,view.zoom);let len=1;for(const n of[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000,200000,500000])if(n/mpp<=T.mapScaleMaxWidth)len=n;
+ $('scale').hidden=view.tilt>0;html($('scale'),`<span class="osdt">${distText(len)}</span><i style="width:${Math.round(len/mpp)}px"></i>`);}
+function progress(){if(!V||!V.armed)return L('b5');const r=curRow();return r>0&&r<=V.total?L('b4',r,V.total):L('b5');}
+function userJob(){return V&&V.svc.job&&!V.svc.job.auto?V.svc.job:null;}
+function renderStrip(m){const j=userJob(),s=sendState(m),st=m.stats,mins=Math.max(1,Math.round(st.s/60));
+ html($('stripBox'),!ED.editing?'':`<div class="strip" data-obj="missionStrip"><b>${esc(L('e1'))}</b>${iconb('undo','arrow-back-up',L('e2'),{dis:!ED.undo.length,obj:'missionUndo'})}${iconb('redo','arrow-forward-up',L('e3'),{dis:!ED.redo.length,obj:'missionRedo'})}<span class="mut" data-obj="missionStats">${st.d>0?esc(L('e6',distText(st.d),mins)):''}</span>`
+ +(j?`<span data-obj="missionTransfer">${esc(j.total?L('e7',j.done,j.total):'')}</span>${cancellable(j)?btn('cancel',L('e8'),{obj:'missionCancel'}):''}`:tipw(s.can?'':s.hint,btn('send',L('e4'),{ic:'upload',c:'pri',dis:!s.can,obj:'missionSend'})))+btn('done',L('e5'),{ic:'check',obj:'missionDone'})+'</div>');}
+function renderTab(m){const k=m.k,rel=relation(m),en=ED.entries,rows=m.rows,empty=!en.length;
+ html($('t-title'),`<div class="ttl"><span class="nm" data-cut=".elide" data-tip="${esc(L('t2',titleText()))}"><span class="elide" data-obj="missionTabTitle">${esc(L('t2',titleText()))}</span><span class="st" data-obj="missionTabStar">${starred(m)?'*':''}</span></span>${btn(ED.editing?'done':'edit',L(ED.editing?'e5':'m1'),{ic:ED.editing?'check':'pencil',obj:'missionEdit'})}</div>`);
+ const choosable=!(V&&V.clsKnown);$('t-kind').hidden=!choosable;
+ html($('t-kind'),choosable?`<div class="fld" data-obj="missionKind"><span class="cap">${esc(L('k1'))}</span><div class="two">${combo('kfw',RULES[ED.kind.fw].name,{obj:'missionFirmware'})}${combo('kcls',L({mc:'k2',fw:'k3',vt:'k4',o:'k5'}[ED.kind.cls]),{obj:'missionClass'})}</div></div>`:'');
+ const cur=V&&V.armed&&rel==='Same'&&V.total===V.svc.list.length?curRow():0,edit=ED.editing;
+ const endRow=(id,n,cmd)=>{const t=endTitle(cmd,m.ru.none(k.cls));return`<div class="row two ${ED.sel===id?'on':''}" data-row="${id}" data-obj="missionRow_${id}"><div class="l1"><span class="n ${n?(cur===n?'cur':''):'v'}">${n||''}</span><span class="t sh elide">${esc(L('r5'))}</span>${n&&edit&&ED.sel===id?iconb('del:'+id,'trash',L('a7'),{flat:1,obj:'missionRowDelete'}):''}</div>${combo('end',t,{dis:!edit,obj:'missionEndChoice'})}</div>`;};
+ let o='';
+ if(edit||!empty){if(rows.virtualTop)o+=`<div class="row ${ED.sel===-1?'on':''}" data-row="-1" data-obj="missionRow_-1"><span class="n v"></span><span class="t elide">${esc(L('r3'))}</span>${edit?btn('addtk',L('a8'),{c:'add',obj:'missionAddTakeoff'}):''}</div>`;
+  en.forEach((e,i)=>{const kd=rows.kinds[i];if(kd==='End'){o+=endRow(e.id,i+1,e.cmd);return;}const on=ED.sel===e.id,mv=kd!=='Takeoff',up=mv&&i>rows.lo&&i<=rows.hi-1,dn=mv&&i>=rows.lo&&i<rows.hi-1,w=rowWarnText(e,kd,en,m);
+   o+=`<div class="row ${on?'on':''}" data-row="${e.id}" data-obj="missionRow_${e.id}"><span class="n ${cur===i+1?'cur':''}">${i+1}</span><span class="t ${kd==='Locked'?'sh ':''}elide">${esc(rowTitle(e,kd))}</span>${w?`<span class="w" data-tip="${esc(w)}">${ic('alert-triangle','sm')}</span>`:''}<span class="v" ${rowValue(en,i,kd,m)?'':'hidden'}>${esc(rowValue(en,i,kd,m))}</span>${on&&edit?`<span class="btns">${mv?iconb('up:'+e.id,'chevron-up',L('a5'),{flat:1,dis:!up,obj:'missionRowUp'})+iconb('down:'+e.id,'chevron-down',L('a6'),{flat:1,dis:!dn,obj:'missionRowDown'}):''}${iconb('del:'+e.id,'trash',L('a7'),{flat:1,obj:'missionRowDelete'})}</span>`:kd==='Locked'||kd==='Other'?`<span class="cap">${ic('lock','sm')}</span>`:''}</div>`;});
+  if(rows.virtualBottom)o+=endRow(-2,0,0);if(edit&&!rows.kinds.includes('Waypoint'))o+=`<div class="hint" data-obj="missionAddHint">${esc(L('n3'))}</div>`;}
+ const emp=empty&&!edit?`<div class="empty" data-obj="missionEmpty"><b>${esc(L('n1'))}</b><span>${esc(L('n2'))}</span></div>`:'';
+ const lst=$('t-list'),was=lst.querySelector('.list'),top=was?was.scrollTop:0,before=lst._h;
+ html(lst,(o?`<div class="list" data-obj="missionList">${o}</div>`:'')+emp);
+ renderFields(m,rel);
+ const j=V?V.svc.job:null;$('t-job').hidden=!j;html($('t-job'),j?`<div class="job" data-obj="missionJob"><span>${esc(L(j.step))}</span><span class="bar ${j.total?'':'ind'}"><i style="width:${j.total?Math.round(j.done/j.total*100):35}%"></i></span>${j.eta>=0?`<span>${esc(A('약 %1초 남음',j.eta))}</span>`:''}${cancellable(j)?btn('cancel',A('취소'),{obj:'missionJobCancel'}):''}</div>`:'');
+ const y=syncState(m);$('t-sync').hidden=!y;html($('t-sync'),y?`<div class="sync ${y[1]}" data-obj="missionSync"><span>${esc(y[0])}</span></div>`:'');
+ const rt=resultText();$('t-res').hidden=!rt;html($('t-res'),rt?`<div class="res ${rt[1]}" data-obj="missionResult">${esc(rt[0])}</div>`:'');
+ const w=warnText(m);$('t-warn').hidden=!w;html($('t-warn'),w?`<div class="warnln" data-obj="missionWarning">${ic('alert-triangle','sm')}<span>${esc(w)}</span></div>`:'');
+ const s=sendState(m),again=V&&!V.svc.job&&(V.svc.state==='Failed'||V.svc.state==='Mixed');
+ html($('t-btn'),!V?'':`<div class="btnrow">${tipw(s.can?'':s.hint,btn('send',L('e4'),{ic:'upload',c:'pri',dis:!s.can,obj:'missionTabSend'}))}${again?btn('again',L('s11'),{ic:'refresh',dis:!readState(),obj:'missionReadAgain'}):''}</div>`);$('t-foot').hidden=!(j||y||rt||w||V);
+ // 줄 목록의 스크롤은 그대로 두고, 줄이나 높이가 바뀌면 고른 줄이 보이게 따라가요.
+ const box=lst.querySelector('.list');if(box){if(before!==lst._h)box.scrollTop=top;if(before!==lst._h||lst._ch!==box.clientHeight){lst._ch=box.clientHeight;const on=box.querySelector('.row.on');if(on){const a=on.offsetTop,b=a+on.offsetHeight;if(a<box.scrollTop)box.scrollTop=a;else if(b>box.scrollTop+box.clientHeight)box.scrollTop=b-box.clientHeight;}}}
+ thumb();}
+function thumb(){const c=$('t-mid'),b=$('t-sb'),over=c.scrollHeight>c.clientHeight+1;b.hidden=!over;if(over){b.style.height=c.clientHeight/c.scrollHeight*c.clientHeight+'px';b.style.top=c.scrollTop/c.scrollHeight*c.clientHeight+'px';}}
+function renderFields(m,rel){const i=idx(ED.sel),e=ED.entries[i],box=$('t-fields'),edit=ED.editing,top=ED.sel===-1&&m.rows.virtualTop,bottom=ED.sel===-2&&m.rows.virtualBottom;if(!e&&!(edit&&(top||bottom))){box.hidden=true;html(box,'');return;}
+ if(!e){box.hidden=false;html(box,`<div class="fields" data-obj="missionFields"><b>${esc(L(top?'r3':'r5'))}</b></div>`);return;}
+ const kd=m.rows.kinds[i],alt=edit&&(kd==='Takeoff'||kd==='Waypoint')&&e.frame===3,hold=edit&&kd==='Waypoint'&&m.ru.hold(m.k.cls);
+ let g='';if(V){const r=rowReadiness(runInput(m),isNav(e.cmd)&&!e.locked,TAKEOFFS.includes(e.cmd));if(!r.hidden)g=btn('',L('a9'),{dis:r.block!=='None',hold:'go',obj:'missionGoFrom'})+(r.block==='None'?'':`<span class="cap" data-obj="missionGoFromHint">${esc(blockText(r.block))}</span>`);}
+ const nb=(act,obj,u)=>`<div class="nb" data-obj="${obj}"><span class="in"><input inputmode="decimal" data-nb="${act}" data-for="${e.id}" autocomplete="off"><span class="u">${u}</span></span>${iconb(act+'+','chevron-up','')}${iconb(act+'-','chevron-down','')}</div>`;
+ const detail=kd==='Locked'?L('w3'):kd==='Other'?rowValue(ED.entries,i,'Other',m):'';
+ const canApply=alt&&ED.entries.some((x,q)=>m.rows.kinds[q]==='Waypoint'&&x.alt!==e.alt);
+ const body=(alt?`<div class="fld"><span class="cap">${esc(L('a1'))}</span>${nb('alt','missionAltitude','m')}${altBad(e)?`<span class="warnln" data-obj="missionAltitudeWarning">${ic('alert-triangle','sm')}<span>${esc(L('a2',num(G.min),num(G.max)))}</span></span>`:''}</div>`:'')+(hold?`<div class="fld"><span class="cap">${esc(L('a3'))}</span>${nb('hold','missionHold','s')}</div>`:'')+(alt?btn('apply',L('a4'),{dis:!canApply,obj:'missionApplyAltitude'}):'')+(detail?`<span class="cap" data-obj="missionDetail">${esc(detail)}</span>`:'')+g;
+ const show=edit||!!g;box.hidden=!show;html(box,show?`<div class="fields" data-obj="missionFields"><b>${i+1} ${esc(rowTitle(e,kd))}</b>${body}</div>`:'');refill();}
+function refill(){document.querySelectorAll('input[data-nb]').forEach(n=>{if(n===document.activeElement)return;const e=ED.entries[idx(+n.dataset.for)];if(!e)return;const v=n.dataset.nb==='alt'?num(e.alt):String(Math.round(e.p[0]||0));if(n.value!==v)n.value=v;n.classList.remove('bad');});}
+function commitField(){const n=document.activeElement;if(n&&n.dataset&&n.dataset.nb)n.blur();}
+function renderOver(m){let o='';
+ if(UI.menu){const a=$('selAnchor').getBoundingClientRect(),w=$('win').getBoundingClientRect(),read=readState(),clr=clearState();
+  o+='<div class="shade"></div>'+`<div class="pop menu" data-obj="missionMenu" style="left:${a.left-w.left}px;top:${a.bottom-w.top+T.inset}px">`+btn('m-new',L('t3'),{c:'ghost',ic:'plus',obj:'missionMenuNew'})+btn('m-edit',L('m1'),{c:'ghost',ic:'pencil',obj:'missionMenuEdit'})+(UI.saved.length?`<span class="hd">${esc(L('m2'))}</span>`+UI.saved.map((n,i)=>btn('m-saved:'+i,n,{c:'ghost',obj:'missionMenuSaved_'+i})).join(''):'')+btn('m-open',L('m3'),{c:'ghost',obj:'missionMenuOpen'})+btn('m-save',L('m4'),{c:'ghost',dis:!ED.entries.length,obj:'missionMenuSave'})+btn('m-saveas',L('m5'),{c:'ghost',dis:!ED.entries.length,obj:'missionMenuSaveAs'})+btn('m-get',L('m6'),{c:'ghost',ic:'download',dis:!read,obj:'missionMenuRead'})+btn('m-clear',L('m7'),{c:'ghost',ic:'trash',dis:!clr,obj:'missionMenuClear'})+'</div>';}
+ if(UI.combo){const c=UI.combo;o+=`<div class="pop combo" style="left:${c.x}px;top:${c.y}px;width:${c.w}px">${c.items.map((t,i)=>`<div class="${i===c.cur?'on':''}" data-act="pick:${i}">${esc(t)}</div>`).join('')}</div>`;}
+ if(UI.dialog){const q2=UI.dialog==='q2';o+=`<div class="veil"></div><div class="dlg" data-obj="${q2?'missionClearQuestion':'missionSendQuestion'}"><h3>${esc(L(UI.dialog))}</h3><p>${q2?'':esc(warnText(m))}</p><div class="ft">${btn('dlg-ok',L(q2?'q3':'e4'),{c:q2?'dng':'pri'})}${btn('dlg-no',A('취소'))}</div></div>`;}
+ if(UI.flyToast)o+=`<div class="toast" data-obj="flyToast" style="left:50%;top:${T.topBarHeight+T.inset}px;transform:translateX(-50%)">${esc(UI.flyToast)}</div>`;
+ if(UI.toast){const lm=U.fold?T.leftMenuCollapsedWidth:T.leftMenuWidth;o+=`<div class="toast" data-obj="missionToast" style="left:${lm+U.mw/2}px;bottom:${T.bottomBarHeight+T.inset}px;transform:translateX(-50%)">${esc(UI.toast)}</div>`;}
+ if(UI.tip)o+=`<div class="tip" style="left:${UI.tip.x}px;top:${UI.tip.y}px">${esc(UI.tip.t)}</div>`;
+ html($('over'),o);
+ const tp=$('over').querySelector('.tip');if(tp){const r=tp.offsetWidth;tp.style.left=Math.max(4,Math.min(UI.tip.x-r/2,U.W-r-4))+'px';}}
+let dirty=true,groundKey='';function touch(){dirty=true;}
+function frame(t){simStep(t);if(dirty){dirty=false;if(ED.news&&V&&listKnown())follow();const m=model(),c=cam({...view,w:U.mw,h:U.mh}),gk=[view.lat,view.lon,view.zoom,view.tilt,U.mw,U.mh].join();if(gk!==groundKey){groundKey=gk;drawGround(c);}drawOverlay(c,m);renderFrame(m);renderStrip(m);renderTab(m);if(UI.forceTip)showTip(document.querySelector(UI.forceTip));renderOver(m);}requestAnimationFrame(frame);}
+function showTip(el){if(!el||!el.dataset.tip){UI.tip=null;return;}if(el.dataset.cut!==undefined){const c=el.dataset.cut?el.querySelector(el.dataset.cut):el;if(UI.menu||!c||c.scrollWidth<=c.clientWidth){UI.tip=null;return;}}const a=el.getBoundingClientRect(),w=$('win').getBoundingClientRect();let y=a.bottom-w.top+3;if(y+T.controlHeight>U.H)y=a.top-w.top-T.controlHeight-3;UI.tip={x:a.left-w.left+a.width/2,y,t:el.dataset.tip};}
+// ── 입력 ──
+function act(a,el){const[k,v]=a.split(/:(.*)/);UI.tip=null;
+ if(k==='menu'){UI.menu=!UI.menu;UI.combo=null;}
+ else if(k==='m-new')newMission();else if(k==='m-edit')enter();
+ else if(k==='m-saved'){UI.menu=false;openPlan(+v);}
+ else if(k==='m-open'){UI.menu=false;openPlan(0);}
+ else if(k==='m-save'||k==='m-saveas'){UI.menu=false;const jm=ED.entries.findIndex(e=>e.cmd===177&&!ED.entries.some(t=>t.id===e.jump));if(jm>=0){toast(L('x5')+'. '+L('er12',jm+1));return;}if(!ED.doc.file)ED.doc.file=SAVED[0][U.lang==='ko'?1:0];markSaved();toast(L('x6'));}
+ else if(k==='m-get'){UI.menu=false;if(ED.drag)return;if(listKnown()){step();adopt();wantView();if(idleNow())readList(false);}else readList(true);}
+ else if(k==='m-clear'){UI.menu=false;UI.dialog='q2';}
+ else if(k==='dlg-no')UI.dialog=null;else if(k==='dlg-ok'){const d=UI.dialog;UI.dialog=null;if(d==='q1')send();else clearList();}
+ else if(k==='undo')restore(ED.undo,ED.redo);else if(k==='redo')restore(ED.redo,ED.undo);
+ else if(k==='send')send();else if(k==='cancel')cancelJob();else if(k==='done')leave();else if(k==='edit')enter();else if(k==='again')readList(false);
+ else if(k==='up')moveRow(+v,-1);else if(k==='down')moveRow(+v,1);else if(k==='del')removeRow(+v);else if(k==='addtk')addTakeoff();else if(k==='apply')applyAlt(ED.sel);
+ else if(k==='alt+'||k==='alt-'){const e=ED.entries[idx(ED.sel)];if(e)setAlt(e.id,clamp(e.alt+(k==='alt+'?1:-1),1,5000));}
+ else if(k==='hold+'||k==='hold-'){const e=ED.entries[idx(ED.sel)];if(e)setHold(e.id,clamp(e.p[0]+(k==='hold+'?1:-1),0,65535));}
+ else if(k==='tab')U.tab=v;else if(k==='fold'){U.fold=!U.fold;layout();}
+ else if(k==='tilt')view.tilt=view.tilt>0?0:45;else if(k==='follow'){view.follow=!view.follow;if(view.follow&&V&&V.pos){view.lat=V.pos.lat;view.lon=V.pos.lon;}}
+ else if(k==='zin'||k==='zout')zoomTo(k==='zin'?Math.floor(view.zoom+1e-6)+1:Math.ceil(view.zoom-1e-6)-1);
+ else if(k==='kfw'||k==='kcls'||k==='end')openCombo(k,el);
+ else if(k==='pick'){const c=UI.combo;UI.combo=null;c.fn(+v);}
+ if(/^(m-|dlg-|pick$)/.test(k))takeKeys();
+ touch();}
+function openCombo(k,el){if(UI.combo&&UI.combo.k===k){UI.combo=null;return;}const a=el.getBoundingClientRect(),w=$('win').getBoundingClientRect(),m=model();let items,cur,fn;
+ if(k==='kfw'){items=['ArduPilot','PX4'];cur=ED.kind.fw==='ap'?0:1;fn=i=>chooseKind({fw:i?'px4':'ap',cls:ED.kind.cls});}
+ else if(k==='kcls'){const C=['mc','fw','vt','o'];items=['k2','k3','k4','k5'].map(x=>L(x));cur=C.indexOf(ED.kind.cls);fn=i=>chooseKind({fw:ED.kind.fw,cls:C[i]});}
+ else{const en=ED.entries,li=en.length-1,now=m.rows.kinds[li]==='End'?en[li].cmd:0,cm=[...m.ru.ends(m.k.cls)];if(now&&!cm.includes(now))cm.unshift(now);cm.push(0);items=cm.map(x=>endTitle(x,m.ru.none(m.k.cls)));cur=cm.indexOf(now);fn=i=>setEnd(cm[i]);}
+ UI.combo={k,items,cur,fn,x:a.left-w.left,y:a.bottom-w.top,w:Math.max(a.width,0)};}
+function zoomTo(z,x,y){z=clamp(z,2,20);if(x===undefined||view.follow){view.zoom=z;touch();return;}const c=cam({...view,w:U.mw,h:U.mh}),p=toCoord(c,x,y);view.zoom=z;align(p,x,y);touch();}
+function align(p,x,y){for(let i=0;i<3;i++){const c=cam({...view,w:U.mw,h:U.mh}),q=toCoord(c,x,y);view.lat+=p.lat-q.lat;view.lon+=p.lon-q.lon;}}
+function openPlan(i){if(ED.drag)return;step();const p=PLANS[i%PLANS.length]();ED.entries=p.entries;ED.doc=newDoc('New',SAVED[i%SAVED.length][U.lang==='ko'?1:0]);ED.plannedHome={...HOME};if(p.kind)ED.kind=p.kind;markSaved();ED.sel=0;wantView();enter();const m=model();if(V&&ED.entries.length&&sendState(m).can)UI.dialog='q1';touch();}
+let keysBack=false;
+function takeKeys(){if(!ED.editing)return;commitField();$('map').focus({preventScroll:true});}
+function bind(){const win=$('win'),map=$('map');$('t-mid').addEventListener('scroll',thumb);
+ win.addEventListener('pointerdown',ev=>{
+  // 메뉴는 뒤를 막는 창이에요: 밖을 누르면 닫히기만 하고 그 누름은 지도나 다른 단추로 가지 않아요.
+  if(UI.menu&&!ev.target.closest('.menu')){ev.preventDefault();ev.stopPropagation();UI.menu=false;takeKeys();touch();return;}
+  const el=ev.target.closest('[data-hold]');if(el&&ev.button===0)startHold(el,ev);
+  const a=ev.target.closest('[data-act],[data-hold],.b');if(a&&!ev.target.closest('input')){ev.preventDefault();if(a.closest('#stripBox,.page'))takeKeys();else commitField();}
+  const row=ev.target.closest('[data-row]');if(row&&!ev.target.closest('[data-act],[data-hold]')){ev.preventDefault();takeKeys();ED.sel=+row.dataset.row;touch();}
+  if(UI.combo&&!ev.target.closest('.combo')&&!ev.target.closest('.cf')){UI.combo=null;touch();}
+  });
+ win.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');if(el)act(el.dataset.act,el);});
+ win.addEventListener('mouseover',ev=>{const el=ev.target.closest('[data-tip]');if(el){UI.forceTip=null;showTip(el);touch();}});
+ win.addEventListener('mouseout',ev=>{if(UI.tip&&!UI.forceTip){UI.tip=null;touch();}});
+ win.addEventListener('focusout',ev=>{const n=ev.target;if(!n.dataset||!n.dataset.nb)return;const x=parseFloat(n.value.replace(',','.')),id=+n.dataset.for;n.blur();setTimeout(()=>{if(Number.isFinite(x)&&!n._drop)n.dataset.nb==='alt'?setAlt(id,x):setHold(id,x);n._drop=false;refill();touch();},0);});
+ win.addEventListener('input',ev=>{const n=ev.target;if(!n.dataset||!n.dataset.nb)return;const x=Number(n.value),r=n.dataset.nb==='alt'?[1,5000]:[0,65535];n.classList.toggle('bad',!(n.value!==''&&x>=r[0]&&x<=r[1]));});
+ document.addEventListener('keydown',ev=>{const n=ev.target;if(n.dataset&&n.dataset.nb){if(ev.key==='Enter')n.blur();else if(ev.key==='Escape'){n._drop=true;n.blur();takeKeys();ev.stopPropagation();}return;}
+  if(UI.dialog){if(ev.key==='Escape'){UI.dialog=null;takeKeys();touch();}return;}if(UI.menu||UI.combo){if(ev.key==='Escape'){UI.menu=false;UI.combo=null;takeKeys();touch();}return;}
+  if(!ED.editing||ev.target!==map)return;const k=ev.key.toLowerCase(),ctl=ev.ctrlKey||ev.metaKey;
+  if(k==='delete'||k==='backspace'){if(ED.sel>0&&!ED.drag)removeRow(ED.sel);}else if(ctl&&k==='z'&&!ev.shiftKey)restore(ED.undo,ED.redo);else if(ctl&&(k==='y'||k==='z'))restore(ED.redo,ED.undo);
+  else if(k==='escape'){if(ED.drag)endDrag(false);else leave();}else return;ev.preventDefault();});
+ for(const id of['mctl','stripBox'])$(id).addEventListener('pointerdown',ev=>ev.stopPropagation());
+ for(const id of['mctl','stripBox'])$(id).addEventListener('pointerdown',ev=>{const el=ev.target.closest('.b');if(el){ev.preventDefault();takeKeys();}});
+ let P=null,lastTap={t:0,x:0,y:0};const at=ev=>{const r=map.getBoundingClientRect();return{x:ev.clientX-r.left,y:ev.clientY-r.top};};
+ const hitHandle=q=>{let b=null;for(const h of SH.handles){const d=Math.hypot(h.x-q.x,h.y-q.y);if(d<=T.missionHandleReach&&(!b||d<b.d))b={h,d};}return b&&b.h;};
+ map.addEventListener('contextmenu',ev=>ev.preventDefault());
+ map.addEventListener('pointerdown',ev=>{const q=at(ev);if(ev.button===2&&view.tilt>0){P={tilt:view.tilt,q,id:ev.pointerId};map.setPointerCapture(ev.pointerId);return;}if(ev.button!==0)return;commitField();map.focus({preventScroll:true});
+  const c=cam({...view,w:U.mw,h:U.mh}),mk=ED.editing?markIndexAt(SH.marks,q.x,q.y,T.missionMarkReach,false,ED.sel):null,dm=ED.editing?markIndexAt(SH.marks,q.x,q.y,T.missionMarkReach,true,ED.sel):null,hd=ED.editing&&!mk&&!dm?hitHandle(q):null;
+  P={q,id:ev.pointerId,mk,dm,hd,own:!!(mk||dm||hd),anchor:toCoord(c,q.x,q.y),moved:false};map.setPointerCapture(ev.pointerId);});
+ map.addEventListener('pointermove',ev=>{const q=at(ev);if(!P){const r=T.missionMarkReach;map.style.cursor=!ED.editing?'':markIndexAt(SH.marks,q.x,q.y,r,true,ED.sel)||hitHandle(q)?'grab':markIndexAt(SH.marks,q.x,q.y,r,false,ED.sel)?'pointer':'';return;}
+  if(P.tilt!==undefined){view.tilt=clamp(P.tilt-(q.y-P.q.y)*.25,30,60);touch();return;}
+  if(!P.moved&&Math.hypot(q.x-P.q.x,q.y-P.q.y)<10)return;
+  if(!P.moved){P.moved=true;view.follow=false;if(P.own&&ED.editing){const before=snap(),sel=ED.sel;
+    if(P.dm){P.drag=P.dm.id;P.grab={x:P.q.x-P.dm.x,y:P.q.y-P.dm.y};if(P.drag>0)ED.sel=P.drag;ED.drag={id:P.drag,before,sel,moved:false};}
+    else if(P.hd){const c=cam({...view,w:U.mw,h:U.mh}),i=idx(P.hd.before),al=inheritedAltitude(ED.entries,i),g=groundFor(c,P.hd.x,P.hd.y,view.lat,al,T.missionMarkSize/2+T.mapPoleMinLength);const id=insertBefore(P.hd.before,toCoord(c,g.x,g.y),false);P.drag=id;P.grab={x:P.q.x-P.hd.x,y:P.q.y-P.hd.y};ED.drag={id,before,sel,insert:true,moved:false};}
+    map.style.cursor=P.drag?'grabbing':'default';}}
+  if(P.drag&&ED.drag){const c=cam({...view,w:U.mw,h:U.mh}),e=ED.entries[idx(P.drag)],m=model(),i=idx(P.drag),h=P.drag===-3?NaN:m.pl[i]&&m.pl[i].known?m.pl[i].h:e.alt,x=q.x-P.grab.x,y=q.y-P.grab.y,g=groundFor(c,x,y,view.lat,h,T.missionMarkSize/2+T.mapPoleMinLength),p=toCoord(c,g.x,g.y);ED.drag.moved=true;
+   if(P.drag===-3){ED.plannedHome=p;ED.inUse=null;}else{e.lat=p.lat;e.lon=p.lon;e.own=true;e.fromVehicle=false;}touch();return;}
+  if(!P.own){align(P.anchor,q.x,q.y);touch();}});
+ const up=ev=>{if(!P||ev.pointerId!==P.id)return;const p=P,q=at(ev);P=null;map.style.cursor='';if(p.tilt!==undefined)return;
+  if(p.drag){if(ED.drag)endDrag(true);return;}if(p.moved)return;
+  if(!ED.editing){return;}
+  if(p.mk){ED.sel=p.mk.id;touch();return;}if(p.hd){const c=cam({...view,w:U.mw,h:U.mh}),i=idx(p.hd.before),al=inheritedAltitude(ED.entries,i),g=groundFor(c,p.hd.x,p.hd.y,view.lat,al,T.missionMarkSize/2+T.mapPoleMinLength);insertBefore(p.hd.before,toCoord(c,g.x,g.y));return;}
+  if(p.dm)return;const now=performance.now();if(now-lastTap.t<400&&Math.hypot(lastTap.x-q.x,lastTap.y-q.y)<10){lastTap.t=0;return;}lastTap={t:now,x:q.x,y:q.y};addAt(p.anchor);};
+ map.addEventListener('pointerup',up);map.addEventListener('pointercancel',up);
+ map.addEventListener('wheel',ev=>{ev.preventDefault();const q=at(ev);zoomTo(ev.deltaY<0?Math.floor(view.zoom+1e-6)+1:Math.ceil(view.zoom-1e-6)-1,q.x,q.y);},{passive:false});
+ addEventListener('resize',()=>{layout();touch();});}
+let H=null;
+function startHold(el,ev){const what=el.dataset.hold,pr=el.querySelector('.pr'),t0=performance.now(),m=model(),r=startState(m),cap={armed:V&&V.armed,action:r.action,rev:V&&V.svc.rev,row:ED.sel,v:V};
+ const stop=()=>{if(!H)return;H=null;if(pr)pr.style.width='0';removeEventListener('pointerup',stop);removeEventListener('pointercancel',stop);el.removeEventListener('pointerleave',stop);};
+ H=el;addEventListener('pointerup',stop);addEventListener('pointercancel',stop);el.addEventListener('pointerleave',stop);
+ const tick=t=>{if(H!==el)return;if(!el.isConnected){stop();return;}const p=Math.min(1,(t-t0)/HOLD_MS);pr.style.width=p*100+'%';if(p<1){requestAnimationFrame(tick);return;}stop();
+  if(!V||cap.v!==V||cap.armed!==V.armed||cap.rev!==V.svc.rev)return;
+  if(what==='pause'){V.busy=true;touch();setTimeout(()=>{if(!V)return;V.busy=false;V.mode=V.fw==='px4'?'Hold':V.cls==='mc'?'BRAKE':'LOITER';if(SIM)SIM.on=false;touch();},500);}
+  else if(what==='start'){const n=startState(model());if(n.action!==cap.action||n.block!=='None')return;startRun(n.action,n.row);}
+  else if(what==='go'&&ED.sel===cap.row){startRun('GoFrom',idx(ED.sel)+1);}};
+ requestAnimationFrame(tick);}
+// ── 시안 조작 칸 ──
+function panel(){const S=SCENES[U.scene-1],vs=S.variants||[];
+ $('proto').hidden=!U.panel;
+ $('proto').innerHTML=`<div class="ln"><span class="tag">시안 조작(앱 아님)</span>${SCENES.map((s,i)=>`<button data-sc="${i+1}" class="${U.scene===i+1?'on':''}" title="${esc(s.name)}">${i+1}</button>`).join('')}<span class="grow"></span><button data-op="reset">장면 다시</button><button data-op="lang">${U.lang==='ko'?'English':'한국어'}</button><button data-op="theme">${U.theme==='light'?'다크':'라이트'}</button><button data-op="names" class="${U.names?'on':''}">objectName</button></div>
+ <div class="ln"><span class="name">${U.scene}. ${esc(S.name)}</span>${vs.map((v,i)=>`<button data-va="${i}" class="${U.v===i?'on':''}">${esc(v)}</button>`).join('')}</div><div class="note">${esc(S.note)}</div>`;}
+function go(scene,v){U.scene=clamp(scene,1,SCENES.length);const S=SCENES[U.scene-1];U.v=clamp(v||0,0,Math.max(0,(S.variants||[1]).length-1));clearInterval(TR);clearTimeout(toastT);SIM=null;V=null;H=null;
+ UI={menu:false,dialog:null,toast:'',flyToast:'',tip:null,combo:null,gone:null,saved:SAVED.map(s=>s[U.lang==='ko'?1:0]),forceTip:null};U.tab='mission';
+ ED={entries:[],plannedHome:null,kind:{fw:'ap',cls:'mc'},doc:newDoc('New'),editing:false,sel:0,drag:null,undo:[],redo:[],inUse:null,takeoffHome:null,takeoffHdg:NaN,hadHome:false,lastCls:null,clean:true,news:true};markSaved();
+ view={lat:HOME.lat,lon:HOME.lon,zoom:16,tilt:0,follow:false};panel();layout();S.load(U.v);
+ document.documentElement.dataset.theme=U.theme;document.documentElement.lang=U.lang;document.body.classList.toggle('names',U.names);touch();}
+function boot(){$('proto').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if(d.sc)go(+d.sc,0);else if(d.va)go(U.scene,+d.va);else if(d.op==='reset')go(U.scene,U.v);
+  else{if(d.op==='lang')U.lang=U.lang==='ko'?'en':'ko';if(d.op==='theme')U.theme=U.theme==='light'?'dark':'light';if(d.op==='names')U.names=!U.names;UI.saved=SAVED.map(s=>s[U.lang==='ko'?1:0]);document.documentElement.dataset.theme=U.theme;document.documentElement.lang=U.lang;document.body.classList.toggle('names',U.names);if(d.op==='lang')go(U.scene,U.v);panel();layout();touch();}b.blur();});
+ document.documentElement.dataset.theme=U.theme;bind();go(U.scene,U.v);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(touch);requestAnimationFrame(frame);}
+
+// ── 장면 ──
+const SAVED=[['Coast patrol','해안 순찰'],['North field survey line','북쪽 밭 점검 경로'],['Harbour check','항구 점검'],['Training loop','연습 경로']];
+const mk=(dx,dy)=>{const p=ahead(HOME,Math.hypot(dx,dy),Math.atan2(dx,dy)/D2R);return p;};
+const W=(dx,dy,alt,hold)=>{const e=newItem(16,'mc',alt);Object.assign(e,mk(dx,dy));if(hold)e.p[0]=hold;return e;};
+const six=()=>[newItem(22,'mc',50),W(-150,120,50),W(-70,330,50),W(180,380,70,5),W(360,220,70),W(300,-40,60),W(120,-160,50),endEntry(20,'mc',HOME)];
+const three=()=>[W(-180,150,50),W(60,300,60),W(280,120,60)];
+const PLANS=[()=>({entries:six(),kind:{fw:'ap',cls:'mc'}}),()=>({entries:[newItem(22,'mc',40),W(-300,60,40),W(-320,320,40),W(40,360,40),endEntry(21,'mc',HOME)],kind:{fw:'ap',cls:'mc'}}),()=>({entries:[newItem(84,'vt',40),W(-260,80,60),W(40,340,60),endEntry(85,'vt',HOME)],kind:{fw:'ap',cls:'vt'}})];
+function vehicle(o,list){V=Object.assign({sysid:1,fw:'ap',cls:'mc',clsKnown:true,link:true,pos:{...HOME},home:{...HOME},alt:0,hdg:38,armed:false,landed:1,mode:'LOITER',seq:0,total:0,finished:false,uploaded:false,busy:false,params:{MIS_RESTART:0},trail:[],svc:{state:'Known',list:[],job:null,out:null,rejected:false,rejectText:'',rev:1}},o||{});
+ if(list){const en=ED.entries;ED.entries=list;V.svc.list=asList(model());ED.entries=en;V.total=V.svc.list.length;}}
+function draft(entries,o){ED.clean=!entries.length;ED.entries=entries;ED.doc=newDoc('New',o&&o.file);markSaved();if(o&&o.edit){ED.editing=true;}if(o&&o.sel!==undefined)ED.sel=entries[o.sel].id;}
+function fit(extra){layout();const m=model(),p=m.pl.filter(q=>q.known).map(q=>({lat:q.lat,lon:q.lon}));if(m.home)p.push(m.home);(extra||[]).forEach(q=>p.push(q));if(V&&V.pos)p.push(V.pos);if(p.length)fitView(p);}
+const adopt=()=>{ED.entries=takeList();ED.doc=newDoc('Vehicle');markSaved();ED.sel=0;ED.clean=true;ED.news=false;};
+function flying(row,frac){const l=V.svc.list;V.armed=true;V.landed=2;V.mode=RULES[V.fw].modes(V.cls)[0];V.trail=[{...V.home}];for(let i=1;i<row-1;i++)V.trail.push({lat:l[i].lat,lon:l[i].lon});const a=row-2<1?V.home:l[row-2],b=l[row-1];const d=dist(a,b),az=azimuth(a,b);V.pos=ahead(a,d*frac,az);V.hdg=az;V.alt=a.alt+((b.alt-a.alt)||0)*frac;if(!Number.isFinite(V.alt))V.alt=b.alt;V.trail.push({...V.pos});setRow(row);}
+const SCENES=[
+{name:'기체 없음, 빈 미션',note:'상단바 "미션: —", 미션 시작 흐림(풍선 "기체 없음"), "WP —". 탭은 빈 안내와 기체 종류 고르기. 미션 ▾ → 새 미션으로 시작해 보세요.',load(){view.zoom=15;}},
+{name:'기체 없이 새 미션 + 기체 종류',variants:['막 만듦','AP 멀티콥터','AP 비행기','AP VTOL','AP 기타','PX4 멀티콥터','PX4 비행기','PX4 VTOL'],note:'막 만듦: 이륙 + 끝나면 두 줄뿐이고 홈 자리를 몰라 지도에 아무것도 없고 띠의 거리도 비어 있음 → 지도를 누르면 점이 생기고 홈 H는 첫 점 30 m 북쪽(끌어서 옮길 수 있음). 종류를 바꾸면 이륙 줄·끝나면 줄이 그 종류에 맞게 바뀜(되돌리기 한 걸음).',
+ load(v){const K=[['ap','mc'],['ap','mc'],['ap','fw'],['ap','vt'],['ap','o'],['px4','mc'],['px4','fw'],['px4','vt']][v];ED.kind={fw:K[0],cls:K[1]};if(v){ED.plannedHome={...HOME};}newMission(true);if(v){const r=missionRows(ED.entries,0),pts=three();ED.entries.splice(r.lo,0,...pts);ED.sel=pts[1].id;fit();}else view.zoom=16;}},
+{name:'편집: 점 6개(2D)',note:'지도 누르기 = 고른 점 다음에 추가, 표식 끌기 = 옮기기, 선 가운데 + 누르기·끌기 = 끼워 넣기, Delete = 지우기, Ctrl+Z / Ctrl+Y, Esc = 편집 끝. 목록 줄의 위·아래·삭제, 고도·대기 시간·모든 웨이포인트에 적용, 끝나면 고르기가 모두 동작해요. 이륙 표식 1의 고도 글은 왼쪽이고 번호 원은 홈 자리라 주황 테두리.',load(){ED.plannedHome={...HOME};draft(six(),{edit:true,sel:3,file:SAVED[0][U.lang==='ko'?1:0]});fit();}},
+{name:'편집: 점 6개(3D 45°)',note:'장면 3과 같은 조작. 표식은 고도 기둥 꼭대기에 있고, 누르기·끌기는 땅 점을 옮겨요. 오른쪽 단추로 위아래 끌면 기울기 30~60°.',load(){ED.plannedHome={...HOME};draft(six(),{edit:true,sel:3,file:SAVED[0][U.lang==='ko'?1:0]});fit();view.tilt=45;view.zoom-=.15;}},
+{name:'기체 연결, 목록 받음, 같음',note:'연결하면 기체 미션을 스스로 읽어 초안으로 가져와요(초안이 비었거나 바꾸지 않았을 때). 실선 하나, 탭 줄 "기체와 같음", 미션 시작을 누를 수 있음.',load(){vehicle({},six());adopt();fit();}},
+{name:'보내지 않은 변경',note:'실선과 작은 점 = 기체에 있는 목록, 점선과 번호 = 초안. 미션 시작은 흐림(풍선 "보내지 않은 변경 있음. 보내기 또는 기체에서 받기"). 보내기를 누르면 기체 목록이 바뀌고 편집이 끝나요.',load(){vehicle({},six());adopt();ED.editing=true;const e=ED.entries;Object.assign(e[3],mk(120,470));Object.assign(e[5],mk(420,-60));const n=W(40,-260,50);e.splice(7,0,n);ED.sel=e[3].id;fit();}},
+{name:'보내는 중',variants:['움직임','3 / 8에서 멈춤','확인 중','지우는 중','받는 중','취소하는 중'],note:'편집 띠에 "3 / 8"과 취소, 탭의 발에 작업 칸(미션 보내는 중·남은 시간·취소)과 "기체로 보내는 중 3 / 8". 취소하면 곧바로 "보내기 취소 중"이고(남은 시간과 띠의 n / m 없음) ArduPilot은 빈 목록이 돼요. 다 보낼 때까지 점선 그대로. 확인 중·지우는 중·취소하는 중은 띠에도 작업 칸에도 취소가 없음.',load(v){vehicle({},six());const V0=V.svc.list,s=V.svc;s.list=[];V.total=0;draft(six(),{edit:true,sel:3});fit();relation();if(v===0){send();return;}
+  if(v===3){s.list=V0;V.total=8;adopt();ED.editing=false;relation();}if(v===4){draft([],{});ED.news=true;s.list=V0;V.total=8;ED.editing=false;V.lastRel='';}
+  s.state=v===4?'Reading':'Writing';s.job=[null,{kind:'Upload',done:3,total:8,step:'j1',eta:4},{kind:'Verify',done:0,total:0,step:'j4',eta:-1},{kind:'Clear',done:0,total:0,step:'j3',eta:-1},{kind:'Download',done:3,total:8,step:'j2',eta:2,auto:true},{kind:'Upload',done:0,total:0,step:'s14',eta:-1,cancelling:true}][v];}},
+{name:'보내기 실패·일부·거부',variants:['실패','일부만','항목 거부','PX4 거부','받기 실패','취소: 비어 있음','취소: 확인 전','되받는 중','기체 사라짐'],note:'실패: 다시 받아 기체에 남은 3개를 보여 줌(실선)과 결과 줄의 다음 줄. 일부만: 되받기도 실패해 기체 목록을 모름(초안만 점선). PX4 거부: 전송은 끝났지만 기체가 미션을 거부(시작 흐림). 되받는 중: 발이 긴 장면, 가운데만 스크롤됨. 기체 사라짐: 초안은 남고 결과 줄은 다른 기체가 묶일 때까지.',
+ load(v){const list=six();vehicle({},list);adopt();ED.editing=true;ED.sel=ED.entries[4].id;const s=V.svc;
+  if(v===0){s.list=s.list.slice(0,3);V.total=3;outcome('Upload','Failed',L('er14'));toast(L('o6')+'. '+L('er14'),true);}
+  if(v===1){s.state='Mixed';s.list=s.list.slice(0,3);outcome('Upload','Failed',L('er13'));toast(L('o6')+'. '+L('er13'),true);}
+  if(v===2){s.list=[];V.total=0;outcome('Upload','Failed',L('er17',4));toast(L('o6')+'. '+L('er17',4),true);}
+  if(v===3){V.fw='px4';V.mode='Hold';V.seq=0;s.rejected=true;s.rejectText='Mission rejected: the landing glide slope is steeper than the vehicle setting of 5.0 degrees.';ED.editing=false;ED.sel=0;outcome('Upload','Done');}
+  if(v===4){s.state='Failed';ED.editing=false;ED.sel=0;outcome('Download','Failed',L('er13'));toast(L('o6b')+'. '+L('er13'),true);}
+  if(v===5){s.list=[];V.total=0;outcome('Upload','Cancelled');}
+  if(v===6){s.state='Mixed';outcome('Upload','Cancelled');}
+  if(v===7){Object.assign(ED.entries[7],{cmd:85,frame:3,alt:0,own:false});relation();s.state='Reading';s.from='Mixed';s.job={kind:'Download',auto:true,done:3,total:8,step:'j2',eta:2};outcome('Upload','Failed',L('er17',4));}
+  if(v===8){fit();model();vehicleGone(L('o6')+'. '+L('er2'));toast(L('o6')+'. '+L('er2'),true);}
+  fit();}},
+{name:'시작 준비, 길게 누르기',note:'미션 시작을 1.5초 누르면 시동·이륙하고 미션을 날아요(흉내, 빠르게). 누르는 동안 아래에 진행선, 떼면 취소.',load(){vehicle({},six());adopt();fit();}},
+{name:'비행 중',note:'"미션 진행 중"(흐림), "WP 4 / 8", 지금 항목 초록, 지난 구간 옅게. 일시정지를 1.5초 누르면 장면 11. 3D 단추도 눌러 보세요.',load(){vehicle({},six());adopt();fit();flying(4,.35);ED.sel=ED.entries[4].id;SIM={on:true};}},
+{name:'일시정지',variants:['이어가기','여기부터','MIS_RESTART(VTOL)','끊겼다 이어져 받는 중'],note:'상단바 이어가기(길게 누름). 목록에서 줄을 고르면 "길게 눌러 여기부터". VTOL이고 MIS_RESTART가 1이면 이어가기가 흐림. 끊겼다 이어져 받는 중: 초안을 바꿔 이어가기가 흐려도, 받기가 끝나기 전에 미션 ▾ → 기체에서 받기를 누르면 곧바로 이어가기가 됨.',load(v){vehicle({},six());adopt();fit();flying(4,.6);V.mode='BRAKE';ED.sel=v?ED.entries[5].id:0;SIM={on:false};
+  if(v===2){V.cls='vt';V.mode='LOITER';V.params.MIS_RESTART=1;const l=V.svc.list;l[0].cmd=84;l[7]=Object.assign(endEntry(85,'vt',HOME),{fromVehicle:true});adopt();ED.sel=0;UI.forceTip='#startAnchor';}
+  if(v===3){ED.editing=true;ED.sel=ED.entries[6].id;step();Object.assign(ED.entries[6],mk(-60,-200),{fromVehicle:false});relation();const s=V.svc;runTransfer('Download',8,3000,()=>{s.state='Known';follow();},'regained');Object.assign(s.job,{done:3,total:8,eta:15});UI.forceTip='#startAnchor';}}},
+{name:'끝남',variants:['착륙(RTL)','끝나면 없음: 제자리'],note:'착륙·해제 뒤 "WP —", 다시 미션 시작 가능. 끝 항목이 없으면 마지막 점에서 떠 있고 시작 단추는 "미션 시작"(공중 시작).',load(v){if(v)vehicle({},six().slice(0,7));else vehicle({},six());adopt();fit();const l=V.svc.list;V.trail=[{...HOME},...l.filter(e=>known(e.lat,e.lon)&&e.cmd===16).map(e=>({lat:e.lat,lon:e.lon}))];V.finished=true;
+  if(v){V.armed=true;V.landed=2;V.mode='AUTO';V.alt=50;V.pos={lat:l[6].lat,lon:l[6].lon};V.hdg=200;setRow(7);}else{V.trail.push({...HOME});V.mode='RTL';setRow(8);}}},
+{name:'미션 메뉴',variants:['기체 있음','저장된 것 없음'],note:'저장된 미션은 새 것부터 8개. 고르면 열고 화면이 그 미션으로 옮겨지고(밖에 있을 때), 보낼 수 있으면 한 번 물어요.',load(v){if(!v)vehicle({},six());if(!v)adopt();fit();if(!ED.entries.length)view.zoom=15;UI.menu=true;if(v)UI.saved=[];}},
+{name:'질문 둘',variants:['보내기 질문','보내기 질문: 경고','지우기 질문'],note:'보내기 질문: 저장된 미션을 고른 뒤 한 번, 경고 줄이 있으면 그 글도. 지우기 질문: 기체 미션 지우기, 또는 빈 초안 보내기.',load(v){vehicle({},six());if(v===2)adopt();else{const p=PLANS[v+1]();draft(p.entries,{edit:true,file:SAVED[v+1][U.lang==='ko'?1:0]});}fit();UI.dialog=v===2?'q2':'q1';}},
+{name:'토스트',variants:['시작 실패','이어가기 실패','여기부터 실패','보내기 실패','받기 실패','지우기 실패','파일 열기 실패','파일 저장 실패','긴 글','비행 토스트와 같이','비행 토스트(편집 중)','파일 저장 완료'],note:'미션 토스트는 지도 아래 가운데, 6초. 비행 토스트는 창 위 가운데라 둘이 같이 열릴 수 있어요. 이 장면에서는 닫히지 않게 둠.',load(v){vehicle({},six());adopt();fit();const R='\n'+L('v1','Arm: Throttle too high'),t=[L('x1')+'. '+A('기체가 거부')+R,L('x2')+'. '+A('기체 응답 없음'),L('x3')+'. '+L('er22'),L('o6')+'. '+L('er16'),L('o6b')+'. '+L('er13'),L('o6c')+'. '+L('er15'),L('x4')+'. '+L('er26',3),L('x5')+'. '+L('er27'),L('x1')+'. '+A('기체가 거부')+'\n'+L('v1','PreArm: Check mag field: 543, max 875, min 185. PreArm: GPS 1: not healthy, waiting for a 3D fix before arming is allowed'),L('x1')+'. '+A('기체가 거부')+R,'',L('x6')][v];if(t)toast(t,true);
+  if(v===9||v===10){ED.editing=v===10;ED.sel=v===10?ED.entries[3].id:0;UI.flyToast=A('일시정지 실패')+'. '+A('기체 응답 없음')+'\n'+L('v1','Mode change to BRAKE failed: requires position');}}},
+{name:'시작 흐림의 까닭',variants:['기체 없음','연결 없음','종류 모름','다른 명령','미션 모름','미션 없음','이륙뿐','변경 있음','거부','진행 중','착륙 모름','값 모름','이륙부터','이륙 없음','여기부터: 지상','여기부터: 비행 지점 아님','땅에서 다시 받는 중'],note:'흐린 단추에 마우스를 올리면 까닭이 보여요(여기서는 늘 보이게 둠). 앱에서는 흐린 Qt 단추에 올림이 오지 않으므로 바깥 Item이 올림을 받아요. 여기부터의 까닭은 단추 아래 글이에요.',
+ load(v){const full=v===5?[]:v===6?[newItem(22,'mc',50)]:v===13?six().slice(1):six();if(v)vehicle({},full);if(v)adopt();else view.zoom=15;UI.forceTip='#startAnchor';
+  if(v===1)V.link=false;if(v===2){V.clsKnown=false;}if(v===3)V.busy=true;if(v===4)V.svc.state='Unknown';if(v===7)ED.entries[2].alt=80;if(v===8){V.fw='px4';V.mode='Hold';V.svc.rejected=true;V.svc.rejectText='Mission rejected: Takeoff waypoint required.';}
+  if(v===9){flying(3,.4);}if(v===10){flying(3,.4);V.mode='LOITER';V.landed=-1;}
+  if(v===11||v===12){flying(4,.4);V.cls='vt';V.mode='LOITER';if(v===11)V.params={};else V.params={MIS_RESTART:1};const l=V.svc.list;l[0].cmd=84;l[7]=Object.assign(endEntry(85,'vt',HOME),{fromVehicle:true});adopt();}
+  if(v===16){Object.assign(V.svc,{state:'Reading',usable:true,from:'Known',job:{kind:'Download',done:2,total:8,step:'j2',eta:2}});}
+  if(v===14||v===15){if(v===15){flying(4,.4);V.mode='BRAKE';}ED.sel=ED.entries[v===15?0:3].id;UI.forceTip=null;}
+  if(v)fit();}},
+{name:'패턴·명령 줄과 경고',variants:['w3 패턴','w2 점프','w4 다른 종류','w5 이륙 없음','w1 착륙 없음','명령 줄 보기','고도 경고','이륙 앞의 명령 줄(AP)','이륙 앞의 명령 줄(PX4)','쿼드플레인 이륙 고도','w5 가운데 이륙'],note:'편집하지 않는 명령은 "명령 178"과 값 "1, 5, -1"(읽기만, 자물쇠). 점프 줄의 첫 수는 대상 줄의 지금 번호. 좁으면 값이 먼저 줄어듦. 첫 줄이 아닌 이륙은 AP면 홈에, PX4면 그 점에(끌 수 없음). 쿼드플레인의 이륙은 프레임과 상관없이 그 수가 높이. 경고 줄은 처음 맞는 하나만. 기체가 있으면 w3·w2에서 보내기가 흐리고 풍선이 그 줄 번호를 말해요.',
+ load(v){ED.plannedHome={...HOME};ED.editing=true;let en=six();const J=(t,n,row)=>Object.assign(E(177,{frame:2}),{p:[row,n,0,0],jump:t});
+  if(v===0||v===5){en.splice(4,0,E(0,{locked:true}));}
+  if(v===1){en.splice(5,0,J(0,3,9));}
+  if(v===2){ED.kind={fw:'ap',cls:'vt'};}
+  if(v===3)en=en.slice(1);
+  if(v===4){ED.kind={fw:'px4',cls:'fw'};en[0].p[0]=15;en.pop();}
+  if(v===5){en.splice(2,0,E(178,{frame:2,p:[1,5,-1,0]}));const t=en[1].id;en.splice(6,0,J(t,2,2));en.splice(8,0,E(189,{frame:2,p:[0,0,0,0]}));const r=E(201,{p:[0,0,0,0],alt:0});Object.assign(r,mk(60,160));en.splice(4,0,r);}
+  if(v===6){en[3].alt=180;en[4].alt=250;en[0].alt=1;}
+  if(v===7||v===8){ED.kind={fw:v===7?'ap':'px4',cls:'mc'};const t=newItem(22,'mc',50);Object.assign(t,mk(160,-120),{own:true});en=[E(178,{frame:2,p:[1,5,-1,0]}),t,W(-150,120,50),W(60,300,60),endEntry(20,'mc',HOME)];}
+  if(v===9){ED.kind={fw:'ap',cls:'vt'};const t=newItem(84,'vt',520);t.frame=0;en=[t,W(-150,120,50),W(60,300,60),Object.assign(endEntry(85,'vt',HOME),mk(220,60))];}
+  if(v===10){en=[en[1],Object.assign(newItem(22,'mc',50),mk(-150,120),{own:true}),en[2],en[3],en[7]];}
+  draft(en,{edit:true,sel:[4,5,2,2,2,2,3,1,1,0,1][v],file:'survey'});fit();}},
+{name:'비행기·VTOL의 이륙·끝 줄',variants:['AP 비행기: RTL','AP 비행기: 착륙 지점','AP 비행기: 없음','AP VTOL','PX4 비행기','PX4 VTOL','PX4 VTOL: 없음','AP 비행기: 새로 고른 착륙 지점'],note:'ArduPilot은 이륙 자리를 쓰지 않아 표식 1이 홈에 있음(끌 수 없음). PX4 비행기·VTOL은 이륙 표식이 첫 점 쪽으로 그 거리의 절반(100~300 m)에 있고 끌 수 있음. 착륙 지점은 고를 때의 홈 자리에서 시작 → 끌어서 옮김(마지막 변형: 막 고르면 표식 1·H와 겹침).',
+ load(v){const K=[['ap','fw'],['ap','fw'],['ap','fw'],['ap','vt'],['px4','fw'],['px4','vt'],['px4','vt'],['ap','fw']][v];ED.kind={fw:K[0],cls:K[1]};ED.plannedHome={...HOME};const ru=RULES[K[0]],en=newEntries(ru,K[1],HOME);en.splice(1,0,W(-420,260,80),W(-120,620,100),W(520,420,100),W(420,40,80));
+  if(v===1||v===7){en[5]=endEntry(21,'fw',HOME);}if(v===2||v===6)en.pop();const le=en[5];if(le&&le.cmd!==20&&v!==7)Object.assign(le,mk(-60,-30));draft(en,{edit:true,sel:en.length-1,file:''});fit();}}];
+
+boot();
+</script>
+</body>
+</html>

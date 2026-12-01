@@ -49,6 +49,19 @@ K-GroundControl의 한국어 화면 문구(단추·이름표·토스트·오류 
 | Armed / Disarmed 값, Disarm 동작 | 시동 / 해제, 시동 끄기 |
 | Warning (수준) | 경고 |
 | 3D view (단추 풍선) | 3D 보기 |
+| Mission | 미션 |
+| Send | 보내기 |
+| Continue (mission) | 이어가기 |
+| Hold time | 대기 시간 |
+| When finished | 끝나면 |
+| Waypoint | 웨이포인트 |
+| Item (mission) | 항목 |
+| Pattern | 패턴 |
+| Jump target | 점프 대상 |
+| Clear (vehicle mission) | 지우기 |
+| Undo / Redo | 되돌리기 / 다시 하기 |
+| Vehicle type | 기체 종류 |
+| Landing point | 착륙 지점 |
 | 비행 낱말 | 기체, 시동, 이륙, 착륙, RTL, 일시정지, 비상 정지, 모드, 홈, 고도, 여기로 가기, 목표, 선회, 유도 비행 |
 
 새 낱말이 생기면 이 표에 한 줄 더하고 BASE §13 용어집과 맞춰요.

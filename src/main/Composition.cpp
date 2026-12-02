@@ -1,3 +1,4 @@
+// [0.7.0 1.6] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.13] specs/features/0.6.0-fly.md
 // [0.5.0 5.8] specs/features/0.5.0-map.md
 // [0.4.0 5.4 10] specs/features/0.4.0-sitl.md
@@ -27,6 +28,7 @@
 #include <kgc/map/Ui.h>
 #include <kgc/fly/FlyService.h>
 #include <kgc/fly/Ui.h>
+#include <kgc/mission/MissionService.h>
 #include <kgc/params/ParamRebootReconnect.h>
 #include <kgc/params/ParamService.h>
 #include <kgc/params/Ui.h>
@@ -172,6 +174,13 @@ void registerFly(QObject* owner, ui::UiRegistry& registry, vehicle::registry::Ve
     });
     fly::registerUi(registry, *vehicles);
 }
+// 기체가 생길 때마다 미션 서비스를 만들어요. 같은 vehicleAdded에서 ParamService가 먼저 생기도록 registerFly 뒤에 불러요.
+void registerMission(vehicle::registry::VehicleRegistry* vehicles, vehicle::safety::ArmedPolicy* policy)
+{
+    QObject::connect(vehicles, &vehicle::registry::VehicleRegistry::vehicleAdded, vehicles, [policy](vehicle::registry::Vehicle* added) {
+        new mission::MissionService(*added, *policy, added);
+    });
+}
 // 전역 부분이 없는 기체별 모듈도 기체가 없을 때부터 화면 기여가 있어 앱 시작 때 한 번 등록해요(BASE §2).
 void registerVehicleViews(QObject* owner, ui::UiRegistry& registry, vehicle::registry::VehicleRegistry& vehicles)
 {
@@ -218,6 +227,7 @@ Composition::Composition(QQmlEngine& engine, appSettings::AppInfo info, app::i18
     map::registerUi(registry, *new map::MapService(*http, *vehicles, translator, boot.tileHost, mapLifetime));
     registerParams(this, registry, links, vehicles, policy, http);
     registerFly(this, registry, vehicles, policy);
+    registerMission(vehicles, policy);
     registerVehicleViews(this, registry, *vehicles);
     registerPlaceholders(&registry.panels);
     registerBarPlaceholders(&registry.topbar, &registry.statusChips);

@@ -1,3 +1,4 @@
+// [0.7.0 4.9 T7] specs/features/0.7.0-mission-code.md
 // [0.7.0 7.7.7 T7] specs/features/0.7.0-mission-code.md
 #include "test_T4_mission_rows.h"
 #include "MissionEdits.h"
@@ -81,6 +82,15 @@ const ReadCase kReads[] = {
      std::nullopt, 0, kNaN, kNaN, kNaN,
      {"16 f3 [0, 0, 0, 0, 35.1, 129.1, 9]", "16 f3 [0, 0, 0, 0, 35.2, 129.1, 9]", "177 f2 [4, 1, 0, 0, 0, 0, 0] >1",
       "177 f2 [10, 1, 0, 0, 0, 0, 0] >4"}},
+    // 표에 없는 규칙(plan.md 항목 읽기): params는 일곱 칸이어야 하고, 2~4칸도 숫자나 null이어야 해요.
+    {"plan.md eight cells", true, R"({"type":"SimpleItem","command":16,"frame":3,"autoContinue":true,"params":[0,0,0,0,0,0,0,0]})",
+     E::FileItem, 1},
+    {"plan.md cell 2 text", true, R"({"type":"SimpleItem","command":16,"frame":3,"autoContinue":true,"params":[0,"a",0,0,0,0,0]})",
+     E::FileItem, 1},
+    {"plan.md cell 3 bool", true, R"({"type":"SimpleItem","command":16,"frame":3,"autoContinue":true,"params":[0,0,true,0,0,0,0]})",
+     E::FileItem, 1},
+    {"plan.md cell 4 array", true, R"({"type":"SimpleItem","command":16,"frame":3,"autoContinue":true,"params":[0,0,0,[],0,0,0]})",
+     E::FileItem, 1},
 };
 QString rowText(const Entries& entries, const MissionEntry& entry)
 {

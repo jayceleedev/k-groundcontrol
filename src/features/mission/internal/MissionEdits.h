@@ -1,3 +1,4 @@
+// [0.7.0 5.4 T8] specs/features/0.7.0-mission-code.md
 // [0.7.0 4.7 T6] specs/features/0.7.0-mission-code.md
 #pragma once
 #include <kgc/mission/MissionTypes.h>
@@ -84,4 +85,10 @@ bool jumpMissing(const QList<MissionEntry>& entries, int index);
  * 실패: 그 밖은 거짓이에요. id·자기 자리·기체에서 온 줄·패턴이 아닌 줄의 json은 보지 않아요.
  */
 bool sameEntries(const QList<MissionEntry>& a, const QList<MissionEntry>& b);
+/** 두 수가 같은지 NaN끼리도 같게 견줘요(줄 견주기·.plan 쓰기·전송 견주기가 함께 써요).
+ * 입력: 수 a와 b예요.
+ * 출력: 둘 다 NaN이거나 a == b이면 참이에요.
+ * 실패: 없어요.
+ */
+bool sameNumber(double a, double b);
 }

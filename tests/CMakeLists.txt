@@ -234,7 +234,9 @@ foreach(name T3_mission_rules T3_mission_rules_items T3_mission_rules_values T3_
     add_test(NAME ${name} COMMAND test_${name})
 endforeach()
 foreach(name T4_mission_rows T5_mission_places T5_mission_places_home T6_mission_edits T6_mission_edits_ends
-        T6_mission_edits_checks T6_mission_edits_stats T6_mission_edits_history T7_plan_file T7_plan_file_errors T7_plan_file_writes)
+        T6_mission_edits_checks T6_mission_edits_stats T6_mission_edits_history T7_plan_file T7_plan_file_errors T7_plan_file_writes
+        T8_mission_codec T8_mission_codec_decode T8_mission_codec_same T9_mission_protocol T9_mission_protocol_links
+        T10_mission_watch T11_mission_readiness)
     qt_add_executable(test_${name} test_${name}.cpp test_T4_mission_rows.h)
     target_include_directories(test_${name} PRIVATE "${PROJECT_SOURCE_DIR}/src/features/mission/internal")
     target_link_libraries(test_${name} PRIVATE kgc_mission kgc_map kgc_vehicle_command kgc_vehicle_firmware Qt6::Positioning Qt6::Test)

@@ -1,3 +1,4 @@
+// [0.7.0 4.5 T5] specs/features/0.7.0-mission-code.md
 // [0.7.0 7.5.3 T5] specs/features/0.7.0-mission-code.md
 #include "test_T4_mission_rows.h"
 #include "MissionPlaces.h"
@@ -84,6 +85,13 @@ const PlaceCase kPlaces[] = {
       {nLat, nLon, 50, true}, {nLat, nLon, 50, true}, {351600000, 1291600000, 77, true}, {351610000, 1291600000, 0, true},
       {351620000, 1291600000, kNaN, true}, none, none, {351640000, 1291600000, 0}, none, none, none,
       {351670000, 1291600000, 0, true}, none, {351680000, 1291600000, 50, true, true}, none}},
+    // 표에 없는 규칙(§4.5): 자동 착륙은 프레임 3일 때만 끌 수 있고, 프레임 0의 높이는 이륙 H가 아니라 H의 고도로 셈해요.
+    {"4.5 automatic landing f0", kAp, kMc, "16@35.16,129.16 21af0", h, h, kNaN,
+     {{351600000, 1291600000, 50, true, true}, {351600000, 1291600000, -3, true, false, true}}},
+    {"4.5 automatic landing f10", kAp, kMc, "16@35.16,129.16 21af10", h, h, kNaN,
+     {{351600000, 1291600000, 50, true, true}, {351600000, 1291600000, 0, true, false, true}}},
+    {"4.5 frame 0 height uses H", kPx4, kMc, "22a:30 16f0@35.16,129.16:80", h, high, kNaN,
+     {{hLat, hLon, 30, true, true, true}, {351600000, 1291600000, 77, true}}},
 };
 QString text(const RowPlace& p)
 {

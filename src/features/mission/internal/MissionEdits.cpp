@@ -1,3 +1,4 @@
+// [0.7.0 5.4] specs/features/0.7.0-mission-code.md
 // [0.7.0 4.7 T6] specs/features/0.7.0-mission-code.md
 #include "MissionEdits.h"
 #include "Constants.h"
@@ -12,7 +13,6 @@ using kgc::vehicle::firmware::MissionItem;
 using kgc::vehicle::firmware::MissionRules;
 using kgc::vehicle::firmware::VehicleClass;
 bool landingEnd(std::uint16_t command) { return command == MAV_CMD_NAV_LAND || command == MAV_CMD_NAV_VTOL_LAND; }
-bool sameNumber(double a, double b) { return (std::isnan(a) && std::isnan(b)) || a == b; }
 bool sameItem(const MissionItem& a, const MissionItem& b)
 {
     return a.command == b.command && a.frame == b.frame && a.autocontinue == b.autocontinue
@@ -235,4 +235,5 @@ bool sameEntries(const QList<MissionEntry>& a, const QList<MissionEntry>& b)
     }
     return true;
 }
+bool sameNumber(double a, double b) { return (std::isnan(a) && std::isnan(b)) || a == b; }
 }

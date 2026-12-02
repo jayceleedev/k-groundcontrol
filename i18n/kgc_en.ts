@@ -1851,6 +1851,26 @@
         <source>타일 받는 중</source>
         <translation>Downloading tiles</translation>
     </message>
+    <message>
+        <source>미션 보내는 중</source>
+        <translation>Sending mission</translation>
+    </message>
+    <message>
+        <source>미션 받는 중</source>
+        <translation>Downloading mission</translation>
+    </message>
+    <message>
+        <source>미션 지우는 중</source>
+        <translation>Clearing mission</translation>
+    </message>
+    <message>
+        <source>미션 확인 중</source>
+        <translation>Checking mission</translation>
+    </message>
+    <message>
+        <source>보내기 취소 중</source>
+        <translation>Cancelling the send</translation>
+    </message>
 </context>
 <context>
     <name>JobView</name>
@@ -3370,6 +3390,125 @@
     <message>
         <source>취소</source>
         <translation>Cancel</translation>
+    </message>
+</context>
+<context>
+    <name>Mission</name>
+    <message>
+        <source>기체 연결 없음</source>
+        <translation>The vehicle is not connected</translation>
+    </message>
+    <message>
+        <source>기체 사라짐</source>
+        <translation>The vehicle is gone</translation>
+    </message>
+    <message>
+        <source>기체 종류 아직 모름</source>
+        <translation>Vehicle type not known yet</translation>
+    </message>
+    <message>
+        <source>다른 전송이나 명령 진행 중</source>
+        <translation>Another transfer or command is in progress</translation>
+    </message>
+    <message>
+        <source>미션 진행 중</source>
+        <translation>Mission running</translation>
+    </message>
+    <message>
+        <source>현재 이 명령 전송 불가</source>
+        <translation>This command cannot be sent now</translation>
+    </message>
+    <message>
+        <source>현재 불가</source>
+        <translation>Not possible right now</translation>
+    </message>
+    <message>
+        <source>%1번 패턴 항목 보내기 불가</source>
+        <translation>Pattern item %1 cannot be sent</translation>
+    </message>
+    <message>
+        <source>패턴 항목 보내기 불가</source>
+        <translation>Pattern items cannot be sent</translation>
+    </message>
+    <message>
+        <source>이륙 위치 모름</source>
+        <translation>Takeoff position not known</translation>
+    </message>
+    <message>
+        <source>%1번 항목에 위치 또는 고도 없음</source>
+        <translation>Item %1 has no position or altitude</translation>
+    </message>
+    <message>
+        <source>%1번 항목: 점프 대상 없음</source>
+        <translation>Item %1: jump target missing</translation>
+    </message>
+    <message>
+        <source>기체 응답 없음</source>
+        <translation>The vehicle did not respond</translation>
+    </message>
+    <message>
+        <source>기체의 항목 요청 멈춤</source>
+        <translation>The vehicle stopped asking for items</translation>
+    </message>
+    <message>
+        <source>기체가 다른 지상국과 작업 중</source>
+        <translation>The vehicle is busy with another ground station</translation>
+    </message>
+    <message>
+        <source>기체 저장 한도 초과</source>
+        <translation>Too many items for the vehicle</translation>
+    </message>
+    <message>
+        <source>%1번은 기체가 지원하지 않는 항목</source>
+        <translation>Item %1 is not supported by the vehicle</translation>
+    </message>
+    <message>
+        <source>기체가 지원하지 않는 항목 있음</source>
+        <translation>The vehicle does not support an item</translation>
+    </message>
+    <message>
+        <source>기체가 %1번 항목 거부</source>
+        <translation>The vehicle refused item %1</translation>
+    </message>
+    <message>
+        <source>기체가 항목 거부</source>
+        <translation>The vehicle refused an item</translation>
+    </message>
+    <message>
+        <source>기체 오류</source>
+        <translation>Error on the vehicle</translation>
+    </message>
+    <message>
+        <source>기체가 취소</source>
+        <translation>Cancelled by the vehicle</translation>
+    </message>
+    <message>
+        <source>기체에 다른 미션이 저장됨</source>
+        <translation>The vehicle holds a different mission</translation>
+    </message>
+    <message>
+        <source>해당 항목으로 전환 안 됨</source>
+        <translation>The vehicle did not switch to the item</translation>
+    </message>
+    <message>
+        <source>파일 없음 또는 접근 불가</source>
+        <translation>The file is missing or cannot be accessed</translation>
+    </message>
+    <message>
+        <source>미션 파일이 아님</source>
+        <translation>Not a mission file</translation>
+    </message>
+    <message>
+        <source>더 새 버전의 파일</source>
+        <translation>File from a newer version</translation>
+    </message>
+    <message>
+        <source>%1번 항목 읽기 불가</source>
+        <translation>Cannot read item %1</translation>
+    </message>
+    <message>
+        <source>폴더 없음, 저장 공간 부족 또는 쓰기 금지</source>
+        <translation>The folder is missing, full or write-protected</translation>
     </message>
 </context>
 </TS>

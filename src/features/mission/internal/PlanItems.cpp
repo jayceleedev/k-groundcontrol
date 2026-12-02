@@ -1,5 +1,7 @@
+// [0.7.0 5.4] specs/features/0.7.0-mission-code.md
 // [0.7.0 4.9 T7] specs/features/0.7.0-mission-code.md
 #include "PlanItems.h"
+#include "MissionEdits.h"
 #include "MissionIds.h"
 #include <kgc/comm/mavlink/Mavlink.h>
 #include <QJsonArray>
@@ -71,7 +73,6 @@ std::optional<MissionItem> simpleItemOf(const QJsonObject& object)
     }
     return item;
 }
-bool sameNumber(double a, double b) { return (std::isnan(a) && std::isnan(b)) || a == b; }
 // QGC의 AltitudeMode 번호예요: 1 홈 기준, 2 해수면, 4 지형(plan.md).
 std::optional<int> altitudeModeOf(std::uint8_t frame)
 {

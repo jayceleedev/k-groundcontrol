@@ -1,3 +1,4 @@
+// [0.7.0 4.9 T7] specs/features/0.7.0-mission-code.md
 // [0.7.0 7.7.5 7.7.6 T7] specs/features/0.7.0-mission-code.md
 #include "test_T4_mission_rows.h"
 #include "MissionEdits.h"
@@ -123,6 +124,48 @@ private slots:
         QCOMPARE(keys(2).value("params").toArray(), QJsonArray({0, 0, 0, 0, kNLat, kNLon, 50}));
         QCOMPARE(keys(3).value("params").toArray(), QJsonArray({1, 5, -1, 0, 0, 0, 0}));
         QVERIFY(keys(4).value("params").toArray().at(6).isNull());
+    }
+    /** T7: 표에 없는 규칙(plan.md 쓰기): 읽은 줄의 틀만 바뀌어도 고도 세 키를 새로 쓰고, 명령·틀·일곱째 칸이 그대로면 읽은 키를 건드리지 않아요. */
+    void test_T7_frame_only_change()
+    {
+        const QByteArray file = R"({"fileType":"Plan","version":1,"mission":{"firmwareType":3,"plannedHomePosition":[35.1587,129.1604,3],"items":[
+            {"type":"SimpleItem","command":16,"frame":3,"autoContinue":true,"params":[0,0,0,null,35.16,129.16,50],"AltitudeMode":7,"Altitude":49,"AMSLAltAboveTerrain":3}]}})";
+        auto read = parsePlan(file);
+        QVERIFY(read);
+        const QJsonObject kept = missionOf(written(read->entries, kAp, kMc, read->home, 3, 2, read->root)).value("items").toArray().at(0).toObject();
+        QCOMPARE(kept.value("AltitudeMode").toInt(), 7);
+        QCOMPARE(kept.value("Altitude").toDouble(), 49.0);
+        QCOMPARE(kept.value("AMSLAltAboveTerrain").toDouble(), 3.0);
+        read->entries[0].item.frame = 0;
+        const QJsonObject changed = missionOf(written(read->entries, kAp, kMc, read->home, 3, 2, read->root)).value("items").toArray().at(0).toObject();
+        QCOMPARE(changed.value("AltitudeMode").toInt(), 2);
+        QCOMPARE(changed.value("Altitude").toDouble(), 50.0);
+        QVERIFY(changed.contains("AMSLAltAboveTerrain") && changed.value("AMSLAltAboveTerrain").isNull());
+    }
+    /** T7: 표에 없는 규칙(plan.md "ArduPilot의 첫 줄 이륙 자리는 기체가 쓰지 않으므로 H를 쓴다"): 자기 자리가 있는 첫 줄 이륙도 H로 써요. */
+    void test_T7_ardupilot_takeoff_writes_home()
+    {
+        const Entries entries = entriesOf("22@35.16,129.17:30 16 20");
+        QVERIFY(entries.at(0).ownPlace);
+        const QJsonArray params = missionOf(written(entries, kAp, kMc, kHome, 3, 2)).value("items").toArray().at(0).toObject()
+            .value("params").toArray();
+        QCOMPARE(params.at(4).toDouble(), kHome.latDeg);
+        QCOMPARE(params.at(5).toDouble(), kHome.lonDeg);
+    }
+    /** T7: 표에 없는 규칙(§4.9): 저장된 미션의 경로는 상대 폴더로 불러도 절대 경로예요. */
+    void test_T7_saved_plans_absolute()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QVERIFY(QDir(dir.path()).mkdir("missions"));
+        touch(QDir(dir.path()).filePath("missions"), "a.plan", QDateTime::currentDateTime().addSecs(-60));
+        const QString before = QDir::currentPath();
+        QVERIFY(QDir::setCurrent(dir.path()));
+        const auto plans = savedPlans(QStringLiteral("missions"), 8);
+        QVERIFY(QDir::setCurrent(before));
+        QCOMPARE(plans.size(), 1);
+        QVERIFY(QFileInfo(plans.first().path).isAbsolute());
+        QCOMPARE(QFileInfo(plans.first().path).canonicalFilePath(), QFileInfo(QDir(dir.path()).filePath("missions/a.plan")).canonicalFilePath());
     }
     /** T7: 저장된 미션은 missions의 *.plan(대소문자 안 가림)을 고친 때가 새것부터, 같으면 이름순으로 limit개까지이고 폴더는 보지 않아요(§7.7.6). */
     void test_T7_saved_plans()

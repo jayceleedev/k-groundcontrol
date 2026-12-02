@@ -1,3 +1,4 @@
+// [0.7.0 5.4 T8] specs/features/0.7.0-mission-code.md
 // [0.7.0 7.8.6 7.8.7 T8] specs/features/0.7.0-mission-code.md
 #include "test_T8_mission_codec.h"
 namespace {
@@ -53,6 +54,18 @@ const SameCase kSingles[] = {
     {"M50", kPx4, kFw, "22 f3 [0, 0, 0, nan] 35.158745, 129.1604, 30", "fv", "22 f3 [0, 0, 0, nan] 35.158745, 129.1604, 30", true, true},
     {"M51", kPx4, kFw, "22 f3 [0, 0, 0, nan] 35.158745, 129.1604, 30", "auto 35.1613980 129.1604 fv",
      "22 f3 [0, 0, 0, nan] 35.158745, 129.1604, 30", false, false},
+    // 표에 없는 규칙: S9의 ≤ 10 m 경계(distanceMeters가 10.0), 앱의 자동 자리를 그대로 잼(CODE §4.5·§4.13 4와 같은 잣대)
+    {"S9-10m", kPx4, kMc, "22 f3 [0, 0, 0, nan] nan, nan, 30", "auto 35.158787246925399 129.16042667900001",
+     "22 f3 [0, 0, 0, nan] 35.1587, 129.1604, 30", true, true},
+    // 표에 없는 규칙: S9는 정수로 바꾸지 않고 잼(PM 판정, MAIN 6.1-47)
+    // 그대로 재면 10.000883 m라 달라요(1e-7° 정수로 재면 9.996 m라 같다고 나와요).
+    {"S9-raw", kPx4, kMc, "22 f3 [0, 0, 0, nan] nan, nan, 30", "auto 35.15878994 129.1604",
+     "22 f3 [0, 0, 0, nan] 35.1587, 129.1604, 30", false, false},
+    // 표에 없는 규칙: 보낸 뒤 확인에서 되읽는 줄(Q1)이어도 Ignored 이륙은 x·y를 견주지 않아요(§5.4 S10과 S8).
+    {"S10-S8", kAp, kUnknown, "22 f3 [0, 0, 0, nan] 35.16, 129.17, 30", "", "22 f3 [0, 0, 0, nan] 35.1587, 129.1604, 30", true, true},
+    // 표에 없는 규칙: param1~4·7은 float32로 같으면 같아요(double로는 달라도)(§5.4 S6).
+    {"S6-float", kGeneric, kMc, "178 f2 [1.1, 5.1, -1.1, 0.1] 0, 0, 2.1", "",
+     "178 f2 [1.100000023841858, 5.099999904632568, -1.100000023841858, 0.10000000149011612] 0, 0, 2.0999999046325684", true, true},
 };
 #undef N16
 MissionPlan singleDraft(const SameCase& c)
@@ -109,6 +122,8 @@ const ListCase kLists[] = {
     {"M36", kAp, kMc, [] { return changedA([](MissionPlan& p) { p.entries[3].jumpTarget = 0; }); }, [] { return decodedAp(); }, false, false},
     {"M37", kAp, kMc, [] { return changedA([](MissionPlan& p) { p.entries[3].jumpTarget = 0; }); }, [] { return decodedAp(4, 9); },
      true, true},
+    // 표에 없는 규칙: 초안이 기체 목록보다 길어도 줄 수가 달라 같지 않아요(§5.4 S1).
+    {"S1-longer", kAp, kMc, listA, [] { QList<MissionEntry> list = decodedAp(); list.removeLast(); return list; }, false, false},
 };
 struct ReadBackCase { const char* name; std::uint8_t autopilot; VehicleClass vehicleClass; const char* item; bool fromVehicle; bool want; };
 // 7.8.7: 항목이 비었으면 목록 A, "-"면 빈 목록이에요.

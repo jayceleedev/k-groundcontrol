@@ -1,3 +1,4 @@
+// [0.7.0 5.5 T9] specs/features/0.7.0-mission-code.md
 // [0.7.0 7.9.1 T9] specs/features/0.7.0-mission-code.md
 #include "test_T9_mission_protocol.h"
 namespace {
@@ -43,6 +44,8 @@ const StateCase kStates[] = {
     {"K38", "보내기 3, Ack", "begin → COUNT 3, W T · req 0 → ITEM 0, P 1/3, W I · req 1 → ITEM 1, P 2/3, W I · req 2 → ITEM 2, P 3/3, W F · cancel → ACK 15, CANCELLED", 2, 3},
     {"K39", "받기", "begin → LIST, W T · cancel → ACK 15, CANCELLED", -1, 0},
     {"K40", "받기", "begin → LIST, W T · count 2 → REQ 0, W T · item 0 → P 1/2, REQ 1, W T · cancel → ACK 15, CANCELLED", 1, 1},
+    // 표에 없는 규칙: COUNT가 오면 되풀이 셈이 0부터라 LIST를 세 번 되풀이한 뒤에도 같은 REQ를 5번까지 보내요(§5.5 P19·P28).
+    {"P19-retries", "받기", "begin → LIST, W T · exp ×3 → LIST, W T · count 2 → REQ 0, W T · exp ×5 → REQ 0, W T · exp → FAIL NoAnswer", 0, 0},
     {"K41", "보내기 3, ClearAll", "req 0 → — · ack 3 → — · exp → — · cancel → — · begin → COUNT 3, W T · begin → — · req 0 → ITEM 0, P 1/3, W I · req 1 → ITEM 1, P 2/3, W I · req 2 → ITEM 2, P 3/3, W F · ack 0 #1 → DONE 1 · req 2 → — · ack 0 → — · exp → — · cancel → — · count 1 → — · item 0 → — · begin → —", 2, 3},
 };
 // K11: 둘째 항목을 보낸 뒤 ACK 값마다의 끝이에요.

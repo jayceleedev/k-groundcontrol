@@ -1,3 +1,4 @@
+// [0.7.0 5.7 T10] specs/features/0.7.0-mission-code.md
 // [0.7.0 7.10 T10] specs/features/0.7.0-mission-code.md
 #include "test_T4_mission_rows.h"
 #include "MissionWatch.h"
@@ -92,6 +93,19 @@ const WatchCase kWatches[] = {
                            {"differs 5", 0, 0, 5, 2, F, F, "", F}, {"differs 6", 1, 0, 5, 2, F, F, "", F},
                            {"cur 1/65535/1/9 -", 0, 0, 0, 1, F, F, "", F}, {"differs 0", 0, 0, 0, 1, F, F, "", F},
                            {"differs 5", 1, 0, 0, 1, F, F, "", F}}},
+    // 표에 없는 규칙: 우리 것과 같은 메시지가 해 본 값을 비워, 그 뒤 같은 다른 값이 두 번 오면 다시 받아요(§5.7 C4).
+    {"C4-clear", kAp, "4.7.2", {{"cur 0/8/2/0 5", 0, 0, 8, 2, F, F, "", F}, {"cur 0/8/2/0 5", 1, 0, 8, 2, F, F, "", F},
+                                {"cur 0/5/2/0 5", 0, 0, 5, 2, F, F, "", F}, {"cur 0/8/2/0 5", 0, 0, 8, 2, F, F, "", F},
+                                {"cur 0/8/2/0 5", 1, 0, 8, 2, F, F, "", F}}},
+    // 표에 없는 규칙: mission_id가 없는 펌웨어는 해 본 값의 id를 0으로 봐서 id만 다른 메시지로 되풀이하지 않아요(§5.7 C6).
+    {"C6-id0", kAp, "4.7.2", {{"cur 0/8/2/1 5", 0, 0, 8, 2, F, F, "", F}, {"cur 0/8/2/1 5", 1, 0, 8, 2, F, F, "", F},
+                              {"cur 0/8/2/2 5", 0, 0, 8, 2, F, F, "", F}, {"cur 0/8/2/2 5", 0, 0, 8, 2, F, F, "", F}}},
+    // 표에 없는 규칙: 참을 돌려줄 때 다름 셈이 0이 되어, 다른 값 하나만으로는 다시 받지 않아요(§5.7 C7).
+    {"C7-reset", kAp, "4.7.2", {{"cur 0/8/2/0 5", 0, 0, 8, 2, F, F, "", F}, {"cur 0/8/2/0 5", 1, 0, 8, 2, F, F, "", F},
+                                {"cur 0/9/2/0 5", 0, 0, 9, 2, F, F, "", F}}},
+    // 표에 없는 규칙: 거부라고 말하는 동안의 글은 마지막 거부 글이라, 보낸 창 밖에서 온 글도 보여요(§5.7 F4 "rejected면 마지막 거부 글").
+    {"F4-text", kPx4, "1.18.0", {{"uploaded 21", -1, 0, -1, 0, F, F, "", T}, {"cur 0/5/1/21 5", 0, 1, 5, 1, F, T, "", T},
+                                 {"text 0 Mission rejected: takeoff missing", -1, 1, 5, 1, F, T, "Mission rejected: takeoff missing", T}}},
 };
 // 넣은 것 하나를 감시에 넣고 돌려준 값(없으면 −1)을 내요. env는 홈 앎·미션 모드를 바꿔요.
 int apply(MissionWatch& watch, const QString& op, bool& home, bool& mode)

@@ -1,3 +1,4 @@
+// [0.7.0 5.4 T8] specs/features/0.7.0-mission-code.md
 // [0.7.0 7.8.1 7.8.2 7.8.5 T8] specs/features/0.7.0-mission-code.md
 #include "test_T8_mission_codec.h"
 #include <kgc/mission/Errors.h>
@@ -75,6 +76,20 @@ const RefusalCase kRefusals[] = {
      {kNoPosition, 2}, {kNoPosition, 2}, {kNoPosition, 2}},
     {"N14", [](MissionPlan& p) { p.entries[1].item.param7 = 0.5; p.entries[0].item.param7 = 9000; }, {{}, 6}, {{}, 5}, {{}, 5}},
     {"N15", [](MissionPlan& p) { p = planOf({}); }, {{}, 1}, {{}, 0}, {{}, 0}},
+    // 표에 없는 규칙: 1번 줄로 가는 점프도 대상이 있으니 막지 않아요(§5.4 E4 "0이거나 없는 id"만 JumpTarget).
+    {"E4-row1", [](MissionPlan& p) { p.entries[3].jumpTarget = p.entries[0].id; }, {{}, 6}, {{}, 5}, {{}, 5}},
+    // 표에 없는 규칙: 자리를 모르는 84도 NoTakeoffPoint예요(§5.4 E8 "22·84").
+    {"E8-84", [](MissionPlan& p) { setItem(p, 0, "84 f3 [0, 0, 0, nan] nan, nan, 30"); setAutomatic(p, 0, kNaN, kNaN); },
+     {{}, 6}, {kNoTakeoff, 1}, {kNoTakeoff, 1}},
+    // 표에 없는 규칙: 자리를 모르는 17·19·31도 NoPosition이에요(§5.4 E8 "16·17·19·21·31·85").
+    {"E8-17", [](MissionPlan& p) { setItem(p, 1, "17 f0 [0, 0, 0, nan] nan, nan, 60"); }, {{}, 6}, {kNoPosition, 2}, {kNoPosition, 2}},
+    {"E8-19", [](MissionPlan& p) { setItem(p, 1, "19 f0 [5, 0, 0, nan] nan, nan, 60"); }, {{}, 6}, {kNoPosition, 2}, {kNoPosition, 2}},
+    {"E8-31", [](MissionPlan& p) { setItem(p, 1, "31 f0 [1, 0, 0, nan] nan, nan, 60"); }, {{}, 6}, {kNoPosition, 2}, {kNoPosition, 2}},
+    // 표에 없는 규칙: 한 줄 안에서는 E8이 E9보다 먼저라, 자리도 고도도 모르는 이륙은 NoTakeoffPoint예요(홈이 항목인 펌웨어는 E9)(§5.4 차례).
+    {"E8-E9", [](MissionPlan& p) { setItem(p, 0, "22 f3 [0, 0, 0, nan] nan, nan, nan"); setAutomatic(p, 0, kNaN, kNaN); },
+     {kNoPosition, 1}, {kNoTakeoff, 1}, {kNoTakeoff, 1}},
+    // 표에 없는 규칙: 틀이 도가 아닌(2) 자리 명령은 자리 항목이 아니라 (0, 0)이어도 나가요(§5.4 "자리 항목" = 틀이 usesDegrees).
+    {"E8-frame2", [](MissionPlan& p) { setItem(p, 1, "16 f2 [5, 0, 0, nan] 0, 0, 60"); }, {{}, 6}, {{}, 5}, {{}, 5}},
 };
 }
 class MissionCodecTest : public QObject {

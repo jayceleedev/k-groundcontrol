@@ -19,6 +19,6 @@ ComboField {
     function rebind() { combo.currentIndex = Qt.binding(() => combo.choice) }
     currentIndex: choice
     onModelChanged: Qt.callLater(combo.rebind)
-    onActivated: (index) => { combo.rebind(); MissionEditController.takeKeys(); combo.chosen(index) }   // chosen이 마지막: 줄 목록이 reset되면 이 부품이 사라진다
+    onActivated: (index) => { combo.rebind(); MissionEditController.takeKeys(); combo.chosen(index) }   // 줄 목록이 다시 만들어지면 이 부품이 사라지므로 chosen을 마지막에 내요.
     Connections { target: combo.popup; function onClosed() { MissionEditController.takeKeys() } }
 }

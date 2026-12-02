@@ -174,7 +174,7 @@ MapItemGroup {
         handleMinLength: Theme.missionHandleMinLength
         poleMinLength: Theme.missionMarkSize / 2 + Theme.mapPoleMinLength
         arrowSize: Theme.missionArrowSize
-        HoverHandler {                                                               // 옮길 수 있는 표식과 손잡이는 편 손, 그 밖의 표식은 가리키는 손
+        HoverHandler {                                                               // 끌 수 있는지 보이게 옮길 수 있는 표식과 손잡이는 편 손, 그 밖의 표식은 가리키는 손으로 둬요.
             id: hover
             cursorShape: overlay.markAt(hover.point.position, true) !== 0 || overlay.handleAt(hover.point.position) !== 0 ? Qt.OpenHandCursor : Qt.PointingHandCursor
         }
@@ -186,7 +186,7 @@ MapItemGroup {
             onTapped: (eventPoint) => {
                 const id = overlay.markAt(eventPoint.position, false)
                 if (id !== 0) { MissionEditController.select(id); return }
-                if (overlay.markAt(eventPoint.position, true) !== 0) return          // H만 있는 자리
+                if (overlay.markAt(eventPoint.position, true) !== 0) return          // H만 있는 자리예요. H는 고를 수 없고 끌기로만 옮겨서 누름은 무시해요.
                 const beforeId = overlay.handleAt(eventPoint.position)
                 if (beforeId !== 0) MissionEditController.insertBefore(beforeId, missionLayer.coordinateAt(overlay.handlePosition(beforeId), 0, beforeId))
             }
@@ -194,7 +194,7 @@ MapItemGroup {
         DragHandler {
             id: drag
             objectName: "missionDrag"
-            property int itemId: 0                                                   // 끄는 줄 id·kHomeRow, 0 = 이 몸짓은 아무것도 안 함
+            property int itemId: 0                                                   // 끄는 줄 id나 kHomeRow예요. 0이면 이 몸짓은 아무것도 하지 않아요(끌 수 없는 곳에서 시작했거나 Esc·편집기가 끌기를 끝냈어요).
             property point grab
             target: null
             acceptedButtons: Qt.LeftButton
@@ -205,7 +205,7 @@ MapItemGroup {
                 if (id !== 0) {
                     if (!MissionEditController.beginDrag(id)) return
                 } else {
-                    if (overlay.markAt(press, false) !== 0) return                   // 옮길 수 없는 표식
+                    if (overlay.markAt(press, false) !== 0) return                   // 옮길 수 없는 표식이에요. 그 아래의 손잡이로 점을 넣지 않게 여기서 멈춰요.
                     const beforeId = overlay.handleAt(press)
                     if (beforeId === 0) return
                     at = overlay.handlePosition(beforeId)
@@ -218,7 +218,7 @@ MapItemGroup {
             function apply() {
                 if (!active || itemId === 0) return
                 const at = Qt.point(centroid.position.x - grab.x, centroid.position.y - grab.y)
-                MissionEditController.dragTo(itemId, missionLayer.coordinateAt(at, itemId, 0))   // 무효 좌표는 거부되고 앞 자리에 남는다(끌기는 이어진다)
+                MissionEditController.dragTo(itemId, missionLayer.coordinateAt(at, itemId, 0))   // 무효 좌표는 편집기가 거부해 점이 앞 자리에 남고, 끌기는 이어져 손이 돌아오면 다시 따라와요.
             }
             onActiveChanged: {
                 if (active) {
@@ -247,7 +247,7 @@ MapItemGroup {
             MissionEditController.addAt(coordinate)
         }
     }
-    Connections {                                  // 끄는 동안 지도가 움직이면 끌던 점은 손 아래에 남는다
+    Connections {                                  // 끄는 동안 지도가 움직여도 끌던 점이 손 아래에 남도록 자리를 다시 셈해요.
         target: missionLayer.mapPane.map
         enabled: drag.active
         function onCenterChanged() { drag.apply() }

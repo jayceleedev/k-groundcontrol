@@ -19,7 +19,7 @@ import Kgc.Mission
 
 Item {
     id: dialogs
-    property int sysid: -1                      // 물음이 열린 때의 기체
+    property int sysid: -1                      // 물음이 열린 때의 기체예요. 답할 때 그 기체가 더는 활성이 아니면 보내거나 지우지 않아요.
     function openFile() { openDialog.currentFolder = MissionEditController.plansFolder; openDialog.open() }
     function saveFile() { saveDialog.currentFolder = MissionEditController.plansFolder; saveDialog.selectedFile = MissionEditController.saveUrl; saveDialog.open() }
     function openSaved(url) {

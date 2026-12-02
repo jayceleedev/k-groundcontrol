@@ -1,6 +1,5 @@
 # [0.7.0 1.5 6.13] specs/features/0.7.0-mission-code.md
 # [0.7.0 6.16] specs/features/0.7.0-mission-code.md
-# [0.7.0 1.5 S4] specs/features/0.7.0-mission-code.md
 # [0.7.0 1.5] specs/features/0.7.0-mission-code.md
 file(GLOB headers CONFIGURE_DEPENDS api/kgc/mission/*.h)
 file(GLOB internal_sources CONFIGURE_DEPENDS internal/*.h internal/*.cpp)

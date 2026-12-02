@@ -15,12 +15,12 @@ import Kgc.Mission
 
 NumberBox {
     id: box
-    property int row: 0                         // 고른 줄 id
-    property real source: Number.NaN            // 모델의 값
-    property int rowId: 0                       // 초점을 얻은 때의 줄, 0 = 버림
-    property real filled: Number.NaN            // 칸에 채운 값
+    property int row: 0                         // 고른 줄 id예요. 바뀌면 그 줄의 값으로 칸을 다시 채워요.
+    property real source: Number.NaN            // 모델의 값이에요. 적던 글을 덮지 않게 초점이 없을 때만 칸이 따라가요.
+    property int rowId: 0                       // 초점을 얻은 때의 줄이에요. 다른 줄을 눌러도 적던 값이 이 줄에 들어가고, 0이면 값을 버려요(Esc가 0으로 둬요).
+    property real filled: Number.NaN            // 칸에 채운 값이에요. 보이는 값이 이것과 같으면 바뀐 것이 없어 edited를 내지 않아요.
     signal edited(int rowId, real value)
-    // NumberBox의 글은 value가 바뀔 때만 따라가므로 NaN을 먼저 넣는다(FlyTakeoff와 같은 방식).
+    // NumberBox의 글은 value가 바뀔 때만 따라가므로, 같은 값이어도 글을 다시 채우게 NaN을 먼저 넣어요(FlyTakeoff와 같은 방식이에요).
     function refill() { filled = source; value = Number.NaN; value = source }
     function refillWhenIdle() { if (!activeFocus) refill() }
     onActiveFocusChanged: { if (activeFocus) { rowId = row; filled = source } else Qt.callLater(refillWhenIdle) }

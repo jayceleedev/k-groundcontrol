@@ -1,4 +1,3 @@
-# [0.7.0 1.6 S4] specs/features/0.7.0-mission-code.md
 # [0.7.0 1.6] specs/features/0.7.0-mission-code.md
 # [0.6.0 5.13] specs/features/0.6.0-fly.md
 # [0.5.0 S1 S7] specs/features/0.5.0-map.md

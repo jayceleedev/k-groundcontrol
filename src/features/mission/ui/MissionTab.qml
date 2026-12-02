@@ -75,7 +75,7 @@ Item {
         objectName: "missionMiddle"
         readonly property real fieldsHeight: fields.visible ? fields.implicitHeight + Theme.inset : 0
         anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: foot.top }
-        anchors.leftMargin: Theme.inset             // 오른쪽 여백은 스크롤 막대 자리
+        anchors.leftMargin: Theme.inset             // 오른쪽은 스크롤 막대가 그 자리를 쓰므로 가로 여백은 왼쪽에만 둬요.
         anchors.topMargin: Theme.inset
         anchors.bottomMargin: foot.height > 0 ? Theme.inset : 0
         clip: true
@@ -111,7 +111,7 @@ Item {
             model: MissionEditController.rows
             currentIndex: MissionEditController.selectedIndex
             highlightMoveDuration: 0
-            onHeightChanged: positionViewAtIndex(currentIndex, ListView.Contain)   // 입력란이나 발이 커져도 고른 줄이 보인다
+            onHeightChanged: positionViewAtIndex(currentIndex, ListView.Contain)   // 입력란이나 발이 커져 목록이 줄어도 고른 줄이 보이게 해요.
             delegate: MissionRow { width: list.width }
             // 편집 중이고 웨이포인트가 없을 때만 마지막 줄(가짜 줄도 줄로 봐요) 바로 아래에 안내를 보여요.
             footer: Item {
@@ -163,7 +163,7 @@ Item {
             Layout.fillWidth: true
             implicitHeight: jobView.implicitHeight
             visible: MissionController.job !== null
-            onActiveFocusChanged: if (activeFocus) MissionEditController.takeKeys()   // 진행 상자의 취소가 받은 초점을 지도로
+            onActiveFocusChanged: if (activeFocus) MissionEditController.takeKeys()   // 진행 상자의 취소 단추가 초점을 가져가도 단축키가 계속 듣도록 키를 지도로 돌려요.
             JobView { id: jobView; objectName: "missionJob"; width: parent.width; job: MissionController.job; showError: false }
         }
         RowLayout {

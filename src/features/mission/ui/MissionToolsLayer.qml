@@ -148,7 +148,7 @@ MapItemGroup {
     Connections { target: missionTools.mapPane; enabled: toastPopup.visible; function onWidthChanged() { Qt.callLater(toastPopup.place) } function onHeightChanged() { Qt.callLater(toastPopup.place) } }
     function show(text) {
         if (!missionTools.mapPane.showControls) return
-        if (toastPopup.opened && text.startsWith(toast.text + "\n")) { toast.text = text; return }   // 늦은 이유 줄은 시간을 다시 세지 않는다
+        if (toastPopup.opened && text.startsWith(toast.text + "\n")) { toast.text = text; return }   // 늦게 온 기체 글은 같은 실패의 토스트에 덧붙는 줄이라 닫힘 시간을 다시 세지 않아요.
         toast.text = text
         toastPopup.open()
         toastTimer.restart()

@@ -1,5 +1,5 @@
 // [0.7.0 1.6 1.9 T35 T38] specs/features/0.7.0-mission-code.md
-// [0.7.0 1.6 6.16 S4] specs/features/0.7.0-mission-code.md
+// [0.7.0 1.6 6.16] specs/features/0.7.0-mission-code.md
 // [0.7.0 1.6] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.13] specs/features/0.6.0-fly.md
 // [0.5.0 5.8] specs/features/0.5.0-map.md
@@ -182,7 +182,7 @@ void registerMission(ui::UiRegistry& registry, vehicle::registry::VehicleRegistr
     QObject::connect(vehicles, &vehicle::registry::VehicleRegistry::vehicleAdded, vehicles, [policy](vehicle::registry::Vehicle* added) {
         new mission::MissionService(*added, *policy, added);
     });
-    mission::registerUi(registry, *new mission::MissionEditor(*vehicles, vehicles));   // 부모는 등록부(FlyController와 같음)
+    mission::registerUi(registry, *new mission::MissionEditor(*vehicles, vehicles));   // 편집기는 등록부를 참조하므로 FlyController처럼 등록부를 부모로 둬 등록부보다 오래 살지 않아요.
 }
 // 전역 부분이 없는 기체별 모듈도 기체가 없을 때부터 화면 기여가 있어 앱 시작 때 한 번 등록해요(BASE §2).
 void registerVehicleViews(QObject* owner, ui::UiRegistry& registry, vehicle::registry::VehicleRegistry& vehicles)

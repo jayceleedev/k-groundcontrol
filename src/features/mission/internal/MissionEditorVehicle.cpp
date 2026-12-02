@@ -111,7 +111,11 @@ void MissionEditor::Private::reconcile()
         relation = s->same(q.plan()) ? DraftRelation::Same : DraftRelation::Differs;
         if (relation == DraftRelation::Same) {
             clean = true;
-            listNews = false;
+            // 지금 H가 기체의 것(①~③)이 아닌데 초안에 견주는 자동 자리가 있으면, 기체의 H가 오면서 같음이 달라질 수 있어 소식을 남겨요.
+            // 그래야 목록과 위치가 어느 차례로 오든 기체의 H가 올 때 따라갈지를 다시 봐요(T21 ⑨).
+            const bool homeFromVehicle = source == HomeSource::VehicleSpot || source == HomeSource::VehicleHome
+                || source == HomeSource::FlyingSpot;
+            if (homeFromVehicle || !comparedAutomatic()) listNews = false;
         } else if (!listNews || s->list().isEmpty() || !clean) {
             listNews = false;
         } else if (drag.id == 0 && !(comparedAutomatic() && source == HomeSource::FlyingSpot)) {

@@ -35,7 +35,7 @@ double receivedCoordinate(std::int32_t value, std::uint8_t frame)
     if (value == kWireUnset || value == kWireLowest) return std::numeric_limits<double>::quiet_NaN();
     return usesDegrees(frame) ? value / kCoordinateScale : double(value);
 }
-// 보내는 꼴을 거친 항목이 이 펌웨어의 자리 항목인지예요(위도·경도가 뜻이 있음).
+// 보내는 꼴을 거친 항목이 이 펌웨어의 자리 항목인지예요(자리 항목은 위도·경도가 뜻이 있어요).
 bool placeItem(const MissionRules& rules, const MissionItem& wire)
 {
     return rules.isPlace(wire.command) && usesDegrees(wire.frame);
@@ -118,7 +118,7 @@ std::expected<MissionItem, MissionError> sendItem(const MissionRules& rules, con
     if (!std::isfinite(item.param7)) return std::unexpected(MissionError::NoPosition);
     return wire;
 }
-// S6: 틀·autocontinue와 param1~4·7(float32, NaN끼리 같음)을 견줘요. x·y는 samePlace가 봐요.
+// S6: 틀·autocontinue와 param1~4·7(float32로 보고 NaN끼리는 같다고 봐요)을 견줘요. x·y는 samePlace가 봐요.
 bool sameValues(const MissionItem& a, const MissionItem& b)
 {
     return a.frame == b.frame && a.autocontinue == b.autocontinue

@@ -11,7 +11,7 @@ namespace kgc::mission {
 struct SavedPlan { QString path; QString name; };
 /** 폴더의 .plan 파일을 고친 때가 새것부터 골라요(그 안의 폴더는 보지 않아요).
  * 입력: 폴더 folder(데이터 폴더의 missions)와 가장 많은 수 limit이에요.
- * 출력: *.plan(대소문자 안 가림)인 읽을 수 있는 파일 앞 limit개예요. 고친 때가 같으면 이름순이에요.
+ * 출력: *.plan(대소문자를 가리지 않아요)인 읽을 수 있는 파일 앞 limit개예요. 고친 때가 같으면 이름순이에요.
  * 실패: 폴더가 없으면 빈 목록이에요.
  */
 QList<SavedPlan> savedPlans(const QString& folder, int limit);

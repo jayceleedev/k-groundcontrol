@@ -7,10 +7,10 @@
  *       띠 위의 누르기·끌기·휠은 지도로 가지 않아요. 토스트 missionToast는 열린 패널 위에도 보이고 6초 뒤 닫혀요.
  * 실패: 제어 단추가 없는 지도 부품에는 띠도 토스트도 없어요. 흐린 보내기 단추에 마우스를 올리면 그 이유를 풍선으로 보여요.
  * 흐름:
- * 1. missionUndo·missionRedo — takeKeys → MissionEditController.undo·redo.
- * 2. missionSend — takeKeys → MissionController.send(sysid) → MissionService::send(빈 초안이면 지우기 물음).
- * 3. missionCancel — takeKeys → MissionController.cancel → Job::cancel.
- * 4. missionDone — takeKeys → MissionEditController.leave.
+ * 1. missionUndo·missionRedo — takeKeys → MissionEditController.undo·redo로 되돌리거나 다시 해요.
+ * 2. missionSend — takeKeys → MissionController.send(sysid) → MissionService::send로 보내요(빈 초안이면 대신 지울지 물어요).
+ * 3. missionCancel — takeKeys → MissionController.cancel → Job::cancel로 전송을 취소해요.
+ * 4. missionDone — takeKeys → MissionEditController.leave로 편집을 꺼요.
  */
 import QtQuick
 import QtQuick.Controls

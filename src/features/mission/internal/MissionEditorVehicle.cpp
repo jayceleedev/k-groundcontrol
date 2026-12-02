@@ -55,7 +55,7 @@ void MissionEditor::Private::leave()
 {
     std::optional<PlanPlace> planned;
     if (source == HomeSource::VehicleSpot || source == HomeSource::VehicleHome) planned = home.place;
-    else if (source == HomeSource::FlyingSpot && homeSeen) planned = takeoffHome;   // 시동을 건 때의 H
+    else if (source == HomeSource::FlyingSpot && homeSeen) planned = takeoffHome;   // 시동을 건 때의 H를 써요
     if (planned) {
         draft.plannedHome = draft.document.savedHome = *planned;
         if (drag.id != 0) drag.start.plannedHome = *planned;
@@ -130,7 +130,7 @@ void MissionEditor::Private::reconcile()
     starShown = nowStar;
     emit q.relationChanged();
 }
-// §4.13 목록을 초안으로(따라가기와 takeVehicleList의 같은 차례). 되돌리기 단계는 부르는 쪽이 넣어요.
+// §4.13 목록을 초안으로 옮겨요(따라가기와 takeVehicleList가 같은 차례를 써요). 되돌리기 단계는 부르는 쪽이 넣어요.
 void MissionEditor::Private::listToDraft(bool pushed)
 {
     const Seen before = seen();
@@ -174,7 +174,7 @@ bool MissionEditor::Private::markPlaces(QList<MissionEntry>& entries, const Miss
     }
     return first.ownPlace != firstOwn || entries.last().ownPlace != lastOwn;
 }
-// §4.13 5 둘째 자리 표시: 그 사이 손대지 않았고 문서가 그대로일 때만, 처음 본 기체의 H로 한 번 더 해요(단계 아님).
+// §4.13 5 둘째 자리 표시: 그 사이 손대지 않았고 문서가 그대로일 때만, 처음 본 기체의 H로 한 번 더 해요(되돌리기 단계는 아니에요).
 bool MissionEditor::Private::markAgain()
 {
     markPending = false;
@@ -238,7 +238,7 @@ void MissionEditor::Private::serviceKindChanged()
     if (placesMoved(before)) emit q.placesChanged();
     reconcile();
 }
-// 보낸 뒤 되읽은 값을 그 줄이 보낸 그대로인 초안·단계·시작 때 초안에 적어요(단계·clean_·저장한 때 값 변화 없음).
+// 보낸 뒤 되읽은 값을 그 줄이 보낸 그대로인 초안·단계·시작 때 초안에 적어요(되돌리기 단계를 새로 만들지 않고, clean_과 저장한 때 값도 바꾸지 않아요).
 void MissionEditor::Private::sentRows(const QList<MissionReadBack>& readBack)
 {
     const Seen before = seen();

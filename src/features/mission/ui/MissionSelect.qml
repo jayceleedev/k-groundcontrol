@@ -3,13 +3,13 @@
 // [0.7.0 6.1-6 6.2-16 6.2-19 6.4 6.5-1 6.5-2 6.5-42 T14 T24 T40] specs/features/0.7.0-mission.md
 /** 상단바의 미션 이름 단추와 미션 메뉴예요(상단바 id mission.select, 순서 9, 묶음 5).
  * 입력: MissionEditController(title·starred·empty·hasFile·savedPlans와 메뉴의 편집 함수)와 MissionController(canRead·canClear·sysid)예요.
- * 출력: "미션: <이름>"(150 px에서 …로 줄고 별표 missionSelectStar는 그 뒤에 늘 보임)과 ▾, 누르면 missionMenu를 열고 닫아요.
+ * 출력: "미션: <이름>"(150 px에서 …로 줄고 별표 missionSelectStar는 그 뒤에 늘 보여요)과 ▾, 누르면 missionMenu를 열고 닫아요.
  *       메뉴는 새 미션·편집·저장된 미션(새 것부터 8개)·파일 열기·저장·다른 이름으로 저장·기체에서 받기·기체 미션 지우기예요.
  * 실패: 줄이 없으면 저장 둘이, 받을 수 없으면 받기가, 지울 수 없으면 지우기가 흐려요. 밖을 누르거나 Esc면 닫히기만 해요.
  * 흐름:
  * 1. 단추 — 메뉴를 열면 MissionEditController.refreshSaved로 저장된 미션을 다시 읽어요.
- * 2. 메뉴 줄 — 메뉴를 닫고 그 일: newMission·enter, MissionDialogs의 openSaved·openFile·saveFile·askClear, save,
- *    MissionController.read(sysid, true).
+ * 2. 메뉴 줄 — 메뉴를 닫고 newMission·enter, MissionDialogs의 openSaved·openFile·saveFile·askClear, save,
+ *    MissionController.read(sysid, true) 가운데 그 줄의 일을 불러요.
  * 3. 메뉴가 닫힘 — takeKeys로 키를 지도에 돌려요.
  */
 import QtQuick

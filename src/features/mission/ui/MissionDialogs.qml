@@ -7,9 +7,9 @@
  *       저장된 미션을 열었고 줄이 있고 보낼 수 있으면 "이 미션을 기체로 보내시겠습니까?"를 한 번 물어요(경고 줄의 글과 함께).
  * 실패: 물음은 물은 때의 기체에만 보내고, 활성 기체가 바뀌면 닫히며 아무것도 보내지 않아요. 취소하면 아무것도 안 해요.
  * 흐름:
- * 1. openFile·saveFile — 시작 폴더를 missions로 두고 창을 열어요 → openPlan·saveAs.
- * 2. openSaved — openPlan → 보낼 수 있으면 sysid를 적고 missionSendQuestion → MissionController.send(sysid).
- * 3. askClear(메뉴, 빈 초안의 보내기) — sysid를 적고 missionClearQuestion → MissionController.clear(sysid).
+ * 1. openFile·saveFile — 시작 폴더를 missions로 두고 창을 열고, 고르면 openPlan·saveAs를 불러요.
+ * 2. openSaved — openPlan으로 열고, 보낼 수 있으면 sysid를 적어 missionSendQuestion을 열고, 보내기를 고르면 MissionController.send(sysid)를 불러요.
+ * 3. askClear(메뉴, 빈 초안의 보내기) — sysid를 적어 missionClearQuestion을 열고, 지우기를 고르면 MissionController.clear(sysid)를 불러요.
  */
 import QtQuick
 import QtQuick.Controls

@@ -95,7 +95,7 @@ public:
     bool canUndo() const;
     /** 입력: 없어요. 출력: 다시 할 단계가 있으면 참이에요. 실패: 없어요. */
     bool canRedo() const;
-    /** 입력: 없어요. 출력: "미션: <이름>"(별표 없음)이에요. 실패: 없어요. */
+    /** 입력: 없어요. 출력: "미션: <이름>"(별표는 붙이지 않아요)이에요. 실패: 없어요. */
     QString title() const;
     /** 입력: 없어요. 출력: 이름 뒤에 별표를 붙일지예요. 실패: 없어요. */
     bool starred() const;
@@ -187,7 +187,7 @@ public:
     Q_INVOKABLE bool save();
     /** 초안을 고른 이름으로 저장해요(저장 창). 입력: 파일 주소 url이에요(".plan"이 없으면 붙여요). 출력·실패: save와 같아요.
      * 흐름:
-     *   1. 이름이 ".plan"으로 끝나지 않으면(대소문자 안 봄) 붙여요.
+     *   1. 이름이 ".plan"으로 끝나지 않으면(대소문자는 보지 않아요) 붙여요.
      *   2. MissionEditor::saveFile — 그 파일에 써요. 토스트는 save와 같아요.
      */
     Q_INVOKABLE bool saveAs(const QUrl& url);
@@ -271,7 +271,7 @@ public:
      *   1. MissionEditor::redo — 되돌린 단계의 초안으로 다시 가요.
      */
     Q_INVOKABLE void redo();
-    /** 표식이나 H를 끌기 시작해요(지도에서 누른 채 움직임). 입력: 줄 id나 kHomeRow예요. 출력: 시작했으면 참이에요. 실패: 편집기가 거부하면 거짓이에요.
+    /** 표식이나 H를 끌기 시작해요(지도에서 누른 채 움직이면 불러요). 입력: 줄 id나 kHomeRow예요. 출력: 시작했으면 참이에요. 실패: 편집기가 거부하면 거짓이에요.
      * 흐름:
      *   1. MissionEditor::beginDrag — 시작 때 초안을 쥐고 그 줄을 골라요.
      */
@@ -317,17 +317,17 @@ signals:
     /** 입력: 보일 글 text예요. 출력: 미션 토스트를 띄우게 해요. 실패: 없어요. */
     void toast(const QString& text);
 private:
-    std::uint16_t endCommandNow() const;   // 지금 끝 줄의 명령, 끝 줄이 없으면 0
+    std::uint16_t endCommandNow() const;   // 지금 끝 줄의 명령이고, 끝 줄이 없으면 0이에요
     QList<std::uint16_t> endCommandsNow() const;
     void refreshEnd();
     bool refreshStats();
     bool saveTo(const QString& path);
-    int selectedRow() const;            // 고른 초안 줄의 자리, 없으면 −1
+    int selectedRow() const;            // 고른 초안 줄의 자리이고, 없으면 −1이에요
     inline static QPointer<MissionEditController> instance_;   // 지워지면 저절로 비어요(FlyController와 같은 방식)
     MissionEditor& editor_;
     kgc::ui::Navigator& navigator_;
     MissionRowModel* rows_;
-    QList<std::uint16_t> endSeen_;      // endChanged를 낸 끝 목록의 명령들
+    QList<std::uint16_t> endSeen_;      // endChanged를 낸 끝 목록의 명령들이에요
     int endIndexSeen_ = -1;
     kgc::vehicle::firmware::EndWithoutItem endNoneSeen_ = kgc::vehicle::firmware::EndWithoutItem::Unknown;
     QString statsSeen_;

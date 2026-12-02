@@ -10,10 +10,10 @@
  *       기체가 시작을 지원하면 "길게 눌러 여기부터"와 흐린 이유예요. 글은 폭 안에서 줄을 바꿔요.
  * 실패: 고른 줄이 없거나 편집이 꺼진 채 여기부터가 보이지 않으면 숨어요. 범위 밖 값은 칸이 거부하고 지금 값으로 돌아가요.
  * 흐름:
- * 1. missionAltitude — edited(줄, m) → MissionEditController.setAltitude → MissionEditor::setAltitude.
- * 2. missionHold — edited(줄, 초) → MissionEditController.setHold → MissionEditor::setHold.
- * 3. missionApplyAltitude — takeKeys → MissionEditController.applyAltitude → MissionEditor::applyAltitude.
- * 4. missionGoFrom — 길게 다 누름 → MissionController.goFrom(누른 때의 기체·시동·줄·목록 판) → MissionService::goFrom.
+ * 1. missionAltitude — edited(줄, m) → MissionEditController.setAltitude → MissionEditor::setAltitude로 고도를 바꿔요.
+ * 2. missionHold — edited(줄, 초) → MissionEditController.setHold → MissionEditor::setHold로 대기 시간을 바꿔요.
+ * 3. missionApplyAltitude — takeKeys → MissionEditController.applyAltitude → MissionEditor::applyAltitude로 모든 웨이포인트에 그 고도를 써요.
+ * 4. missionGoFrom — 길게 다 누르면 MissionController.goFrom(누른 때의 기체·시동·줄·목록 판) → MissionService::goFrom으로 그 줄부터 날게 해요.
  */
 import QtQuick
 import QtQuick.Layouts

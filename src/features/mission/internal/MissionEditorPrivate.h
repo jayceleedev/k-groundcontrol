@@ -25,7 +25,7 @@ struct MissionEditor::Private {
     struct Seen { int selected = kNoRow; MissionKind kind; RowWarning warning; HomeChoice home; PlanPlace takeoffHome; QList<RowPlace> places; };
 
     Private(MissionEditor& self, kgc::vehicle::registry::VehicleRegistry& registry);
-    // MissionEditor.cpp
+    // 아래는 MissionEditor.cpp에 있어요
     const kgc::vehicle::firmware::MissionRules& rulesOf(std::uint8_t autopilot) const;
     std::optional<double> landingValue() const;
     Seen seen() const;
@@ -35,7 +35,7 @@ struct MissionEditor::Private {
     void followTakeoffHome(bool armed, double yawDeg);
     bool giveLandingPoints(const MissionKind& kind);
     void keepSelection();
-    // MissionEditorVehicle.cpp
+    // 아래는 MissionEditorVehicle.cpp에 있어요
     void queueRebind();
     void rebind();
     void leave();
@@ -51,7 +51,7 @@ struct MissionEditor::Private {
     void sentRows(const QList<MissionReadBack>& rows);
     void checkDrag();
     void touch();
-    // MissionEditorEdits.cpp
+    // 아래는 MissionEditorEdits.cpp에 있어요
     bool edit(const std::function<bool(MissionDraft& next, int& chosen)>& change);
     void step(const std::optional<MissionDraft>& restored);
     void finishDrag(bool keep);
@@ -67,27 +67,27 @@ struct MissionEditor::Private {
     RowWarning warning;
     HomeChoice home;
     HomeSource source = HomeSource::None;
-    bool homeKnown = false;                 // §4.12 4: H를 알았는지(③인 동안은 앞 셈의 값이 남아요)
-    kgc::vehicle::firmware::VehicleClass lastClass = kgc::vehicle::firmware::VehicleClass::Multicopter;   // 지난 셈의 종류
+    bool homeKnown = false;                 // §4.12 4에서 H를 알았는지예요(③인 동안은 앞 셈의 값이 남아요)
+    kgc::vehicle::firmware::VehicleClass lastClass = kgc::vehicle::firmware::VehicleClass::Multicopter;   // 지난 셈의 종류예요
     PlanPlace takeoffHome;
     double headingDeg = std::numeric_limits<double>::quiet_NaN();
-    bool homeSeen = false;                  // 이 기체의 H를 ①·②로 한 번 봤음
+    bool homeSeen = false;                  // 이 기체의 H를 ①·②로 한 번 봤으면 참이에요
     DraftHistory history;
-    bool clean = true;                      // clean_: 사용자가 손대지 않음
-    bool listNews = false;                  // listNews_: 기체 목록의 내용이 새것
+    bool clean = true;                      // 코드 스펙의 clean_이고, 사용자가 손대지 않았으면 참이에요
+    bool listNews = false;                  // 코드 스펙의 listNews_이고, 기체 목록의 내용이 새것이면 참이에요
     DraftRelation relation = DraftRelation::NoVehicle;
-    bool star = false;                      // 이 기체에서 별표의 마지막 값(관계가 모름인 동안 보여요, 다시 묶으면 거짓)
-    bool starShown = false;                 // relationChanged로 마지막에 알린 starred()(다시 묶기가 star를 비워도 견주려고 따로 들어요)
+    bool star = false;                      // 이 기체에서 별표의 마지막 값이에요(관계가 모름인 동안 보여요. 다시 묶으면 거짓이에요)
+    bool starShown = false;                 // relationChanged로 마지막에 알린 starred()예요(다시 묶기가 star를 비워도 견주려고 따로 들어요)
     int selected = kNoRow;
     bool editing = false;
     Drag drag;
     QPointer<MissionService> service;
-    bool bound = false;                     // 서비스에 묶여 있음(서비스가 먼저 지워져도 떠남을 알려고 따로 들어요)
-    std::optional<MissionKind> vehicleKind; // 묶은 기체에서 마지막으로 안 종류
+    bool bound = false;                     // 서비스에 묶여 있으면 참이에요(서비스가 먼저 지워져도 떠남을 알려고 따로 들어요)
+    std::optional<MissionKind> vehicleKind; // 묶은 기체에서 마지막으로 안 종류예요
     QList<QMetaObject::Connection> links;
     bool rebindQueued = false;
     int failedItem = 0;
-    bool markPending = false;               // 둘째 자리 표시를 기다림(§4.13 5)
-    int markDocument = 0;                   // 그 자리 표시를 할 문서
+    bool markPending = false;               // 둘째 자리 표시를 기다리면 참이에요(§4.13 5)
+    int markDocument = 0;                   // 그 자리 표시를 할 문서예요
 };
 }

@@ -18,7 +18,7 @@ MissionRun::MissionRun(kgc::vehicle::registry::Vehicle& vehicle, QObject* parent
         const qint64 mode = states_.arming().modeId;
         if (mode < 0 || !lastModes_.contains(std::uint32_t(mode))) endWait();
     });
-    // 다른 명령이 단계 실행기를 쓰기 시작해도 마찬가지예요. 끝날 때의 바뀜(바쁘지 않음)은 보지 않아요.
+    // 다른 명령이 단계 실행기를 쓰기 시작해도 마찬가지예요. 끝날 때의 바뀜(바쁘지 않게 되는 것)은 보지 않아요.
     connect(&steps_, &kgc::vehicle::command::StepRunner::busyChanged, this, [this] {
         if (waiting_ && steps_.busy()) endWait();
     });

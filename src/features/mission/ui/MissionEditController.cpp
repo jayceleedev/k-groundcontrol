@@ -233,7 +233,7 @@ int MissionEditController::hold() const
 {
     if (!holdShown()) return 0;
     // 웨이포인트는 param1을 보지 않고 나뉘어서 파일·기체의 NaN이나 아주 큰 수가 올 수 있어요.
-    // qRound는 그런 수를 int로 바꾸지 못하므로(디버그는 멈추고, 릴리스는 값이 정해지지 않음) 칸이 없을 때처럼 0이에요.
+    // qRound는 그런 수를 int로 바꾸지 못하므로(디버그 빌드는 멈추고, 릴리스는 값이 정해지지 않아요) 칸이 없을 때처럼 0이에요.
     const double seconds = editor_.draft().entries.at(selectedRow()).item.param1;
     const bool fits = std::isfinite(seconds) && seconds > std::numeric_limits<int>::min() && seconds < std::numeric_limits<int>::max();
     return fits ? qRound(seconds) : 0;

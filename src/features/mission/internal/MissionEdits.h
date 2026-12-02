@@ -55,7 +55,7 @@ bool setEntryAltitude(MissionEntry& entry, RowKind kind, double meters);
 void adaptEntries(QList<MissionEntry>& entries, const kgc::vehicle::firmware::MissionRules& rules,
                   kgc::vehicle::firmware::VehicleClass vehicleClass, const PlanPlace& home);
 /** 탭에 보일 경고 한 줄을 골라요(보내기를 막는 것은 패턴과 점프 대상뿐이에요).
- * 입력: 줄 목록 entries, 그 줄 셈 rows, 미션 규칙 rules, 기체 종류 vehicleClass, landingParam의 값 landingValue(모르면 없음)예요.
+ * 입력: 줄 목록 entries, 그 줄 셈 rows, 미션 규칙 rules, 기체 종류 vehicleClass, landingParam의 값 landingValue(모르면 비어요)예요.
  * 출력: 패턴 → 점프 대상 없음 → 종류가 다른 줄 → 지상 시작에 이륙 없음 → 착륙 없음 차례로 먼저 맞는 것과 그 줄 번호예요.
  * 실패: 빈 목록이거나 맞는 것이 없으면 None이에요.
  */
@@ -81,7 +81,7 @@ int indexOfId(const QList<MissionEntry>& entries, int id);
 bool jumpMissing(const QList<MissionEntry>& entries, int index);
 /** 두 목록이 같은 미션인지 견줘요(저장 안 됨 판정).
  * 입력: 목록 a와 b예요.
- * 출력: 줄 수, 줄마다 항목의 모든 칸(NaN끼리 같음)·패턴인지·점프 대상의 줄 자리, 패턴 줄의 json이 같으면 참이에요.
+ * 출력: 줄 수, 줄마다 항목의 모든 칸(NaN끼리는 같다고 봐요)·패턴인지·점프 대상의 줄 자리, 패턴 줄의 json이 같으면 참이에요.
  * 실패: 그 밖은 거짓이에요. id·자기 자리·기체에서 온 줄·패턴이 아닌 줄의 json은 보지 않아요.
  */
 bool sameEntries(const QList<MissionEntry>& a, const QList<MissionEntry>& b);

@@ -9,7 +9,7 @@
 namespace kgc::vehicle::firmware {
 namespace {
 using Params = std::array<double, 4>;
-// 모드 값은 PX4 px4_custom_mode.h의 주 모드·보조 모드예요. 4 Auto의 보조 3 Hold(Loiter)·4 Mission·5 Return(RTL).
+// 모드 값은 PX4 px4_custom_mode.h의 주 모드·보조 모드예요. 4 Auto의 보조 모드는 3 Hold(Loiter)·4 Mission·5 Return(RTL)이에요.
 bool flies(VehicleClass vehicleClass)
 {
     return vehicleClass == VehicleClass::Multicopter || vehicleClass == VehicleClass::FixedWing

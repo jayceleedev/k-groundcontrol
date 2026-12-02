@@ -12,7 +12,7 @@ namespace {
 using kgc::map::MapPoint;
 using kgc::map::ProjectedPoint;
 constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
-// 자리를 모르는 줄은 NaN 점이라 투영이 카메라 뒤(앞에 있지 않음)로 돌려줘요.
+// 자리를 모르는 줄은 NaN 점이라 투영이 카메라 뒤(앞에 있지 않은 점)로 돌려줘요.
 MapPoint pointOf(const RowPlace& place)
 {
     return place.known ? MapPoint{place.latDeg, place.lonDeg, place.heightM} : MapPoint{kNaN, kNaN, kNaN};
@@ -100,7 +100,7 @@ void addRoute(const OverlayInput& input, const QList<MapPoint>& points, const QL
         if (place.known && place.onPath) path.append(i);
     }
     const bool running = !input.differs && input.currentRow > 0;
-    int split = -1;   // 번호 < currentRow인 마지막 경로 줄의 path 자리
+    int split = -1;   // 번호 < currentRow인 마지막 경로 줄의 path 자리예요
     for (int k = 0; running && k < path.size(); ++k)
         if (path.at(k) + 1 < input.currentRow) split = k;
     QList<MapPoint> flown;

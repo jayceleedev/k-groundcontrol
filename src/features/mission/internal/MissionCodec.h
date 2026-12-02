@@ -8,7 +8,7 @@
 #include <expected>
 namespace kgc::mission {
 // MISSION_ITEM_INT에서 target과 mission_type을 뺀 것이에요. x·y는 선 위의 정수(전역 틀이면 도 × 1e7)예요.
-struct MissionWire {                            // MISSION_ITEM_INT에서 target과 mission_type을 뺀 것
+struct MissionWire {                            // MISSION_ITEM_INT에서 target과 mission_type을 뺀 것이에요
     std::uint16_t seq = 0, command = 0;
     std::uint8_t frame = 0, current = 0, autocontinue = 1;
     float param1 = 0, param2 = 0, param3 = 0, param4 = 0;
@@ -37,7 +37,7 @@ DecodedMission decodeMission(const kgc::vehicle::firmware::MissionRules& rules, 
  * 실패: 없어요.
  */
 bool sameMission(const kgc::vehicle::firmware::MissionRules& rules, kgc::vehicle::firmware::VehicleClass vehicleClass,
-                 const MissionPlan& draft, const QList<MissionEntry>& vehicle, bool afterUpload = false);   // afterUpload: 되읽어야 하는 줄은 명령과 자리만 견줌
+                 const MissionPlan& draft, const QList<MissionEntry>& vehicle, bool afterUpload = false);   // afterUpload면 되읽어야 하는 줄은 명령과 자리만 견줘요
 /** 보낸 뒤 한 번 되읽어야 하는지 알려요(§5.4 Q1).
  * 입력: 규칙 rules, 기체 종류 vehicleClass, 보낼 줄 entries예요.
  * 출력: 기체에서 온 것이 아닌 줄 가운데 같음 비교용 값이 없는 줄이 있으면 참이에요.

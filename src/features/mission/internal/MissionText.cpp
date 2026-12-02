@@ -195,7 +195,7 @@ QString statsText(const MissionStats& stats)
 {
     if (stats.distanceM == 0) return {};
     // 초에는 파일·기체에서 온 대기 시간(param1)이 그대로 더해져 int에 담기지 않을 만큼 클 수 있어요.
-    // qRound는 그런 수를 바꾸지 못하므로(디버그는 멈춤) 같은 반올림(0.5는 0에서 먼 쪽)을 실수로 해요. NaN이면 1분이에요.
+    // qRound는 그런 수를 바꾸지 못하므로(디버그 빌드는 멈춰요) 같은 반올림(0.5는 0에서 먼 쪽)을 실수로 해요. NaN이면 1분이에요.
     const double minutes = std::max(1.0, std::round(stats.seconds / 60));
     return missionText(QT_TRANSLATE_NOOP("Mission", "%1 · 약 %2분"))
         .arg(kgc::app::units::distanceText(stats.distanceM))

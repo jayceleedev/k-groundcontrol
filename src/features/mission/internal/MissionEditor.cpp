@@ -16,7 +16,7 @@ namespace kgc::mission {
 namespace {
 using kgc::vehicle::firmware::VehicleClass;
 constexpr double kUnknown = std::numeric_limits<double>::quiet_NaN();
-// 칸마다 견주고 NaN끼리는 같다고 봐요(모르는 자리끼리 같음).
+// 칸마다 견주고 NaN끼리는 같다고 봐요(모르는 자리끼리 같아요).
 bool samePlanPlace(const PlanPlace& a, const PlanPlace& b)
 {
     return sameNumber(a.latDeg, b.latDeg) && sameNumber(a.lonDeg, b.lonDeg) && sameNumber(a.altAmslM, b.altAmslM);

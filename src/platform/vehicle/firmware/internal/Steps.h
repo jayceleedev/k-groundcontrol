@@ -34,7 +34,7 @@ std::uint32_t px4Mode(std::uint32_t main, std::uint32_t sub);
  */
 CommandStep missionCurrentStep(int seq);
 /** 미션 시작 단계를 만들어요.
- * 입력: 시작할 항목 번호 firstSeq, 확인할 모드 목록 modes, 확인할 시동 상태 armed(보지 않으면 없음)예요.
+ * 입력: 시작할 항목 번호 firstSeq, 확인할 모드 목록 modes, 확인할 시동 상태 armed(보지 않으면 비워요)예요.
  * 출력: Long MISSION_START, param1 = firstSeq, confirmModes = modes, confirmArmed = armed인 단계예요.
  * 실패: 없어요.
  */

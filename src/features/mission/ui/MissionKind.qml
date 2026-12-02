@@ -5,8 +5,8 @@
  * 출력: 이름 "기체 종류"와 한 줄에 반씩 펌웨어(missionFirmware)·종류(missionClass) 내림 목록이에요.
  * 실패: 종류를 아는 기체가 붙어 있으면 숨어요. 편집기가 거부한 고르기는 고른 자리가 되돌아가요.
  * 흐름:
- * 1. missionFirmware — MissionEditController.chooseFirmware(자리) → MissionEditor::chooseKind(한 단계).
- * 2. missionClass — MissionEditController.chooseClass(자리) → MissionEditor::chooseKind(한 단계).
+ * 1. missionFirmware — MissionEditController.chooseFirmware(자리) → MissionEditor::chooseKind로 한 단계에 종류를 바꿔요.
+ * 2. missionClass — MissionEditController.chooseClass(자리) → MissionEditor::chooseKind로 한 단계에 종류를 바꿔요.
  */
 import QtQuick
 import Kgc.Ui

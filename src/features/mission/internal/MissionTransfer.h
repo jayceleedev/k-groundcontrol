@@ -20,15 +20,15 @@ struct TransferResult {
  * 출력: 진행(progressed)과 끝(finished)이에요. 기계가 없으면 받은 메시지를 모두 버려요.
  * 실패: 송신 문이 없으면 Failed·Gone으로 끝나요. 송신 실패는 답 없음과 같아 시간이 다 되면 다시 보내요.
  */
-class MissionTransfer : public QObject {        // MissionProtocol 하나를 Timeout·VehicleSender·메시지 거르기로 감쌈
+class MissionTransfer : public QObject {        // MissionProtocol 하나를 Timeout·VehicleSender·메시지 거르기로 감싸요
     Q_OBJECT
 public:
     MissionTransfer(kgc::vehicle::registry::Vehicle& vehicle, QObject* parent);
-    bool busy() const;                          // 기계가 있고 끝나지 않음
-    void start(MissionProtocol protocol, MissionTransferKind kind, kgc::app::job::Job* job);   // Job은 부르는 쪽 것. 진행률과 취소만 쓴다
+    bool busy() const;                          // 기계가 있고 끝나지 않았으면 참이에요
+    void start(MissionProtocol protocol, MissionTransferKind kind, kgc::app::job::Job* job);   // Job은 부르는 쪽 것이에요. 진행률과 취소만 써요
     void receive(const __mavlink_message& message);
 signals:
-    void progressed(int done, int total);       // 선 위의 수
+    void progressed(int done, int total);       // 선 위의 수예요
     void finished(const kgc::mission::TransferResult& result);
 private:
     void run(const QList<ProtocolStep>& steps);

@@ -9,10 +9,10 @@
  * 실패: 편집이 꺼져 있거나 영역 고르기 중이면 표식 위의 누름도 지도로 가요. 편집기가 거부한 고침은 아무것도 바꾸지 않아요.
  *       이 부품이 없어지면 끌던 것은 원래 자리로 돌아가요.
  * 흐름:
- * 1. mapPane.ownerTapped — 빈 곳 누르기(10 px 안의 빠른 둘째 누름은 버림) → MissionEditController.addAt.
- * 2. missionTap — 표식이면 select, 손잡이면 insertBefore(손잡이 화면 점의 땅 점).
- * 3. missionDrag — 표식·H는 beginDrag, 손잡이는 beginInsertDrag → 움직일 때마다 dragTo → 놓으면 endDrag(true).
- * 4. missionKeys — Delete·Backspace는 remove, Ctrl+Z·Ctrl+Shift+Z·Ctrl+Y는 undo·redo, Esc는 끌기 취소나 leave.
+ * 1. mapPane.ownerTapped — 빈 곳을 누르면(10 px 안의 빠른 둘째 누름은 버려요) MissionEditController.addAt으로 점을 넣어요.
+ * 2. missionTap — 표식이면 select로 고르고, 손잡이면 insertBefore(손잡이 화면 점의 땅 점)로 점을 넣어요.
+ * 3. missionDrag — 표식·H는 beginDrag, 손잡이는 beginInsertDrag로 시작하고, 움직일 때마다 dragTo, 놓으면 endDrag(true)를 불러요.
+ * 4. missionKeys — Delete·Backspace는 remove, Ctrl+Z·Ctrl+Shift+Z·Ctrl+Y는 undo·redo, Esc는 끌기 취소나 leave를 불러요.
  */
 import QtQuick
 import QtQuick.Shapes

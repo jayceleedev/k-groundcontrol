@@ -34,7 +34,7 @@ RowKind rowKindAt(const QList<MissionEntry>& entries, qsizetype index)
         return RowKind::Waypoint;
     return RowKind::Other;
 }
-// 첫 비행 줄(93 지연은 건너뜀)의 자리예요. 없으면 -1이에요.
+// 첫 비행 줄(93 지연은 건너뛰어요)의 자리예요. 없으면 -1이에요.
 qsizetype firstFlyingIndex(const QList<MissionEntry>& entries)
 {
     for (qsizetype i = 0; i < entries.size(); ++i)

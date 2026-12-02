@@ -79,7 +79,7 @@ void MissionEditor::Private::finishDrag(bool keep)
     announce(before, false);
     reconcile();
 }
-// index에 새 웨이포인트(고도는 물려받음, 자기 자리)를 넣고 그 id를 돌려줘요.
+// index에 새 웨이포인트(고도는 물려받고 자기 자리예요)를 넣고 그 id를 돌려줘요.
 int MissionEditor::Private::insertAt(int index, double latDeg, double lonDeg, MissionDraft& next) const
 {
     MissionEntry entry;

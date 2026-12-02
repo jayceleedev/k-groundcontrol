@@ -8,9 +8,9 @@
  *       탭은 칸 높이 그대로이고 스크롤하는 것은 가운데뿐이라, 발은 늘 다 보이고 줄이 생겨도 목록의 위 끝은 움직이지 않아요.
  * 실패: 기체가 없으면 단추 줄이, 글이 없으면 그 줄이 숨어요. 흐린 보내기에 마우스를 올리면 이유를 풍선으로 보여요.
  * 흐름:
- * 1. missionEdit — takeKeys → MissionEditController.enter 또는 leave.
- * 2. missionTabSend — takeKeys → MissionController.send(sysid) → MissionService::send(빈 초안이면 지우기 물음).
- * 3. missionReadAgain — takeKeys → MissionController.read(sysid, false) → MissionService::read.
+ * 1. missionEdit — takeKeys → MissionEditController.enter 또는 leave로 편집을 켜거나 꺼요.
+ * 2. missionTabSend — takeKeys → MissionController.send(sysid) → MissionService::send로 보내요(빈 초안이면 대신 지울지 물어요).
+ * 3. missionReadAgain — takeKeys → MissionController.read(sysid, false) → MissionService::read로 다시 받아요.
  * 4. missionJob의 취소 — Job::cancel, 받은 초점은 takeKeys로 지도에 돌려요.
  */
 import QtQuick

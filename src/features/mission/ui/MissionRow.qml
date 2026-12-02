@@ -7,9 +7,9 @@
  *       고른 줄은 옅은 바탕이고, 편집 중이면 그 줄에 위·아래·삭제 단추가 보여요. 좁으면 값이 먼저 줄어요.
  * 실패: 편집이 꺼져 있으면 줄 단추와 이륙 추가가 숨고 끝 고르기는 흐려요. 줄 고르기는 늘 돼요.
  * 흐름:
- * 1. 줄을 누름 — takeKeys(열린 입력란은 자기 줄에 확정) → MissionEditController.select(rowId).
- * 2. missionRowUp·missionRowDown·missionRowDelete — takeKeys → move(rowId, ∓1)·remove(rowId).
- * 3. missionEndChoice — chooseEnd(자리), missionAddTakeoff — takeKeys → addTakeoff.
+ * 1. 줄을 누름 — takeKeys(열린 입력란은 자기 줄에 확정돼요) → MissionEditController.select(rowId)로 골라요.
+ * 2. missionRowUp·missionRowDown·missionRowDelete — takeKeys → move(rowId, ∓1)·remove(rowId)로 옮기거나 지워요.
+ * 3. missionEndChoice는 chooseEnd(자리)로 끝을 고르고, missionAddTakeoff는 takeKeys → addTakeoff로 이륙을 넣어요.
  */
 import QtQuick
 import QtQuick.Layouts

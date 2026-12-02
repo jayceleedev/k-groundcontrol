@@ -15,7 +15,7 @@ namespace kgc::mission {
  *       글은 읽을 때마다 그때 언어로 만들어요.
  * 실패: 없어요.
  */
-class MissionRowModel : public QAbstractListModel {      // 초안 줄과 가짜 줄 둘
+class MissionRowModel : public QAbstractListModel {      // 초안 줄과 가짜 줄 둘을 보여요
     Q_OBJECT
 public:
     /** 모델의 역할이에요. 입력: 없어요. 출력: Qt::UserRole + 1부터 차례인 번호예요. 실패: 없어요. */
@@ -26,7 +26,7 @@ public:
      * 실패: 없어요.
      */
     MissionRowModel(MissionEditor& editor, QObject* parent);
-    /** 줄 수를 읽어요. 입력: 부모 parent(목록이라 늘 빈 것). 출력: 가짜 줄을 더한 줄 수예요. 실패: 부모가 있으면 0이에요. */
+    /** 줄 수를 읽어요. 입력: 부모 parent예요(목록이라 늘 비어요). 출력: 가짜 줄을 더한 줄 수예요. 실패: 부모가 있으면 0이에요. */
     int rowCount(const QModelIndex& parent = {}) const override;
     /** 역할 값을 읽어요. 입력: 줄 index와 역할 role이에요. 출력: 그 줄의 값이에요(글은 지금 언어). 실패: 범위 밖이나 모르는 역할은 빈 값이에요. */
     QVariant data(const QModelIndex& index, int role) const override;
@@ -37,10 +37,10 @@ private:
     struct Snapshot {
         QList<MissionEntry> entries;
         MissionRows rows;
-        bool relative = false;              // relativeTakeoff(rules, 종류)
+        bool relative = false;              // relativeTakeoff(rules, 종류)의 값이에요
         double minAltitudeM = 0, maxAltitudeM = 0;
-        int currentRow = 0;                 // 강조할 지금 줄, 0 = 없음
-        QList<int> ids;                     // 모델 줄마다의 rowId
+        int currentRow = 0;                 // 강조할 지금 줄이에요. 0 = 없음
+        QList<int> ids;                     // 모델 줄마다의 rowId예요
     };
     Snapshot snapshot() const;
     static QVariant valueOf(const Snapshot& snapshot, int row, int role);

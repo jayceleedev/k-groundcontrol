@@ -77,7 +77,7 @@ RowPlace takeoffRowPlace(const QList<MissionEntry>& entries, const PlaceInput& i
     place.draggable = place.known;
     return place;
 }
-// 자동 착륙: 멀티콥터는 앞에서 가장 가까운 경로 줄(이륙 포함)의 자리, 없으면 H. 그 밖 종류는 H예요.
+// 자동 착륙: 멀티콥터는 앞에서 가장 가까운 경로 줄(이륙 포함)의 자리이고, 없으면 H예요. 그 밖 종류는 H예요.
 RowPlace automaticLandingPlace(const QList<RowPlace>& before, const PlaceInput& input)
 {
     if (input.vehicleClass == VehicleClass::Multicopter) {

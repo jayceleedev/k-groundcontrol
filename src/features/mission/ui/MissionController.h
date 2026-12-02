@@ -17,7 +17,7 @@
 namespace kgc::vehicle::registry { class Vehicle; }
 namespace kgc::mission {
 /** 활성 기체의 미션 동기·전송·결과·시작을 상단바·미션 탭·편집 띠의 표시값으로 옮기고 MissionService를 불러요.
- * 입력: 전역 편집기(serviceChanged마다 그 서비스와 Job에 다시 묶어요, 초안·관계·고른 줄·끌기), 상단바 슬롯(시작 단추 숨김),
+ * 입력: 전역 편집기(serviceChanged마다 그 서비스와 Job에 다시 묶어요, 초안·관계·고른 줄·끌기), 상단바 슬롯(시작 단추를 숨길 때 써요),
  *       기체 등록부의 vehicleRemoved, 묶인 기체의 시동이에요.
  * 출력: 상태 줄·전송 글·결과 줄과 그 색, 보내기·받기·지우기·취소를 누를 수 있는지와 흐린 이유, 진행 Job,
  *       시작 단추·여기부터의 글·누름·흐린 이유, 진행 글 "WP n / 전체", 토스트 글이에요.
@@ -55,7 +55,7 @@ class MissionController : public QObject {
     Q_PROPERTY(QString resultText READ resultText NOTIFY resultChanged)
     Q_PROPERTY(QString resultLevel READ resultLevel NOTIFY resultChanged)
 public:
-    /** 입력: 전역 편집기(부모)와 상단바 슬롯(시작 단추 숨김)이에요. 출력: 편집기가 소유하고 그 서비스에 묶인 컨트롤러예요. 실패: 두 번 만들면 프로그래밍 오류예요. */
+    /** 입력: 전역 편집기(부모)와 상단바 슬롯(시작 단추를 숨길 때 써요)이에요. 출력: 편집기가 소유하고 그 서비스에 묶인 컨트롤러예요. 실패: 두 번 만들면 프로그래밍 오류예요. */
     MissionController(MissionEditor& editor, kgc::ui::TopbarSlot& topbar);
     /** 입력: QML 엔진과 스크립트 엔진이에요. 출력: C++가 소유하는 싱글턴이에요. 실패: 등록 전 호출은 프로그래밍 오류예요. */
     static MissionController* create(QQmlEngine* engine, QJSEngine* scriptEngine);
@@ -92,7 +92,7 @@ public:
     QString startHint() const;
     /** 입력: 없어요. 출력: 누르면 할 일(MissionAction 값; 누를 때 기억해요)이에요. 실패: 기체가 없거나 숨으면 None(0)이에요. */
     int startAction() const { return int(startState().action); }
-    /** 입력: 없어요. 출력: 기체가 있고 초안 줄을 골랐고 종류가 시작을 지원하면 참("길게 눌러 여기부터"가 보임)이에요. 실패: 없어요. */
+    /** 입력: 없어요. 출력: 기체가 있고 초안 줄을 골랐고 종류가 시작을 지원하면 참("길게 눌러 여기부터"가 보여요)이에요. 실패: 없어요. */
     bool goFromShown() const { return !goFromState().hidden; }
     /** 입력: 없어요. 출력: 여기부터를 누를 수 있으면 참이에요. 실패: 보이지 않으면 거짓이에요. */
     bool canGoFrom() const { return goFromShown() && goFromState().block == MissionBlock::None; }
@@ -111,16 +111,16 @@ public:
     /** 입력: 없어요. 출력: 결과 줄의 색 "danger"(실패) 또는 "normal"이에요. 실패: 결과가 없으면 빈 글이에요. */
     QString resultLevel() const;
 
-    /** 초안을 활성 기체로 보내요(띠·탭의 "보내기", 보낼지 물음).
+    /** 초안을 활성 기체로 보내요(띠·탭의 "보내기"와 보낼지 물음에서 불러요).
      * 입력: 누른 단추의 기체 sysid예요.
      * 출력: 보내기를 시작했거나 빈 초안이라 지우기 물음을 청했으면(clearWanted) 참이에요.
      * 실패: 그 기체가 지금 활성이 아니면 아무것도 안 하고 거짓이에요. 서비스가 거부하면 "미션 보내기 실패. <이유>" 토스트이고 거짓이에요.
      * 흐름:
-     *   1. 빈 초안이면 clearWanted를 내요(지우기 물음).
+     *   1. 빈 초안이면 clearWanted를 내요(지울지 물음을 열게 해요).
      *   2. MissionService::send(MissionEditor::plan()) — 검사하고 보내기를 시작해요.
      *   3. 거부면 toast(o6 + 이유, 줄은 refusedRow)예요.
      */
-    Q_INVOKABLE bool send(int sysid);                 // 빈 초안이면 clearWanted
+    Q_INVOKABLE bool send(int sysid);                 // 빈 초안이면 clearWanted를 내요
     /** 기체 미션을 받아요(메뉴 "기체에서 받기", 탭 "다시 받기").
      * 입력: 누른 단추의 기체 sysid와 받은 목록을 초안으로 가져올지 take(메뉴)예요.
      * 출력: 목록을 가져왔거나 받기를 시작했으면 참이에요.
@@ -140,9 +140,9 @@ public:
      *   2. 거부면 toast(o6c + 이유)예요.
      */
     Q_INVOKABLE bool clear(int sysid);
-    /** 시작 단추의 할 일(시작·공중 시작·이어가기)을 해요(상단바 시작 단추를 길게 누름).
+    /** 시작 단추의 할 일(시작·공중 시작·이어가기)을 해요(상단바 시작 단추를 길게 누르면 불러요).
      * 입력: 누르기 시작한 때의 기체 sysid, 시동 armed, 할 일 action(MissionAction 값), 기체 목록 판 revision이에요.
-     * 출력: 단계를 보내기 시작했으면 참이에요. 실패는 끝난 뒤 토스트로 와요(늦은 기체 글은 같은 토스트에 한 줄 더).
+     * 출력: 단계를 보내기 시작했으면 참이에요. 실패는 끝난 뒤 토스트로 와요(늦은 기체 글은 같은 토스트에 한 줄 더 붙여요).
      * 실패: 넷 가운데 하나라도 지금과 다르면 아무것도 보내지 않고 거짓이에요. 서비스가 거부하면 "<동작> 실패. <이유>" 토스트예요.
      * 흐름:
      *   1. 기체·시동·할 일·목록 판이 누른 때와 같은지 봐요.
@@ -192,17 +192,17 @@ private:
     void appendReason(MissionAction action, const QString& reason);
     inline static QPointer<MissionController> instance_;   // 지워지면 저절로 비어요(FlyController와 같은 방식)
     MissionEditor& editor_;
-    kgc::ui::TopbarSlot& topbar_;                       // 시작 단추를 숨기는 상단바 슬롯
+    kgc::ui::TopbarSlot& topbar_;                       // 시작 단추를 숨기는 상단바 슬롯이에요
     QPointer<MissionService> service_;
     QPointer<kgc::app::job::Job> job_;
     QList<QMetaObject::Connection> serviceLinks_;
     QList<QMetaObject::Connection> jobLinks_;
     QVariantList state_;
-    MissionTransferKind runningKind_ = MissionTransferKind::Download;   // 도는 전송의 종류(transferStarted)
-    std::optional<MissionTransferKind> goneKind_;       // 사용자의 전송 중 사라진 기체의 결과
-    bool takeWaiting_ = false;                          // 사용자 받기가 끝나면 초안으로 할 것
-    bool takeAfterDrag_ = false;                        // 끌기가 끝나면 초안으로 할 것
-    std::optional<MissionAction> appendable_;           // 기체 글을 덧붙일 수 있는 실패 토스트의 동작
-    QString appendableText_;                            // 그 토스트의 글
+    MissionTransferKind runningKind_ = MissionTransferKind::Download;   // 도는 전송의 종류예요(transferStarted에서 받아요)
+    std::optional<MissionTransferKind> goneKind_;       // 사용자의 전송 중에 기체가 사라졌으면 그 전송 종류를 둬 결과 줄에 써요
+    bool takeWaiting_ = false;                          // 참이면 사용자 받기가 끝날 때 목록을 초안으로 가져와요
+    bool takeAfterDrag_ = false;                        // 참이면 끌기가 끝날 때 목록을 초안으로 가져와요
+    std::optional<MissionAction> appendable_;           // 기체 글을 덧붙일 수 있는 실패 토스트의 동작이에요
+    QString appendableText_;                            // 그 토스트의 글이에요
 };
 }

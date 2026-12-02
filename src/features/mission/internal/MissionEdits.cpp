@@ -77,7 +77,7 @@ void adaptTakeoff(QList<MissionEntry>& entries, const MissionRules& rules, Vehic
     if (!keepPitch) item.param1 = newItem(takeoff, vehicleClass, kFirstAltitudeM).param1;
     entries.first().fromVehicle = false;
 }
-// ③ 종류가 다른 줄: 이륙 명령이 다르거나 고정익 22의 피치가 없음, 내지 않는 끝이에요.
+// ③ 종류가 다른 줄: 이륙 명령이 다르거나, 고정익 22의 피치가 없거나, 내지 않는 끝인 줄이에요.
 int wrongKindRow(const QList<MissionEntry>& entries, const MissionRows& rows, const MissionRules& rules, VehicleClass vehicleClass)
 {
     if (rows.kinds.first() == RowKind::Takeoff) {

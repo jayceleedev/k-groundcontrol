@@ -1,3 +1,4 @@
+// [0.7.0 2.9] specs/features/0.7.0-mission-code.md
 // [0.6.1 5.13 T7] specs/features/0.6.1-map-tilt.md
 // [0.6.0 5.8] specs/features/0.6.0-fly.md
 // [0.5.0 S5] specs/features/0.5.0-map.md
@@ -73,6 +74,11 @@ ThemeBase {
     mapShadow: "#59000000"
     flyTarget: "#d946ef"
     flyLoiter: "#d946ef"
+    missionLine: "#22d3ee"
+    missionMark: "#0e7490"
+    missionMarkInk: "#ffffff"
+    missionSelected: "#f8fafc"
+    missionCurrent: "#16a34a"
     order: 40
     dark: true
     glass: true

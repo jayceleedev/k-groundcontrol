@@ -60,3 +60,9 @@ stack-2 outline/stack-2
 eraser outline/eraser
 download outline/download
 badge-3d outline/badge-3d
+arrow-back-up outline/arrow-back-up
+arrow-forward-up outline/arrow-forward-up
+trash outline/trash
+upload outline/upload
+pencil outline/pencil
+lock outline/lock

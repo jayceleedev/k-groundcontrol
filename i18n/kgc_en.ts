@@ -3510,5 +3510,241 @@
         <source>폴더 없음, 저장 공간 부족 또는 쓰기 금지</source>
         <translation>The folder is missing, full or write-protected</translation>
     </message>
+    <message>
+        <source>이륙</source>
+        <translation>Takeoff</translation>
+    </message>
+    <message>
+        <source>VTOL 이륙</source>
+        <translation>VTOL takeoff</translation>
+    </message>
+    <message>
+        <source>웨이포인트</source>
+        <translation>Waypoint</translation>
+    </message>
+    <message>
+        <source>RTL</source>
+        <translation>RTL</translation>
+    </message>
+    <message>
+        <source>착륙</source>
+        <translation>Land</translation>
+    </message>
+    <message>
+        <source>VTOL 착륙 지점</source>
+        <translation>VTOL landing point</translation>
+    </message>
+    <message>
+        <source>명령 %1</source>
+        <translation>Command %1</translation>
+    </message>
+    <message>
+        <source>착륙 지점</source>
+        <translation>Landing point</translation>
+    </message>
+    <message>
+        <source>제자리</source>
+        <translation>Hold position</translation>
+    </message>
+    <message>
+        <source>선회</source>
+        <translation>Circle</translation>
+    </message>
+    <message>
+        <source>RTL (홈에서 선회)</source>
+        <translation>RTL (circles at home)</translation>
+    </message>
+    <message>
+        <source>없음</source>
+        <translation>None</translation>
+    </message>
+    <message>
+        <source>끝나면</source>
+        <translation>When finished</translation>
+    </message>
+    <message>
+        <source>패턴 (편집 불가)</source>
+        <translation>Pattern (not editable)</translation>
+    </message>
+    <message>
+        <source>%1 · 약 %2분</source>
+        <translation>%1 · about %2 min</translation>
+    </message>
+    <message>
+        <source>%1번 항목은 다른 기체 종류용. 삭제 또는 교체</source>
+        <translation>Item %1 is for another vehicle type. Delete or replace it</translation>
+    </message>
+    <message>
+        <source>첫 항목이 이 기체용 이륙이 아님. 지상에서 시작 불가</source>
+        <translation>The first item is not a takeoff for this vehicle. Cannot start on the ground</translation>
+    </message>
+    <message>
+        <source>착륙 항목 없음. 기체가 거부할 수 있음 (%1)</source>
+        <translation>No landing item. The vehicle may refuse this mission (%1)</translation>
+    </message>
+    <message>
+        <source>미션 보내기 실패</source>
+        <translation>Could not send the mission</translation>
+    </message>
+    <message>
+        <source>미션 받기 실패</source>
+        <translation>Could not download the mission</translation>
+    </message>
+    <message>
+        <source>미션 지우기 실패</source>
+        <translation>Could not clear the mission</translation>
+    </message>
+    <message>
+        <source>기체 미션 비어 있음</source>
+        <translation>The vehicle mission is empty</translation>
+    </message>
+    <message>
+        <source>기체에 항목 %1개</source>
+        <translation>Items on the vehicle: %1</translation>
+    </message>
+    <message>
+        <source>기체 미션 아직 모름</source>
+        <translation>Vehicle mission not known yet</translation>
+    </message>
+    <message>
+        <source>기체 미션 받는 중 %1 / %2</source>
+        <translation>Downloading the vehicle mission %1 / %2</translation>
+    </message>
+    <message>
+        <source>기체 미션 받는 중</source>
+        <translation>Downloading the vehicle mission</translation>
+    </message>
+    <message>
+        <source>보내기 취소 중</source>
+        <translation>Cancelling the send</translation>
+    </message>
+    <message>
+        <source>기체 미션 확인 중</source>
+        <translation>Checking the vehicle mission</translation>
+    </message>
+    <message>
+        <source>기체 미션 지우는 중</source>
+        <translation>Clearing the vehicle mission</translation>
+    </message>
+    <message>
+        <source>기체로 보내는 중 %1 / %2</source>
+        <translation>Sending to the vehicle %1 / %2</translation>
+    </message>
+    <message>
+        <source>기체로 보내는 중</source>
+        <translation>Sending to the vehicle</translation>
+    </message>
+    <message>
+        <source>기체에 일부만 저장됐을 수 있음</source>
+        <translation>The vehicle may hold only a part</translation>
+    </message>
+    <message>
+        <source>기체 미션 받기 실패</source>
+        <translation>Could not download the vehicle mission</translation>
+    </message>
+    <message>
+        <source>기체가 미션 거부</source>
+        <translation>The vehicle refused the mission</translation>
+    </message>
+    <message>
+        <source>기체가 미션 거부: %1</source>
+        <translation>The vehicle refused the mission: %1</translation>
+    </message>
+    <message>
+        <source>기체에 미션 없음</source>
+        <translation>No mission on the vehicle</translation>
+    </message>
+    <message>
+        <source>기체와 같음</source>
+        <translation>Same as on the vehicle</translation>
+    </message>
+    <message>
+        <source>이 미션은 기체에 없음</source>
+        <translation>This mission is not on the vehicle</translation>
+    </message>
+    <message>
+        <source>보내지 않은 변경 있음</source>
+        <translation>Unsent changes</translation>
+    </message>
+    <message>
+        <source>%1 / %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>기체 없음</source>
+        <translation>No vehicle</translation>
+    </message>
+    <message>
+        <source>미션 진행 중. 일시정지 또는 시동 끄기 후 보내기 가능</source>
+        <translation>Mission running. Can be sent after pausing or disarming</translation>
+    </message>
+    <message>
+        <source>보내기 완료</source>
+        <translation>Sent</translation>
+    </message>
+    <message>
+        <source>받기 완료</source>
+        <translation>Download complete</translation>
+    </message>
+    <message>
+        <source>지우기 완료</source>
+        <translation>Cleared</translation>
+    </message>
+    <message>
+        <source>받기 취소 완료</source>
+        <translation>Download cancelled</translation>
+    </message>
+    <message>
+        <source>보내기 취소 완료. 기체 미션 아직 모름</source>
+        <translation>Sending cancelled. Vehicle mission not known yet</translation>
+    </message>
+    <message>
+        <source>보내기 취소 완료. 기체 미션 비어 있음</source>
+        <translation>Sending cancelled. The vehicle mission is empty</translation>
+    </message>
+    <message>
+        <source>보내기 취소 완료. 기체에 항목 %1개</source>
+        <translation>Sending cancelled. Items on the vehicle: %1</translation>
+    </message>
+    <message>
+        <source>미션: %1</source>
+        <translation>Mission: %1</translation>
+    </message>
+    <message>
+        <source>멀티콥터</source>
+        <translation>Multicopter</translation>
+    </message>
+    <message>
+        <source>비행기</source>
+        <translation>Plane</translation>
+    </message>
+    <message>
+        <source>VTOL</source>
+        <translation>VTOL</translation>
+    </message>
+    <message>
+        <source>기타</source>
+        <translation>Other</translation>
+    </message>
+    <message>
+        <source>이륙 없음</source>
+        <translation>No takeoff</translation>
+    </message>
+    <message>
+        <source>유도 비행 한계 %1~%2 m 밖</source>
+        <translation>Outside the guided limits %1–%2 m</translation>
+    </message>
+    <message>
+        <source>미션 파일 열기 실패</source>
+        <translation>Could not open the mission file</translation>
+    </message>
+    <message>
+        <source>미션 파일 저장 실패</source>
+        <translation>Could not save the mission file</translation>
+    </message>
+    <message>
+        <source>파일 저장 완료</source>
+        <translation>Saved to file</translation>
+    </message>
 </context>
 </TS>

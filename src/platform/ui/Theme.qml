@@ -1,3 +1,4 @@
+// [0.7.0 2.9] specs/features/0.7.0-mission-code.md
 // [0.6.1 5.13 T7] specs/features/0.6.1-map-tilt.md
 // [0.6.0 5.8] specs/features/0.6.0-fly.md
 // [0.5.0 S5] specs/features/0.5.0-map.md
@@ -169,6 +170,23 @@ QtObject {
     readonly property int mapLabelGap: Math.round(4 * uiScale)
     // 비행 명령 실패 토스트를 보여 주는 시간이에요(밀리초).
     readonly property int flyToastMs: 6000
+    // 미션 표식·기체 미션 점·끼워 넣기 손잡이의 크기, 경로 선 두께, 방향 화살표 크기예요.
+    readonly property int missionMarkSize: Math.round(24 * uiScale)
+    readonly property int missionDotSize: Math.round(8 * uiScale)
+    readonly property int missionHandleSize: Math.round(16 * uiScale)
+    readonly property int missionLineWidth: Math.round(3 * uiScale)
+    readonly property int missionArrowSize: Math.round(7 * uiScale)
+    // 표식·손잡이를 누를 수 있는 거리와, 손잡이를 두는 가장 짧은 구간의 화면 길이예요.
+    readonly property int missionMarkReach: Math.round(22 * uiScale)
+    readonly property int missionHandleReach: Math.round(14 * uiScale)
+    readonly property int missionHandleMinLength: Math.round(60 * uiScale)
+    // 미션 탭 줄 높이, 상단바 미션 메뉴 폭, 상단바 미션 이름의 가장 긴 폭이에요.
+    readonly property int missionRowHeight: Math.round(34 * uiScale)
+    readonly property int missionMenuWidth: Math.round(260 * uiScale)
+    readonly property int missionTitleWidth: Math.round(150 * uiScale)
+    // 지난 구간 선의 불투명도와 미션 토스트(실패, 파일 저장 성공)를 보여 주는 시간(밀리초)이에요.
+    readonly property real missionFlownOpacity: 0.35
+    readonly property int missionToastMs: 6000
     // ThemeSwitcher만 current를 바꿔요. 부품은 Theme의 토큰만 읽어요.
     property ThemeBase current: Light {}
     readonly property color series1: current.series1
@@ -240,6 +258,11 @@ QtObject {
     readonly property color mapShadow: current.mapShadow
     readonly property color flyTarget: current.flyTarget
     readonly property color flyLoiter: current.flyLoiter
+    readonly property color missionLine: current.missionLine
+    readonly property color missionMark: current.missionMark
+    readonly property color missionMarkInk: current.missionMarkInk
+    readonly property color missionSelected: current.missionSelected
+    readonly property color missionCurrent: current.missionCurrent
     readonly property int order: current.order
     readonly property bool dark: current.dark
     readonly property bool glass: current.glass

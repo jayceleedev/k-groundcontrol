@@ -1,3 +1,4 @@
+// [0.7.0 2.9] specs/features/0.7.0-mission-code.md
 // [0.6.1 5.13 T7] specs/features/0.6.1-map-tilt.md
 // [0.6.0 5.8] specs/features/0.6.0-fly.md
 // [0.5.0 S5] specs/features/0.5.0-map.md
@@ -83,6 +84,12 @@ QtObject {
     // 여기로 가기 목표 표식·미리 보기와 선회 원 색이에요. 위성 사진 위에서 보이는 마젠타(항공 계기의 항법 목표 관례 색)이고 네 테마가 같은 값을 줘요.
     required property color flyTarget
     required property color flyLoiter
+    // 미션의 선·기둥·화살표·점, 표식 바탕과 테두리·번호, 고른 표식 바탕, 지금 항목 색이에요. 네 테마가 같은 값을 줘요.
+    required property color missionLine
+    required property color missionMark
+    required property color missionMarkInk
+    required property color missionSelected
+    required property color missionCurrent
     required property int order
     required property bool dark
     required property bool glass

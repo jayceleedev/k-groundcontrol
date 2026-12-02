@@ -1,12 +1,23 @@
+// [0.7.0 6.2 T13] specs/features/0.7.0-mission-code.md
 // [0.7.0 6.2] specs/features/0.7.0-mission-code.md
 // [0.7.0 7.1 7.2 7.3] specs/features/0.7.0-mission.md
 #include "MissionText.h"
+#include "MissionEdits.h"
+#include "MissionRows.h"
+#include <kgc/app/units/Units.h>
+#include <kgc/comm/mavlink/Mavlink.h>
 #include <kgc/mission/Errors.h>
 #include <kgc/vehicle/command/Errors.h>
 #include <QCoreApplication>
+#include <QStringList>
+#include <algorithm>
+#include <cmath>
+#include <limits>
 namespace kgc::mission {
 namespace {
 using kgc::vehicle::command::StepError;
+using kgc::vehicle::firmware::EndWithoutItem;
+QString missionText(const char* key) { return QCoreApplication::translate("Mission", key); }
 // 글 id는 기능 스펙 §7.2예요. 줄을 모를 때 따로 있는 글(w3·er17b·er18b)은 rowKnown으로 골라요.
 const char* failureKey(MissionError error, bool rowKnown)
 {
@@ -110,5 +121,108 @@ QString missionErrorName(kgc::app::errors::ErrorCode error)
     if (error.module == kgc::vehicle::command::kModuleId) return stepName(static_cast<StepError>(error.code));
     if (error.module != kModuleId) return {};
     return missionName(static_cast<MissionError>(error.code));
+}
+QString commandTitle(std::uint16_t command)
+{
+    switch (command) {
+    case MAV_CMD_NAV_TAKEOFF: return missionText(QT_TRANSLATE_NOOP("Mission", "이륙"));
+    case MAV_CMD_NAV_VTOL_TAKEOFF: return missionText(QT_TRANSLATE_NOOP("Mission", "VTOL 이륙"));
+    case MAV_CMD_NAV_WAYPOINT: return missionText(QT_TRANSLATE_NOOP("Mission", "웨이포인트"));
+    case MAV_CMD_NAV_RETURN_TO_LAUNCH: return missionText(QT_TRANSLATE_NOOP("Mission", "RTL"));
+    case MAV_CMD_NAV_LAND: return missionText(QT_TRANSLATE_NOOP("Mission", "착륙"));
+    case MAV_CMD_NAV_VTOL_LAND: return missionText(QT_TRANSLATE_NOOP("Mission", "VTOL 착륙 지점"));
+    default: return missionText(QT_TRANSLATE_NOOP("Mission", "명령 %1")).arg(command);
+    }
+}
+QString endTitle(std::uint16_t command, EndWithoutItem none)
+{
+    switch (command) {
+    case MAV_CMD_NAV_RETURN_TO_LAUNCH: return missionText(QT_TRANSLATE_NOOP("Mission", "RTL"));
+    case MAV_CMD_NAV_VTOL_LAND: return missionText(QT_TRANSLATE_NOOP("Mission", "VTOL 착륙 지점"));
+    case MAV_CMD_NAV_LAND:
+        // 끝 항목 없이도 선회하거나 돌아오는 기체에서 21은 그 점에 내리는 것이라 "착륙 지점"이라 불러요.
+        return none == EndWithoutItem::Circle || none == EndWithoutItem::Rtl ? missionText(QT_TRANSLATE_NOOP("Mission", "착륙 지점"))
+                                                                              : missionText(QT_TRANSLATE_NOOP("Mission", "착륙"));
+    case 0:
+        switch (none) {
+        case EndWithoutItem::Hover: return missionText(QT_TRANSLATE_NOOP("Mission", "제자리"));
+        case EndWithoutItem::Circle: return missionText(QT_TRANSLATE_NOOP("Mission", "선회"));
+        case EndWithoutItem::Rtl: return missionText(QT_TRANSLATE_NOOP("Mission", "RTL (홈에서 선회)"));
+        case EndWithoutItem::Unknown: return missionText(QT_TRANSLATE_NOOP("Mission", "없음"));
+        }
+        return {};
+    default: return {};
+    }
+}
+QString rowTitle(const MissionEntry& entry, RowKind kind)
+{
+    switch (kind) {
+    case RowKind::Takeoff:
+    case RowKind::Other: return commandTitle(entry.item.command);
+    case RowKind::Waypoint: return missionText(QT_TRANSLATE_NOOP("Mission", "웨이포인트"));
+    case RowKind::End: return missionText(QT_TRANSLATE_NOOP("Mission", "끝나면"));
+    case RowKind::Locked: return missionText(QT_TRANSLATE_NOOP("Mission", "패턴 (편집 불가)"));
+    }
+    return {};
+}
+QString rowValue(const QList<MissionEntry>& entries, int index, RowKind kind, bool relative)
+{
+    if (index < 0 || index >= entries.size() || kind == RowKind::End || kind == RowKind::Locked) return {};
+    const MissionEntry& entry = entries.at(index);
+    const auto& item = entry.item;
+    if (altitudeEditable(entry, kind) || (kind == RowKind::Takeoff && relative))
+        return std::isfinite(item.param7) ? kgc::app::units::lengthNumber(item.param7) + QStringLiteral(" m") : QStringLiteral("—");
+    QList<double> values{item.param1, item.param2, item.param3, item.param4, item.param5, item.param6, item.param7};
+    // 점프 줄의 첫 수는 기체 번호가 아니라 대상 줄의 지금 번호라, 줄이 옮겨져도 같은 줄을 가리켜요.
+    if (item.command == MAV_CMD_DO_JUMP) {
+        const int target = indexOfId(entries, entry.jumpTarget);
+        values[0] = target >= 0 ? target + 1 : std::numeric_limits<double>::quiet_NaN();
+    }
+    while (!values.isEmpty() && (values.last() == 0 || std::isnan(values.last()))) values.removeLast();
+    QStringList parts;
+    for (const double value : std::as_const(values))
+        parts << (std::isnan(value) ? QStringLiteral("—") : QString::number(value, 'g', 10));
+    return parts.join(QStringLiteral(", "));
+}
+bool relativeTakeoff(const kgc::vehicle::firmware::MissionRules& rules, kgc::vehicle::firmware::VehicleClass vehicleClass)
+{
+    using kgc::vehicle::firmware::VehicleClass;
+    return vehicleClass == VehicleClass::Vtol
+        && rules.takeoffPlace(vehicleClass, MAV_CMD_NAV_VTOL_TAKEOFF) == kgc::vehicle::firmware::TakeoffPlace::Ignored;
+}
+QString statsText(const MissionStats& stats)
+{
+    if (stats.distanceM == 0) return {};
+    // 초에는 파일·기체에서 온 대기 시간(param1)이 그대로 더해져 int에 담기지 않을 만큼 클 수 있어요.
+    // qRound는 그런 수를 바꾸지 못하므로(디버그는 멈춤) 같은 반올림(0.5는 0에서 먼 쪽)을 실수로 해요. NaN이면 1분이에요.
+    const double minutes = std::max(1.0, std::round(stats.seconds / 60));
+    return missionText(QT_TRANSLATE_NOOP("Mission", "%1 · 약 %2분"))
+        .arg(kgc::app::units::distanceText(stats.distanceM))
+        .arg(minutes, 0, 'f', 0);
+}
+QString warningText(const RowWarning& warning, const QString& landingParam)
+{
+    switch (warning.warning) {
+    case MissionWarning::None: return {};
+    case MissionWarning::Pattern: return missionText(QT_TRANSLATE_NOOP("Mission", "패턴 항목 보내기 불가"));
+    case MissionWarning::JumpTarget: return missionText(QT_TRANSLATE_NOOP("Mission", "%1번 항목: 점프 대상 없음")).arg(warning.row);
+    case MissionWarning::WrongKind:
+        return missionText(QT_TRANSLATE_NOOP("Mission", "%1번 항목은 다른 기체 종류용. 삭제 또는 교체")).arg(warning.row);
+    case MissionWarning::NoTakeoff: return missionText(QT_TRANSLATE_NOOP("Mission", "첫 항목이 이 기체용 이륙이 아님. 지상에서 시작 불가"));
+    case MissionWarning::NoLanding:
+        return missionText(QT_TRANSLATE_NOOP("Mission", "착륙 항목 없음. 기체가 거부할 수 있음 (%1)")).arg(landingParam);
+    }
+    return {};
+}
+QString missionActionName(MissionAction action)
+{
+    switch (action) {
+    case MissionAction::None: return {};
+    case MissionAction::Start: return QStringLiteral("Start");
+    case MissionAction::StartInAir: return QStringLiteral("StartInAir");
+    case MissionAction::Continue: return QStringLiteral("Continue");
+    case MissionAction::GoFrom: return QStringLiteral("GoFrom");
+    }
+    return {};
 }
 }

@@ -34,7 +34,7 @@ foreach(module app/errors app/log app/paths app/boot app/settings app/i18n app/c
     vehicle/firmware vehicle/states vehicle/outbound vehicle/command vehicle/registry vehicle/safety ui)
     add_subdirectory(src/platform/${module})
 endforeach()
-foreach(module shell link reference appSettings uiGallery analyze secondPanel vehicleInfo logs preflight fcFlash sitl map fly params)
+foreach(module shell link reference appSettings uiGallery analyze secondPanel vehicleInfo logs preflight fcFlash sitl map fly mission params)
     add_subdirectory(src/features/${module})
 endforeach()
 add_subdirectory(src/main)

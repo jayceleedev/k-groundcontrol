@@ -1,8 +1,10 @@
+// [0.7.0 5.3 5.9 T36 T37] specs/features/0.7.0-mission-code.md
 // [0.7.0 5.3 5.11 5.12] specs/features/0.7.0-mission-code.md
 #pragma once
 #include <kgc/mission/MissionService.h>
 #include "MissionCodec.h"
 #include "MissionReadiness.h"
+#include "MissionRun.h"
 #include "MissionTransfer.h"
 #include "MissionWatch.h"
 #include <kgc/app/job/OperationKind.h>
@@ -13,7 +15,8 @@ namespace kgc::app::scheduler { class Timeout; }
 namespace kgc::params { class Params; }
 namespace kgc::vehicle::states { class VehicleStates; }
 namespace kgc::mission {
-// 서비스의 속이에요. MissionService.cpp는 검사와 시작, MissionServiceEnds.cpp는 전송의 끝, MissionServiceReads.cpp는 자동 받기와 감시예요.
+// 서비스의 속이에요. MissionService.cpp는 검사와 시작, MissionServiceEnds.cpp는 전송의 끝, MissionServiceReads.cpp는 자동 받기와 감시,
+// MissionServiceRun.cpp는 시작·이어가기·여기부터예요.
 struct MissionService::Private {
     // 받기의 까닭이에요(§5.12). User는 사용자의 받기이고 자동 받기의 까닭으로는 쓰지 않아요.
     enum class ReadCause { Connect, Regained, Reboot, Changed, ReadBack, User };
@@ -54,6 +57,12 @@ struct MissionService::Private {
     void progressed(int doneWire, int totalWire);
     void paramsUpdated();
     std::optional<double> paramValue(const QString& name) const;
+    // MissionServiceRun.cpp
+    ReadinessInput readinessInput(DraftRelation relation) const;
+    int nextNavigationRow(int row) const;
+    kgc::app::errors::Result<void> runAction(MissionReadiness readiness);
+    void runFinished(MissionAction action, const kgc::app::errors::Result<void>& result, const QString& reason);
+    void runReason(MissionAction action, const QString& reason);
 
     MissionService& q;
     kgc::vehicle::registry::Vehicle& vehicle;
@@ -61,6 +70,7 @@ struct MissionService::Private {
     kgc::vehicle::states::VehicleStates& states;
     const kgc::vehicle::firmware::MissionRules& rules;   // 플러그인과 수명이 같아 소멸자에서는 읽지 않아요
     MissionTransfer* transfer;
+    MissionRun* run;                            // 시작·이어가기·여기부터 하나
     kgc::app::scheduler::Timeout* reject;       // missionReject: 보낸 뒤 거부 글을 받는 3초
     QPointer<kgc::params::Params> params;
     MissionWatch watch;
@@ -91,5 +101,6 @@ struct MissionService::Private {
     bool wasHomeKnown = false;
     bool statusUp = false;                      // system_status가 3 이상인 것을 봤음
     bool statusDropped = false;                 // 그 뒤 0~2로 떨어짐(재부팅 중)
+    bool deniedRejects = false;                 // 마지막 시작 실패가 거부된 미션일 수 있는 Denied였음(늦은 글도 거부 글로)
 };
 }

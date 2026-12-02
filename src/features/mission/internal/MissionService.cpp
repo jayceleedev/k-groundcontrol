@@ -1,3 +1,4 @@
+// [0.7.0 5.3 5.9] specs/features/0.7.0-mission-code.md
 // [0.7.0 5.3 5.11 5.13] specs/features/0.7.0-mission-code.md
 // [0.7.0 6.2] specs/features/0.7.0-mission.md
 #include "MissionServicePrivate.h"
@@ -27,7 +28,7 @@ kgc::app::errors::Result<void> blocked(std::optional<MissionError> block)
 MissionService::Private::Private(MissionService& self, kgc::vehicle::registry::Vehicle& vehicle,
                                  kgc::vehicle::safety::ArmedPolicy& policy)
     : q(self), vehicle(vehicle), policy(policy), states(*vehicle.states()), rules(vehicle.plugin().missionRules()),
-      transfer(new MissionTransfer(vehicle, &self)),
+      transfer(new MissionTransfer(vehicle, &self)), run(new MissionRun(vehicle, &self)),
       reject(new kgc::app::scheduler::Timeout(QStringLiteral("missionReject"), &self)), watch(rules)
 {
     if (auto* service = kgc::params::ParamService::of(&vehicle)) params = service->params();

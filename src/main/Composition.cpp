@@ -1,3 +1,4 @@
+// [0.7.0 1.6 1.9 T35 T38] specs/features/0.7.0-mission-code.md
 // [0.7.0 1.6 6.16 S4] specs/features/0.7.0-mission-code.md
 // [0.7.0 1.6] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.13] specs/features/0.6.0-fly.md
@@ -140,8 +141,6 @@ void registerBarPlaceholders(ui::TopbarSlot* topbar, ui::StatusChipSlot* chips)
         const auto result = topbar->registerPlaceholder(id, order, area, group, labelKey, icon, iconOnly, shape);
         Q_ASSERT(result.has_value());
     };
-    top("mission.start", 10, "centre", 5, QT_TRANSLATE_NOOP("Bar", "미션 시작"), "player-play");
-    top("mission.progress", 11, "centre", 5, QT_TRANSLATE_NOOP("Bar", "WP"), "", false, "display");
     top("notify.bell", 15, "right", 7, QT_TRANSLATE_NOOP("Bar", "알림"), "bell", true);
     top("ai.panel", 16, "right", 7, QT_TRANSLATE_NOOP("Bar", "AI"), "sparkles", true);
     const auto chip = [chips](const char* id, int order, const char* side, const char* labelKey) {

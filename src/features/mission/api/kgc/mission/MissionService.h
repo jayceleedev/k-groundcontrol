@@ -1,3 +1,4 @@
+// [0.7.0 5.3 5.9 T36 T37 T38] specs/features/0.7.0-mission-code.md
 // [0.7.0 5.3] specs/features/0.7.0-mission-code.md
 #pragma once
 #include <kgc/app/errors/Result.h>
@@ -10,17 +11,19 @@
 #include <memory>
 #include <optional>
 namespace kgc::mission {
-/** 기체 하나의 미션 목록을 받고, 보내고, 지우고, 초안과 같은지 견주는 기체별 서비스예요(부모 = Vehicle).
- * 입력: 기체(상태·송신 문·메시지·단계 실행기·플러그인의 미션 규칙), 시동 정책, 그 기체의 파라미터(착륙 요구 값)예요.
- * 출력: 동기 묶음 sync, 마지막으로 안 기체 목록 list, 도는 전송의 Job과 진행 수, 마지막 전송의 끝과 그 신호들이에요.
+/** 기체 하나의 미션 목록을 받고, 보내고, 지우고, 초안과 같은지 견주고, 시작·이어가기·여기부터를 실행하는 기체별 서비스예요(부모 = Vehicle).
+ * 입력: 기체(상태·송신 문·메시지·단계 실행기·플러그인의 미션 규칙), 시동 정책, 그 기체의 파라미터(착륙 요구·재시작 값)예요.
+ * 출력: 동기 묶음 sync, 마지막으로 안 기체 목록 list, 도는 전송의 Job과 진행 수, 마지막 전송의 끝과 그 신호들,
+ *       시작 단추·여기부터의 판정과 그 실행의 끝(actionFinished·actionReason)이에요.
  *       만들어지면 링크·종류·system_status가 갖춰지는 대로 기체 목록을 조용히 받아요.
- * 실패: 검사에 걸린 보내기·받기·지우기는 오류를 돌려주고 아무것도 보내지 않아요. 전송의 실패는 transferFinished와 Job으로 알려요.
+ * 실패: 검사에 걸린 보내기·받기·지우기·시작은 오류를 돌려주고 아무것도 보내지 않아요. 전송의 실패는 transferFinished와 Job으로,
+ *       시작의 실패는 actionFinished로 알려요.
  */
 class MissionService : public QObject {
     Q_OBJECT
 public:
 /** 기체에 붙는 서비스를 만들고 지금 상태로 자동 받기를 한 번 봐요.
- * 입력: 기체 vehicle, 시동 정책 policy, 부모 parent(기체)예요. 같은 기체의 ParamService가 먼저 있어야 착륙 요구 값을 읽어요.
+ * 입력: 기체 vehicle, 시동 정책 policy, 부모 parent(기체)예요. 같은 기체의 ParamService가 먼저 있어야 착륙 요구·재시작 파라미터 값을 읽어요.
  * 출력: 상태 Unknown, 자동 받기 까닭 Connect로 시작한 서비스예요. 링크·종류·system_status 3 이상이 이미 갖춰져 있으면
  *       (보통 그래요) Connect 받기를 곧바로 시작해, 돌아올 때는 상태 Reading이고 job()이 있고 까닭은 비어 있어요.
  * 실패: 없어요.
@@ -192,6 +195,44 @@ public:
  *   4. 받아들여지면 기체 목록이 비고, 실패하면 상태 Unknown에서 기체 목록을 다시 받아요.
  */
     kgc::app::errors::Result<void> clear();
+/** 상단바 시작 단추의 판정을 셈해요(코드 스펙 §5.8 startReadiness).
+ * 입력: 초안과 기체 목록의 관계 relation이에요.
+ * 출력: 숨길지, 누르면 할 일(시작·공중 시작·이어가기)과 그 줄, 흐린 이유예요. 흐려도 할 일은 채워요.
+ * 실패: 종류를 알고 시작 단계가 없으면 hidden만 참이에요.
+ */
+    MissionReadiness readiness(DraftRelation relation) const;
+/** 고른 줄의 "여기부터" 판정을 셈해요(코드 스펙 §5.8 rowReadiness).
+ * 입력: 기체 목록의 줄 번호 row(1부터)와 초안과의 관계 relation이에요.
+ * 출력: 할 일 GoFrom과 그 줄, 흐린 이유(공중이 아님·비행 줄이 아님 등)예요.
+ * 실패: 줄이 목록 밖이면 비행 줄이 아닌 것으로 봐요. 종류를 알고 시작 단계가 없으면 hidden만 참이에요.
+ */
+    MissionReadiness goFromReadiness(int row, DraftRelation relation) const;
+/** 시작 단추의 할 일(시작·공중 시작·이어가기)을 실행해요.
+ * 입력: 초안과 기체 목록의 관계 relation이에요.
+ * 출력: 단계를 보내기 시작했으면 성공이에요. 끝은 actionFinished(그 뒤 늦은 기체 글은 actionReason)로 와요.
+ * 실패: 판정이 숨김이거나 흐리면 NotReady, 시동 정책이 거부하면 PolicyDenied, 단계가 없으면 NotReady이고 아무것도 보내지 않아요.
+ * 흐름:
+ *   1. readiness(relation) — 숨김이거나 흐리면 NotReady예요.
+ *   2. ArmedPolicy::check(MissionStartStop, 이 기체) — Deny면 PolicyDenied예요.
+ *   3. MissionRules의 startSteps(땅)·airSteps(공중 시작)·continueSteps(이어가기)로 단계를 받아요. 갈 줄이 RTL이면 RTL 모드도 받아들여요.
+ *   4. 공중 시작이고 confirmsCurrent()면 그 줄부터 다음 비행 줄까지의 seq를 확인 범위로 둬요.
+ *   5. 로그 ActionStarted를 남기고 MissionRun::start — Vehicle::steps()(StepRunner)가 단계를 하나씩 보내고 ACK·모드·시동을 확인해요.
+ *   6. 끝나면 로그 ActionFinished·ActionFailed를 남기고 actionFinished를 내요(성공이면 닿은 항목·거부 글을 잊어요).
+ */
+    kgc::app::errors::Result<void> start(DraftRelation relation);    // readiness(relation)의 할 일을 한다
+/** 기체 목록의 줄 row부터 날게 해요("길게 눌러 여기부터").
+ * 입력: 기체 목록의 줄 번호 row(1부터)와 초안과의 관계 relation이에요.
+ * 출력: 단계를 보내기 시작했으면 성공이에요. 끝은 actionFinished(그 뒤 늦은 기체 글은 actionReason)로 와요.
+ * 실패: 판정이 숨김이거나 흐리면 NotReady, 시동 정책이 거부하면 PolicyDenied, 단계가 없으면 NotReady이고 아무것도 보내지 않아요.
+ * 흐름:
+ *   1. goFromReadiness(row, relation) — 숨김이거나 흐리면 NotReady예요.
+ *   2. ArmedPolicy::check(MissionStartStop, 이 기체) — Deny면 PolicyDenied예요.
+ *   3. MissionRules::airSteps(종류, row, 그 줄이 RTL인지)로 단계를 받아요.
+ *   4. confirmsCurrent()면 그 줄부터 다음 비행 줄까지의 seq를 확인 범위로 둬요.
+ *   5. 로그 ActionStarted를 남기고 MissionRun::start — Vehicle::steps()(StepRunner)가 단계를 보내고 확인해요.
+ *   6. 끝나면 로그를 남기고 actionFinished를 내요.
+ */
+    kgc::app::errors::Result<void> goFrom(int row, DraftRelation relation);
 signals:
 /** 동기 묶음이나 진행 수·하는 일이 바뀌었음을 알려요.
  * 입력: 없어요.
@@ -247,6 +288,18 @@ signals:
  * 실패: 없어요.
  */
     void sent(const QList<kgc::mission::MissionReadBack>& rows);     // 보내기가 받아들여짐. 되읽은 줄과 기체가 저장한 값(없으면 빈 목록)
+/** 시작·이어가기·여기부터 하나가 끝났음을 알려요.
+ * 입력: 동작 action, 결과 result(실패는 StepError나 SeqNotChanged), 실패의 까닭이 된 기체 글 vehicleReason(없으면 빈 글)이에요.
+ * 출력: start·goFrom이 성공한 실행마다 한 번 나와요(시동 끄기·비상 정지로 끊긴 Preempted도).
+ * 실패: 없어요.
+ */
+    void actionFinished(kgc::mission::MissionAction action, kgc::app::errors::Result<void> result, const QString& vehicleReason);
+/** 이유 없이 실패한 실행 뒤 1초 안에 온 기체 글을 알려요.
+ * 입력: 동작 action과 기체 글 vehicleReason이에요.
+ * 출력: 그 실패의 actionFinished 뒤에 많아야 한 번 나와요.
+ * 실패: 없어요.
+ */
+    void actionReason(kgc::mission::MissionAction action, const QString& vehicleReason);   // 이유 없이 실패한 뒤 1초 안에 온 기체 글
 private:
     struct Private;
     std::unique_ptr<Private> d_;

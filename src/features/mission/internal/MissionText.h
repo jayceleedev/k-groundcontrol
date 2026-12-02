@@ -1,3 +1,4 @@
+// [0.7.0 6.6-4 6.6-8 T13] specs/features/0.7.0-mission.md
 // [0.7.0 6.2 T13] specs/features/0.7.0-mission-code.md
 // [0.7.0 6.2] specs/features/0.7.0-mission-code.md
 #pragma once
@@ -48,6 +49,18 @@ bool relativeTakeoff(const kgc::vehicle::firmware::MissionRules& rules, kgc::veh
  * 실패: 거리가 0이면 빈 글이에요.
  */
 QString statsText(const MissionStats& stats);
+/** 시작·여기부터 단추가 흐린 이유 글을 만들어요(기능 스펙 §6.6-4, 번역 문맥 "Mission").
+ * 입력: 흐린 이유 block과 재시작 파라미터 이름 restartParam(h12·h13의 %1)이에요.
+ * 출력: 까닭마다 h1~h16의 글이에요.
+ * 실패: None은 빈 글이에요.
+ */
+QString blockText(MissionBlock block, const QString& restartParam);            // 시작·여기부터 단추가 흐린 이유
+/** 시작·이어가기·여기부터 실패 토스트의 머리 글을 만들어요.
+ * 입력: 동작 action이에요.
+ * 출력: 시작·공중 시작 "미션 시작 실패", 이어가기 "미션 이어가기 실패", 여기부터 "여기부터 비행 실패"예요.
+ * 실패: None은 빈 글이에요.
+ */
+QString actionFailure(MissionAction action);
 /** 미션·명령 오류의 이유 글을 만들어요(번역 문맥 "Mission", 부를 때마다 지금 언어로).
  * 입력: 오류 코드 error와 그 오류가 가리키는 줄 번호 row(1부터, 0 = 모름)예요.
  * 출력: vehicle/command의 코드는 그 모듈의 errorText이고, 미션 코드는 기능 스펙 §7.2의 글에 row를 넣은 것이에요.

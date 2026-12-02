@@ -1,3 +1,4 @@
+// [0.7.0 6.6-4 6.6-8 T13] specs/features/0.7.0-mission.md
 // [0.7.0 6.2 T13] specs/features/0.7.0-mission-code.md
 // [0.7.0 6.2] specs/features/0.7.0-mission-code.md
 // [0.7.0 7.1 7.2 7.3] specs/features/0.7.0-mission.md
@@ -211,6 +212,40 @@ QString warningText(const RowWarning& warning, const QString& landingParam)
     case MissionWarning::NoTakeoff: return missionText(QT_TRANSLATE_NOOP("Mission", "첫 항목이 이 기체용 이륙이 아님. 지상에서 시작 불가"));
     case MissionWarning::NoLanding:
         return missionText(QT_TRANSLATE_NOOP("Mission", "착륙 항목 없음. 기체가 거부할 수 있음 (%1)")).arg(landingParam);
+    }
+    return {};
+}
+QString blockText(MissionBlock block, const QString& restartParam)
+{
+    switch (block) {
+    case MissionBlock::None: return {};
+    case MissionBlock::NoVehicle: return missionText(QT_TRANSLATE_NOOP("Mission", "기체 없음"));
+    case MissionBlock::NoLink: return missionText(QT_TRANSLATE_NOOP("Mission", "기체 연결 없음"));
+    case MissionBlock::ClassUnknown: return missionText(QT_TRANSLATE_NOOP("Mission", "기체 종류 아직 모름"));
+    case MissionBlock::Busy: return missionText(QT_TRANSLATE_NOOP("Mission", "다른 명령 진행 중"));
+    case MissionBlock::NotRead: return missionText(QT_TRANSLATE_NOOP("Mission", "기체 미션 아직 모름"));
+    case MissionBlock::Empty: return missionText(QT_TRANSLATE_NOOP("Mission", "기체에 미션 없음"));
+    case MissionBlock::OnlyTakeoff: return missionText(QT_TRANSLATE_NOOP("Mission", "이륙 다음 항목 없음"));
+    case MissionBlock::NoTakeoff: return missionText(QT_TRANSLATE_NOOP("Mission", "첫 항목이 이 기체용 이륙이 아님"));
+    case MissionBlock::Unsent: return missionText(QT_TRANSLATE_NOOP("Mission", "보내지 않은 변경 있음. 보내기 또는 기체에서 받기"));
+    case MissionBlock::Rejected: return missionText(QT_TRANSLATE_NOOP("Mission", "기체가 미션 거부"));
+    case MissionBlock::Running: return missionText(QT_TRANSLATE_NOOP("Mission", "미션 진행 중"));
+    case MissionBlock::LandedUnknown: return missionText(QT_TRANSLATE_NOOP("Mission", "착륙 상태 모름"));
+    case MissionBlock::RestartUnknown: return missionText(QT_TRANSLATE_NOOP("Mission", "%1 값 아직 모름")).arg(restartParam);
+    case MissionBlock::RestartOn: return missionText(QT_TRANSLATE_NOOP("Mission", "기체 설정 %1에 따라 이륙부터 다시 시작")).arg(restartParam);
+    case MissionBlock::NotInAir: return missionText(QT_TRANSLATE_NOOP("Mission", "비행 중에만 가능"));
+    case MissionBlock::NotNavigation: return missionText(QT_TRANSLATE_NOOP("Mission", "비행 지점 아님"));
+    }
+    return {};
+}
+QString actionFailure(MissionAction action)
+{
+    switch (action) {
+    case MissionAction::None: return {};
+    case MissionAction::Start:
+    case MissionAction::StartInAir: return missionText(QT_TRANSLATE_NOOP("Mission", "미션 시작 실패"));
+    case MissionAction::Continue: return missionText(QT_TRANSLATE_NOOP("Mission", "미션 이어가기 실패"));
+    case MissionAction::GoFrom: return missionText(QT_TRANSLATE_NOOP("Mission", "여기부터 비행 실패"));
     }
     return {};
 }

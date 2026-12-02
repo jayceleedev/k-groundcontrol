@@ -1,9 +1,12 @@
+// [0.7.0 6.2 7.13 T13] specs/features/0.7.0-mission-code.md
 // [0.7.0 7.13 T13] specs/features/0.7.0-mission-code.md
 #include "MissionText.h"
 #include <kgc/mission/Errors.h>
 #include <kgc/vehicle/command/Errors.h>
 #include <QtTest>
 namespace {
+using kgc::mission::MissionAction;
+using kgc::mission::MissionBlock;
 using kgc::mission::MissionError;
 using kgc::vehicle::command::StepError;
 // 실패 글 표의 한 줄이에요: 값, 이름, 줄 4의 글, 줄 0의 글.
@@ -51,6 +54,36 @@ const StepCase kSteps[] = {
     {StepError::Preempted, "Preempted", "시동 끄기 또는 비상 정지로 중단"},
     {StepError::Gone, "Gone", "기체 사라짐"},
 };
+// 흐린 이유 표의 한 줄이에요(§7.13 blockText, 둘째 칸 "MIS_RESTART"): 값, 글.
+struct BlockCase { const char* name; MissionBlock value; const char* text; };
+const BlockCase kBlocks[] = {
+    {"None", MissionBlock::None, ""},
+    {"NoVehicle", MissionBlock::NoVehicle, "기체 없음"},
+    {"NoLink", MissionBlock::NoLink, "기체 연결 없음"},
+    {"ClassUnknown", MissionBlock::ClassUnknown, "기체 종류 아직 모름"},
+    {"Busy", MissionBlock::Busy, "다른 명령 진행 중"},
+    {"NotRead", MissionBlock::NotRead, "기체 미션 아직 모름"},
+    {"Empty", MissionBlock::Empty, "기체에 미션 없음"},
+    {"OnlyTakeoff", MissionBlock::OnlyTakeoff, "이륙 다음 항목 없음"},
+    {"NoTakeoff", MissionBlock::NoTakeoff, "첫 항목이 이 기체용 이륙이 아님"},
+    {"Unsent", MissionBlock::Unsent, "보내지 않은 변경 있음. 보내기 또는 기체에서 받기"},
+    {"Rejected", MissionBlock::Rejected, "기체가 미션 거부"},
+    {"Running", MissionBlock::Running, "미션 진행 중"},
+    {"LandedUnknown", MissionBlock::LandedUnknown, "착륙 상태 모름"},
+    {"RestartUnknown", MissionBlock::RestartUnknown, "MIS_RESTART 값 아직 모름"},
+    {"RestartOn", MissionBlock::RestartOn, "기체 설정 MIS_RESTART에 따라 이륙부터 다시 시작"},
+    {"NotInAir", MissionBlock::NotInAir, "비행 중에만 가능"},
+    {"NotNavigation", MissionBlock::NotNavigation, "비행 지점 아님"},
+};
+// 실패 토스트 머리 글 표의 한 줄이에요(§7.13 actionFailure): 값, 글.
+struct ActionCase { const char* name; MissionAction value; const char* text; };
+const ActionCase kActions[] = {
+    {"None", MissionAction::None, ""},
+    {"Start", MissionAction::Start, "미션 시작 실패"},
+    {"StartInAir", MissionAction::StartInAir, "미션 시작 실패"},
+    {"Continue", MissionAction::Continue, "미션 이어가기 실패"},
+    {"GoFrom", MissionAction::GoFrom, "여기부터 비행 실패"},
+};
 // 다른 모듈의 코드예요(kgc::fly의 번호 114).
 const kgc::app::errors::ErrorCode kOtherModule{kgc::app::errors::ModuleId{114}, 1};
 template <typename Row, std::size_t Count>
@@ -87,6 +120,22 @@ private slots:
         QCOMPARE(kgc::mission::failureText(code, 0), QString::fromUtf8(c.text));
         QCOMPARE(kgc::mission::errorText(code), QString::fromUtf8(c.text));
         QCOMPARE(kgc::mission::missionErrorName(code), QString::fromLatin1(c.name));
+    }
+    void test_T13_block_text_data() { addRows(kBlocks); }
+    /** T13: 시작·여기부터 단추가 흐린 이유 글은 까닭마다 h1~h16이고 재시작 파라미터 이름을 넣으며, None은 빈 글이에요(§7.13 blockText). */
+    void test_T13_block_text()
+    {
+        QFETCH(int, index);
+        const BlockCase& c = kBlocks[index];
+        QCOMPARE(kgc::mission::blockText(c.value, QStringLiteral("MIS_RESTART")), QString::fromUtf8(c.text));
+    }
+    void test_T13_action_failure_data() { addRows(kActions); }
+    /** T13: 시작·공중 시작·이어가기·여기부터 실패 토스트의 머리 글은 x1·x1·x2·x3이고 None은 빈 글이에요(§7.13 actionFailure). */
+    void test_T13_action_failure()
+    {
+        QFETCH(int, index);
+        const ActionCase& c = kActions[index];
+        QCOMPARE(kgc::mission::actionFailure(c.value), QString::fromUtf8(c.text));
     }
     /** T13: 다른 모듈의 코드는 글도 이름도 빈 글이에요(§7.13). */
     void test_T13_other_module()

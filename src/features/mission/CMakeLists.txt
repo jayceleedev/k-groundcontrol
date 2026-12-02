@@ -1,3 +1,4 @@
+# [0.7.0 1.5 6.13] specs/features/0.7.0-mission-code.md
 # [0.7.0 6.16] specs/features/0.7.0-mission-code.md
 # [0.7.0 1.5 S4] specs/features/0.7.0-mission-code.md
 # [0.7.0 1.5] specs/features/0.7.0-mission-code.md
@@ -7,7 +8,8 @@ set(ui_sources ui/MissionOverlay.h ui/MissionOverlay.cpp ui/MissionRowModel.h ui
     ui/MissionMarkModel.cpp ui/MissionEditController.h ui/MissionEditController.cpp ui/MissionController.h ui/MissionController.cpp
     ui/register.cpp)
 set(qml_files ui/MissionLayer.qml ui/MissionToolsLayer.qml ui/MissionTab.qml ui/MissionRow.qml ui/MissionFields.qml
-    ui/MissionNumber.qml ui/MissionCombo.qml ui/MissionKind.qml ui/MissionSelect.qml ui/MissionDialogs.qml)
+    ui/MissionNumber.qml ui/MissionCombo.qml ui/MissionKind.qml ui/MissionSelect.qml ui/MissionDialogs.qml
+    ui/MissionStart.qml ui/MissionProgress.qml ui/MissionHoldButton.qml)
 foreach(file IN LISTS qml_files)
     get_filename_component(name "${file}" NAME)
     set_source_files_properties("${file}" PROPERTIES QT_RESOURCE_ALIAS "${name}")

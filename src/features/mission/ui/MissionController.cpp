@@ -1,9 +1,14 @@
+// [0.7.0 6.7 T35 T36 T37 T38] specs/features/0.7.0-mission-code.md
+// [0.7.0 6.3 6.6-4 6.6-5 6.6-8] specs/features/0.7.0-mission.md
 // [0.7.0 6.7] specs/features/0.7.0-mission-code.md
 // [0.7.0 6.2 6.6] specs/features/0.7.0-mission.md
 #include "MissionController.h"
 #include "MissionEditController.h"
+#include "MissionEdits.h"
 #include "MissionText.h"
 #include <kgc/mission/Errors.h>
+#include <kgc/vehicle/command/Errors.h>
+#include <kgc/vehicle/firmware/MissionRules.h>
 #include <kgc/vehicle/registry/VehicleRegistry.h>
 #include <kgc/vehicle/states/VehicleStates.h>
 #include <QCoreApplication>
@@ -26,6 +31,8 @@ QString countText(int count)
     return count == 0 ? missionText(QT_TRANSLATE_NOOP("Mission", "기체 미션 비어 있음"))
                       : missionText(QT_TRANSLATE_NOOP("Mission", "기체에 항목 %1개")).arg(count);
 }
+// 실패 토스트의 마지막 줄, 기체가 보낸 글이에요(v1).
+QString vehicleLine(const QString& reason) { return QStringLiteral("\n") + missionText(QT_TRANSLATE_NOOP("Mission", "기체: %1")).arg(reason); }
 // 받은 적 없이 서비스에 묶일 때 도는 전송의 종류를 상태에서 읽어요.
 MissionTransferKind transferKindOf(const MissionService& service)
 {
@@ -65,6 +72,7 @@ void MissionController::rebind()
     if (service_) goneKind_.reset();
     takeWaiting_ = false;
     takeAfterDrag_ = false;
+    appendable_.reset();
     if (service_) {
         if (service_->job()) runningKind_ = transferKindOf(*service_);
         for (auto signal : {&MissionService::listChanged, &MissionService::kindChanged, &MissionService::readinessChanged})
@@ -82,6 +90,8 @@ void MissionController::rebind()
             emit resultChanged();
         }));
         serviceLinks_.append(connect(service_, &MissionService::transferFinished, this, &MissionController::finishTransfer));
+        serviceLinks_.append(connect(service_, &MissionService::actionFinished, this, &MissionController::showFailure));
+        serviceLinks_.append(connect(service_, &MissionService::actionReason, this, &MissionController::appendReason));
     }
     emit vehicleChanged();
     rebindJob();
@@ -100,10 +110,17 @@ void MissionController::rebindJob()
 }
 QVariantList MissionController::stateSnapshot() const
 {
-    return {syncText(), syncLevel(), transferText(), canCancel(), canSend(), sendHint(), canRead(), canClear(), readAgain()};
+    // 시작·여기부터는 글 대신 글을 정하는 판정 값으로 견줘요(판정을 한 번씩만 셈해요).
+    const auto start = startState();
+    const auto from = goFromState();
+    return {syncText(), syncLevel(), transferText(), canCancel(), canSend(), sendHint(), canRead(), canClear(), readAgain(), armed(),
+            start.hidden, int(start.action), int(start.block), from.hidden, int(from.block), listRevision(), progressText()};
 }
 void MissionController::refreshState()
 {
+    // 종류를 알고 시작 단계가 없는 기체(그 밖·범용)는 시작 단추를 숨겨요. 기체가 없으면 흐린 채 보여요.
+    const auto hidden = topbar_.setHidden(QStringLiteral("mission.start"), service_ && startState().hidden);
+    Q_ASSERT(hidden.has_value());
     // 편집기·서비스·HEARTBEAT마다 오는 알림을 그대로 넘기지 않고, 보이는 값의 모음이 바뀐 때만 알려요.
     auto now = stateSnapshot();
     if (now == state_) return;
@@ -114,8 +131,6 @@ bool MissionController::isActive(int sysid) const
 {
     return service_ && service_->vehicle().sysid() == sysid && editor_.vehicles().active() == &service_->vehicle();
 }
-bool MissionController::hasVehicle() const { return service_; }
-int MissionController::sysid() const { return service_ ? service_->vehicle().sysid() : -1; }
 QString MissionController::syncText() const
 {
     if (!service_) return {};
@@ -176,7 +191,6 @@ bool MissionController::canCancel() const
 {
     return service_ && service_->job() && !service_->automaticTransfer() && service_->job()->cancellable();
 }
-bool MissionController::canSend() const { return sendHint().isEmpty(); }
 QString MissionController::sendHint() const
 {
     if (!service_) return missionText(QT_TRANSLATE_NOOP("Mission", "기체 없음"));
@@ -198,15 +212,44 @@ bool MissionController::canRead() const
     const auto check = service_->checkRead();
     return check || (service_->listKnown() && check.error() == make(MissionError::Busy));
 }
-bool MissionController::canClear() const { return service_ && service_->checkClear(); }
 bool MissionController::readAgain() const
 {
     if (!service_ || service_->job()) return false;
     const int state = service_->sync().state;
     return state == int(MissionListState::Failed) || state == int(MissionListState::Mixed);
 }
-QObject* MissionController::job() const { return service_ ? service_->job() : nullptr; }
-bool MissionController::transferring() const { return service_ && service_->job() && !service_->automaticTransfer(); }
+bool MissionController::armed() const { return service_ && service_->vehicle().states()->arming().armed; }
+MissionReadiness MissionController::startState() const
+{
+    if (!service_) return {false, MissionAction::None, MissionBlock::NoVehicle, 0};
+    return service_->readiness(editor_.relation());
+}
+MissionReadiness MissionController::goFromState() const
+{
+    // 기체가 없거나 초안 줄(가짜 줄 빼고)을 고르지 않았으면 여기부터는 숨어요.
+    const int id = editor_.selectedId();
+    if (!service_ || id <= 0) return {true, MissionAction::None, MissionBlock::None, 0};
+    return service_->goFromReadiness(indexOfId(editor_.draft().entries, id) + 1, editor_.relation());
+}
+QString MissionController::restartParam() const { return service_ ? service_->vehicle().plugin().missionRules().restartParam() : QString(); }
+QString MissionController::startText() const
+{
+    const auto start = startState();
+    if (start.block == MissionBlock::Running) return missionText(QT_TRANSLATE_NOOP("Mission", "미션 진행 중"));
+    // 이어가기를 막는 까닭이 초안·바쁨·재시작 값뿐이면 글은 이어가기 그대로 두고 풍선이 까닭을 말해요(기능 스펙 §6.6-4).
+    const bool continuing = start.action == MissionAction::Continue
+        && (start.block == MissionBlock::None || start.block == MissionBlock::Unsent || start.block == MissionBlock::Busy
+            || start.block == MissionBlock::RestartUnknown || start.block == MissionBlock::RestartOn);
+    return continuing ? missionText(QT_TRANSLATE_NOOP("Mission", "이어가기")) : missionText(QT_TRANSLATE_NOOP("Mission", "미션 시작"));
+}
+QString MissionController::startHint() const { return blockText(startState().block, restartParam()); }
+QString MissionController::goFromHint() const { return blockText(goFromState().block, restartParam()); }
+QString MissionController::progressText() const
+{
+    const auto sync = service_ ? service_->sync() : MissionSyncBundle{};
+    if (!armed() || sync.currentRow <= 0 || sync.currentRow > sync.total) return missionText(QT_TRANSLATE_NOOP("Mission", "WP —"));
+    return missionText(QT_TRANSLATE_NOOP("Mission", "WP %1 / %2")).arg(sync.currentRow).arg(sync.total);
+}
 QString MissionController::resultText() const
 {
     if (goneKind_) return failedText(*goneKind_) + QStringLiteral(". ") + errorText(make(MissionError::Gone));
@@ -241,11 +284,9 @@ QString MissionController::resultText() const
 }
 QString MissionController::resultLevel() const
 {
-    if (goneKind_) return QStringLiteral("danger");
-    if (!service_) return {};
-    const auto outcome = service_->lastOutcome();
-    if (!outcome) return {};
-    return outcome->end == TransferEnd::Failed ? QStringLiteral("danger") : QStringLiteral("normal");
+    const auto outcome = service_ ? service_->lastOutcome() : std::nullopt;
+    if (goneKind_ || (outcome && outcome->end == TransferEnd::Failed)) return QStringLiteral("danger");
+    return outcome ? QStringLiteral("normal") : QString();
 }
 bool MissionController::send(int sysid)
 {
@@ -255,11 +296,9 @@ bool MissionController::send(int sysid)
         return true;
     }
     const MissionPlan plan = editor_.plan();
-    if (const auto sent = service_->send(plan); !sent) {
-        emit toast(failedText(MissionTransferKind::Upload) + QStringLiteral(". ") + failureText(sent.error(), service_->refusedRow(plan)));
-        return false;
-    }
-    return true;
+    const auto sent = service_->send(plan);
+    if (!sent) emit toast(failedText(MissionTransferKind::Upload) + QStringLiteral(". ") + failureText(sent.error(), service_->refusedRow(plan)));
+    return sent.has_value();
 }
 bool MissionController::read(int sysid, bool take)
 {
@@ -283,11 +322,27 @@ bool MissionController::read(int sysid, bool take)
 bool MissionController::clear(int sysid)
 {
     if (!isActive(sysid)) return false;
-    if (const auto cleared = service_->clear(); !cleared) {
-        emit toast(failedText(MissionTransferKind::Clear) + QStringLiteral(". ") + failureText(cleared.error(), 0));
+    const auto cleared = service_->clear();
+    if (!cleared) emit toast(failedText(MissionTransferKind::Clear) + QStringLiteral(". ") + failureText(cleared.error(), 0));
+    return cleared.has_value();
+}
+bool MissionController::start(int sysid, bool armed, int action, int revision)
+{
+    // 누른 때와 시동·할 일·목록 판 가운데 하나라도 다르면 사용자가 본 것과 다른 일이 되므로 아무것도 보내지 않아요.
+    if (!isActive(sysid) || armed != this->armed() || action != startAction() || revision != service_->listRevision()) return false;
+    const auto started = service_->start(editor_.relation());
+    if (!started) emit toast(actionFailure(MissionAction(action)) + QStringLiteral(". ") + failureText(started.error(), 0));
+    return started.has_value();
+}
+bool MissionController::goFrom(int sysid, bool armed, int rowId, int revision)
+{
+    // 시작과 같은 값에 더해, 누르는 동안 다른 줄을 골랐으면 아무것도 보내지 않아요.
+    const int index = indexOfId(editor_.draft().entries, rowId);
+    if (!isActive(sysid) || armed != this->armed() || revision != service_->listRevision() || rowId != editor_.selectedId() || index < 0)
         return false;
-    }
-    return true;
+    const auto started = service_->goFrom(index + 1, editor_.relation());
+    if (!started) emit toast(actionFailure(MissionAction::GoFrom) + QStringLiteral(". ") + failureText(started.error(), 0));
+    return started.has_value();
 }
 void MissionController::cancel()
 {
@@ -315,6 +370,24 @@ void MissionController::takeList()
     const bool followed = editor_.relation() == DraftRelation::Same && editor_.draft().document.origin == MissionOrigin::Vehicle;
     if (!followed && !editor_.takeVehicleList()) return;
     if (auto* edit = MissionEditController::instance()) emit edit->viewWanted();
+}
+void MissionController::showFailure(MissionAction action, const kgc::app::errors::Result<void>& result, const QString& reason)
+{
+    // 늦은 기체 글은 바로 앞 실패 토스트에만 붙여요. 다른 결과가 오면 덧붙일 기회는 사라져요.
+    appendable_.reset();
+    if (result || result.error() == kgc::vehicle::command::make(kgc::vehicle::command::StepError::Preempted)) return;
+    QString text = actionFailure(action) + QStringLiteral(". ") + failureText(result.error(), 0);
+    if (!reason.isEmpty()) text += vehicleLine(reason);
+    else appendable_ = action;
+    appendableText_ = text;
+    emit toast(text);
+}
+void MissionController::appendReason(MissionAction action, const QString& reason)
+{
+    // 늦은 글은 실패 뒤 1초 안에만 오므로 6초 동안 떠 있는 그 토스트는 아직 열려 있어요(토스트는 시간을 다시 세지 않아요).
+    if (appendable_ != action) return;
+    appendable_.reset();
+    emit toast(appendableText_ + vehicleLine(reason));
 }
 void MissionController::vehicleGone(kgc::vehicle::registry::Vehicle* vehicle)
 {

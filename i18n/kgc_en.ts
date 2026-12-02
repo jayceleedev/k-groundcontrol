@@ -220,16 +220,6 @@
         <translation type="vanished">Pause</translation>
     </message>
     <message>
-        <location filename="../src/main/Composition.cpp" line="82"/>
-        <source>미션 시작</source>
-        <translation>Start Mission</translation>
-    </message>
-    <message>
-        <location filename="../src/main/Composition.cpp" line="83"/>
-        <source>WP</source>
-        <translation>WP</translation>
-    </message>
-    <message>
         <source>비상 정지</source>
         <translation type="vanished">Emergency Stop</translation>
     </message>
@@ -3754,6 +3744,74 @@
         <source>기체 미션</source>
         <translation>Vehicle mission</translation>
     </message>
+    <message>
+        <source>미션 시작</source>
+        <translation>Start mission</translation>
+    </message>
+    <message>
+        <source>이어가기</source>
+        <translation>Continue</translation>
+    </message>
+    <message>
+        <source>WP %1 / %2</source>
+        <translation>WP %1 / %2</translation>
+    </message>
+    <message>
+        <source>WP —</source>
+        <translation>WP —</translation>
+    </message>
+    <message>
+        <source>다른 명령 진행 중</source>
+        <translation>Another command is in progress</translation>
+    </message>
+    <message>
+        <source>이륙 다음 항목 없음</source>
+        <translation>Nothing after the takeoff</translation>
+    </message>
+    <message>
+        <source>보내지 않은 변경 있음. 보내기 또는 기체에서 받기</source>
+        <translation>Unsent changes. Send them or download the vehicle mission</translation>
+    </message>
+    <message>
+        <source>착륙 상태 모름</source>
+        <translation>Landed state not known</translation>
+    </message>
+    <message>
+        <source>%1 값 아직 모름</source>
+        <translation>%1 not read yet</translation>
+    </message>
+    <message>
+        <source>기체 설정 %1에 따라 이륙부터 다시 시작</source>
+        <translation>The vehicle setting %1 restarts the mission from the takeoff</translation>
+    </message>
+    <message>
+        <source>비행 중에만 가능</source>
+        <translation>Only in flight</translation>
+    </message>
+    <message>
+        <source>비행 지점 아님</source>
+        <translation>Not a point to fly to</translation>
+    </message>
+    <message>
+        <source>첫 항목이 이 기체용 이륙이 아님</source>
+        <translation>The first item is not a takeoff for this vehicle</translation>
+    </message>
+    <message>
+        <source>미션 시작 실패</source>
+        <translation>Could not start the mission</translation>
+    </message>
+    <message>
+        <source>미션 이어가기 실패</source>
+        <translation>Could not continue the mission</translation>
+    </message>
+    <message>
+        <source>여기부터 비행 실패</source>
+        <translation>Could not go from the item</translation>
+    </message>
+    <message>
+        <source>기체: %1</source>
+        <translation>Vehicle: %1</translation>
+    </message>
 </context>
 <context>
     <name>MissionLayer</name>
@@ -3860,29 +3918,34 @@
 <context>
     <name>MissionFields</name>
     <message>
-        <location filename="../src/features/mission/ui/MissionFields.qml" line="35"/>
+        <location filename="../src/features/mission/ui/MissionFields.qml" line="40"/>
         <source>고도(홈 기준)</source>
         <translation>Altitude (above home)</translation>
     </message>
     <message>
-        <location filename="../src/features/mission/ui/MissionFields.qml" line="49"/>
+        <location filename="../src/features/mission/ui/MissionFields.qml" line="54"/>
         <source>m</source>
         <translation>m</translation>
     </message>
     <message>
-        <location filename="../src/features/mission/ui/MissionFields.qml" line="65"/>
+        <location filename="../src/features/mission/ui/MissionFields.qml" line="85"/>
         <source>대기 시간</source>
         <translation>Hold time</translation>
     </message>
     <message>
-        <location filename="../src/features/mission/ui/MissionFields.qml" line="78"/>
+        <location filename="../src/features/mission/ui/MissionFields.qml" line="98"/>
         <source>s</source>
         <translation>s</translation>
     </message>
     <message>
-        <location filename="../src/features/mission/ui/MissionFields.qml" line="85"/>
+        <location filename="../src/features/mission/ui/MissionFields.qml" line="106"/>
         <source>모든 웨이포인트에 이 고도 적용</source>
         <translation>Apply this altitude to all waypoints</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionFields.qml" line="125"/>
+        <source>길게 눌러 여기부터</source>
+        <translation>Hold to go from here</translation>
     </message>
 </context>
 <context>

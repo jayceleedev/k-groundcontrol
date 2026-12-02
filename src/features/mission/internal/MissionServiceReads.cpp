@@ -1,3 +1,4 @@
+// [0.7.0 5.9 5.12 T37] specs/features/0.7.0-mission-code.md
 // [0.7.0 5.3 5.12] specs/features/0.7.0-mission-code.md
 #include "MissionServicePrivate.h"
 #include "Constants.h"
@@ -30,8 +31,11 @@ void MissionService::Private::connectSignals()
     QObject::connect(transfer, &MissionTransfer::progressed, &q, [this](int doneWire, int totalWire) { progressed(doneWire, totalWire); });
     QObject::connect(transfer, &MissionTransfer::finished, &q, [this](const TransferResult& result) { transferEnded(result); });
     QObject::connect(reject, &kgc::app::scheduler::Timeout::expired, &q, [this] { rejectRunning = false; });
+    QObject::connect(run, &MissionRun::finished, &q,
+        [this](MissionAction action, const kgc::app::errors::Result<void>& result, const QString& reason) { runFinished(action, result, reason); });
+    QObject::connect(run, &MissionRun::reasonArrived, &q, [this](MissionAction action, const QString& reason) { runReason(action, reason); });
     if (params) {
-        // 착륙 요구 값과 이어가기 판정의 파라미터 값이 바뀌었을 수 있어요.
+        // 착륙 요구 값과 공중 시작·이어가기 판정의 재시작 값이 바뀌었을 수 있어요.
         QObject::connect(params, &QAbstractItemModel::dataChanged, &q, [this] { paramsUpdated(); });
         QObject::connect(params, &QAbstractItemModel::modelReset, &q, [this] { paramsUpdated(); });
         QObject::connect(params, &QAbstractItemModel::rowsInserted, &q, [this] { paramsUpdated(); });
@@ -97,6 +101,7 @@ void MissionService::Private::receive(const mavlink_message_t& message)
         }
         refill(knownBefore != listKnown());
         if (changed) maybeRead();
+        run->receiveSeq(current.seq);
     } else if (message.msgid == MAVLINK_MSG_ID_MISSION_ITEM_REACHED) {
         mavlink_mission_item_reached_t reached;
         mavlink_msg_mission_item_reached_decode(&message, &reached);

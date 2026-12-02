@@ -1,3 +1,4 @@
+# [0.7.0 1.6 S4] specs/features/0.7.0-mission-code.md
 # [0.7.0 1.6] specs/features/0.7.0-mission-code.md
 # [0.6.0 5.13] specs/features/0.6.0-fly.md
 # [0.5.0 S1 S7] specs/features/0.5.0-map.md
@@ -19,7 +20,7 @@ target_link_libraries(kgc_composition PUBLIC kgc_app_errors kgc_app_boot kgc_app
     kgc_app_log kgc_app_settings kgc_app_i18n kgc_ui kgc_shell kgc_reference kgc_appSettings kgc_uiGallery kgc_analyze kgc_secondPanel
     kgc_vehicleInfo kgc_logs kgc_preflight kgc_link kgc_fcFlash kgc_sitl kgc_map kgc_fly kgc_mission kgc_params kgc_app_net kgc_comm_rawport kgc_vehicle_safety kgc_comm_links kgc_vehicle_registry kgc_app_scheduler
     kgc_uiplugin kgc_shellplugin kgc_referenceplugin kgc_appSettingsplugin kgc_uiGalleryplugin kgc_analyzeplugin kgc_secondPanelplugin
-    kgc_vehicleInfoplugin kgc_logsplugin kgc_preflightplugin kgc_linkplugin kgc_fcFlashplugin kgc_sitlplugin kgc_mapplugin kgc_flyplugin kgc_paramsplugin)
+    kgc_vehicleInfoplugin kgc_logsplugin kgc_preflightplugin kgc_linkplugin kgc_fcFlashplugin kgc_sitlplugin kgc_mapplugin kgc_flyplugin kgc_missionplugin kgc_paramsplugin)
 qt_add_translations(kgc_composition
     TS_FILES "${PROJECT_SOURCE_DIR}/i18n/kgc_en.ts"
     RESOURCE_PREFIX /kgc/i18n

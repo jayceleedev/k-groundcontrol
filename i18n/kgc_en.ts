@@ -220,11 +220,6 @@
         <translation type="vanished">Pause</translation>
     </message>
     <message>
-        <location filename="../src/main/Composition.cpp" line="81"/>
-        <source>미션: —</source>
-        <translation>Mission: —</translation>
-    </message>
-    <message>
         <location filename="../src/main/Composition.cpp" line="82"/>
         <source>미션 시작</source>
         <translation>Start Mission</translation>
@@ -1412,6 +1407,11 @@
         <location filename="../src/features/preflight/ui/register.cpp" line="7"/>
         <source>점검</source>
         <translation>Check</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/register.cpp" line="17"/>
+        <source>미션</source>
+        <translation>Plan</translation>
     </message>
 </context>
 <context>
@@ -3745,6 +3745,233 @@
     <message>
         <source>파일 저장 완료</source>
         <translation>Saved to file</translation>
+    </message>
+    <message>
+        <source>새 미션</source>
+        <translation>New mission</translation>
+    </message>
+    <message>
+        <source>기체 미션</source>
+        <translation>Vehicle mission</translation>
+    </message>
+</context>
+<context>
+    <name>MissionLayer</name>
+    <message>
+        <location filename="../src/features/mission/ui/MissionLayer.qml" line="127"/>
+        <source>H</source>
+        <translation>H</translation>
+    </message>
+</context>
+<context>
+    <name>MissionToolsLayer</name>
+    <message>
+        <location filename="../src/features/mission/ui/MissionToolsLayer.qml" line="50"/>
+        <source>미션 편집</source>
+        <translation>Edit mission</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionToolsLayer.qml" line="59"/>
+        <source>되돌리기</source>
+        <translation>Undo</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionToolsLayer.qml" line="67"/>
+        <source>다시 하기</source>
+        <translation>Redo</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionToolsLayer.qml" line="93"/>
+        <source>취소</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionToolsLayer.qml" line="107"/>
+        <source>보내기</source>
+        <translation>Send</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionToolsLayer.qml" line="122"/>
+        <source>완료</source>
+        <translation>Done</translation>
+    </message>
+</context>
+<context>
+    <name>MissionTab</name>
+    <message>
+        <location filename="../src/features/mission/ui/MissionTab.qml" line="61"/>
+        <source>완료</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionTab.qml" line="61"/>
+        <source>편집</source>
+        <translation>Edit</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionTab.qml" line="120"/>
+        <source>지도를 눌러 웨이포인트 추가</source>
+        <translation>Click the map to add a waypoint</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionTab.qml" line="134"/>
+        <source>미션 없음</source>
+        <translation>No mission</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionTab.qml" line="135"/>
+        <source>상단바 미션 메뉴에서 새 미션 선택</source>
+        <translation>Choose New mission in the Mission menu of the top bar</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionTab.qml" line="212"/>
+        <source>보내기</source>
+        <translation>Send</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionTab.qml" line="228"/>
+        <source>다시 받기</source>
+        <translation>Download again</translation>
+    </message>
+</context>
+<context>
+    <name>MissionRow</name>
+    <message>
+        <location filename="../src/features/mission/ui/MissionRow.qml" line="105"/>
+        <source>이륙 추가</source>
+        <translation>Add takeoff</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionRow.qml" line="119"/>
+        <source>위로</source>
+        <translation>Move up</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionRow.qml" line="129"/>
+        <source>아래로</source>
+        <translation>Move down</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionRow.qml" line="139"/>
+        <source>삭제</source>
+        <translation>Delete</translation>
+    </message>
+</context>
+<context>
+    <name>MissionFields</name>
+    <message>
+        <location filename="../src/features/mission/ui/MissionFields.qml" line="35"/>
+        <source>고도(홈 기준)</source>
+        <translation>Altitude (above home)</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionFields.qml" line="49"/>
+        <source>m</source>
+        <translation>m</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionFields.qml" line="65"/>
+        <source>대기 시간</source>
+        <translation>Hold time</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionFields.qml" line="78"/>
+        <source>s</source>
+        <translation>s</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionFields.qml" line="85"/>
+        <source>모든 웨이포인트에 이 고도 적용</source>
+        <translation>Apply this altitude to all waypoints</translation>
+    </message>
+</context>
+<context>
+    <name>MissionKind</name>
+    <message>
+        <location filename="../src/features/mission/ui/MissionKind.qml" line="22"/>
+        <source>기체 종류</source>
+        <translation>Vehicle type</translation>
+    </message>
+</context>
+<context>
+    <name>MissionSelect</name>
+    <message>
+        <location filename="../src/features/mission/ui/MissionSelect.qml" line="78"/>
+        <source>새 미션</source>
+        <translation>New mission</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionSelect.qml" line="84"/>
+        <source>편집</source>
+        <translation>Edit</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionSelect.qml" line="92"/>
+        <source>저장된 미션</source>
+        <translation>Saved missions</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionSelect.qml" line="111"/>
+        <source>파일 열기</source>
+        <translation>Open file</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionSelect.qml" line="116"/>
+        <source>저장</source>
+        <translation>Save</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionSelect.qml" line="126"/>
+        <source>다른 이름으로 저장</source>
+        <translation>Save as</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionSelect.qml" line="132"/>
+        <source>기체에서 받기</source>
+        <translation>Download from vehicle</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionSelect.qml" line="139"/>
+        <source>기체 미션 지우기</source>
+        <translation>Clear vehicle mission</translation>
+    </message>
+</context>
+<context>
+    <name>MissionDialogs</name>
+    <message>
+        <location filename="../src/features/mission/ui/MissionDialogs.qml" line="34"/>
+        <source>미션 파일 열기</source>
+        <translation>Open mission file</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionDialogs.qml" line="35"/>
+        <source>미션 파일 (*.plan)</source>
+        <translation>Mission files (*.plan)</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionDialogs.qml" line="43"/>
+        <source>미션 파일 저장</source>
+        <translation>Save mission file</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionDialogs.qml" line="52"/>
+        <source>이 미션을 기체로 보내시겠습니까?</source>
+        <translation>Send this mission to the vehicle?</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionDialogs.qml" line="54"/>
+        <source>보내기</source>
+        <translation>Send</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionDialogs.qml" line="64"/>
+        <source>기체 미션을 지우시겠습니까?</source>
+        <translation>Clear the mission on the vehicle?</translation>
+    </message>
+    <message>
+        <location filename="../src/features/mission/ui/MissionDialogs.qml" line="65"/>
+        <source>지우기</source>
+        <translation>Clear</translation>
     </message>
 </context>
 </TS>

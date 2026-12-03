@@ -60,8 +60,8 @@ QtObject {
     readonly property int comboPopupHeight: Math.round(240 * uiScale)
     // 선택 단추 사이의 간격을 정해요.
     readonly property int choiceGap: Math.round(3 * uiScale)
-    // 길게 누르는 진행선을 눈에 띄게 해요.
-    readonly property int holdProgressHeight: Math.round(3 * uiScale)
+    // 길게 누르는 동안 채워지는 빨간 외곽선을 눈에 띄게 해요. 그 단추의 초점 테두리도 이 굵기라 그 위를 꼭 맞게 덮어요.
+    readonly property int holdOutlineWidth: Math.round(2 * uiScale)
     // 회전 표시의 방향 표식 두께예요.
     readonly property int spinnerMarkHeight: Math.round(3 * uiScale)
     // 토글 손잡이가 테두리에 닿지 않게 해요.

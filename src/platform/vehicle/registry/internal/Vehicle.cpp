@@ -1,3 +1,4 @@
+// [0.8.0 2.7] specs/features/0.8.0-addon-code.md
 // [0.7.0 2.4] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.6] specs/features/0.6.0-fly.md
 // [0.5.0 S3] specs/features/0.5.0-map.md
@@ -112,6 +113,12 @@ void Vehicle::consume(const __mavlink_message& message)
         requestMessageIntervals();
     }
     emit messageReceived(message);
+}
+void Vehicle::consumeComponent(const __mavlink_message& message)
+{
+    // ACK는 큐에 넘기지 않아요. 앱의 명령 큐는 자동조종기 것만 기다리고, 다른 컴포넌트의 ACK는 받는 쪽이 신호에서 걸러요.
+    d_->owner->consumeComponent(message);
+    emit componentMessageReceived(message);
 }
 kgc::vehicle::command::CommandQueue* Vehicle::commands() const { return d_->commands; }
 kgc::vehicle::command::StepRunner* Vehicle::steps() const { return d_->steps; }

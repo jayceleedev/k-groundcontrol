@@ -243,3 +243,15 @@ foreach(name T4_mission_rows T5_mission_places T5_mission_places_home T6_mission
     target_link_libraries(test_${name} PRIVATE kgc_mission kgc_map kgc_vehicle_command kgc_vehicle_firmware Qt6::Positioning Qt6::Test)
     add_test(NAME ${name} COMMAND test_${name})
 endforeach()
+
+# [0.8.0 T7 T8 T18] specs/features/0.8.0-addon-code.md
+qt_add_executable(test_T7_message_codec test_T7_message_codec.cpp)
+target_link_libraries(test_T7_message_codec PRIVATE kgc_comm_mavlink Qt6::Test)
+add_test(NAME T7_message_codec COMMAND test_T7_message_codec)
+qt_add_executable(test_T8_components test_T8_components.cpp)
+target_include_directories(test_T8_components PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/vehicle/states/internal")
+target_link_libraries(test_T8_components PRIVATE kgc_vehicle_states Qt6::Test)
+add_test(NAME T8_components COMMAND test_T8_components)
+qt_add_executable(test_T18_boot_plugins test_T18_boot_plugins.cpp)
+target_link_libraries(test_T18_boot_plugins PRIVATE kgc_app_boot Qt6::Test)
+add_test(NAME T18_boot_plugins COMMAND test_T18_boot_plugins)

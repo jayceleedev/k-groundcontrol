@@ -316,6 +316,10 @@
         <source>시험용 인증서 읽기 실패: %1</source>
         <translation>Cannot read the test certificate: %1</translation>
     </message>
+    <message>
+        <source>플러그인 없이 시작</source>
+        <translation>Start without plugins</translation>
+    </message>
 </context>
 <context>
     <name>BottomAction</name>

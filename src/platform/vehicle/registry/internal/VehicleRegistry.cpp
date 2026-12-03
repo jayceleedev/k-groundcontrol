@@ -1,3 +1,4 @@
+// [0.8.0 2.7] specs/features/0.8.0-addon-code.md
 // [0.1.1 T1 T2 T3] specs/features/0.1.1-link-hardening.md
 // [0.1.0 T1–T6] specs/features/0.1.0-link.md
 #include <kgc/vehicle/registry/VehicleRegistry.h>
@@ -17,7 +18,12 @@ VehicleRegistry::VehicleRegistry(kgc::comm::links::LinkManager& links, kgc::app:
 }
 void VehicleRegistry::receive(int linkId, const __mavlink_message& message)
 {
-    if (linkId != links_.linkId() || message.compid != MAV_COMP_ID_AUTOPILOT1) return;
+    if (linkId != links_.linkId()) return;
+    // 알려진 기체의 다른 컴포넌트 메시지는 그 기체에 넘기기만 해요. 기체를 만드는 규칙은 자동조종기 메시지로만 정해요.
+    if (message.compid != MAV_COMP_ID_AUTOPILOT1) {
+        if (auto* known = vehicles_.value(message.sysid).data()) known->consumeComponent(message);
+        return;
+    }
     auto* vehicle = vehicles_.value(message.sysid).data();
     bool added = false;
     if (message.msgid == MAVLINK_MSG_ID_HEARTBEAT) {

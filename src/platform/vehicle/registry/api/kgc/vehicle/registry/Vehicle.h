@@ -1,3 +1,4 @@
+// [0.8.0 2.7] specs/features/0.8.0-addon-code.md
 // [0.7.0 2.4] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.6] specs/features/0.6.0-fly.md
 // [0.3.0 5.1] specs/features/0.3.0-params.md
@@ -82,11 +83,19 @@ signals:
  * 실패: 없어요.
  */
     void messageReceived(const __mavlink_message& message);
+/** 이 기체의 자동조종기 밖 컴포넌트(compid ≠ 1)에서 온 메시지를 알려요.
+ * 입력: 받은 MAVLink 메시지예요.
+ * 출력: consumeComponent 끝에서, Components 묶음을 고친 뒤 메시지 하나마다 나와요. 같은 스레드의 직접 호출로 이어요.
+ *       COMMAND_ACK도 앱의 명령 큐에 넘기지 않고 이 신호로만 나와요.
+ * 실패: 없어요.
+ */
+    void componentMessageReceived(const __mavlink_message& message);   // [0.8.0] 이 sysid의 compid ≠ 1 메시지 하나마다, 상태를 고친 뒤
 private:
     friend class VehicleRegistry;
     Vehicle(int sysid, std::uint8_t autopilot, kgc::comm::links::LinkManager& links,
             kgc::app::scheduler::Scheduler& scheduler, QObject* parent);
     void consume(const __mavlink_message& message);
+    void consumeComponent(const __mavlink_message& message);           // [0.8.0] VehicleRegistry(friend)만 부름
     void stop();
     std::uint8_t autopilot() const;
     // 플러그인의 메시지 주기마다 SET_MESSAGE_INTERVAL을 넣어요.

@@ -1,3 +1,4 @@
+// [0.8.0 2.7] specs/features/0.8.0-addon-code.md
 // [0.6.0 §12 3] specs/features/0.6.0-fly.md
 // [0.6.0 5.4] specs/features/0.6.0-fly.md
 // [0.5.0 S3] specs/features/0.5.0-map.md
@@ -21,6 +22,7 @@
 #include "updaters/FlightUpdater.h"
 #include "updaters/NavTargetUpdater.h"
 #include "updaters/StatusTextUpdater.h"
+#include "updaters/ComponentsUpdater.h"
 #include "Constants.h"
 #include <limits>
 namespace kgc::vehicle::states {
@@ -30,7 +32,12 @@ VehicleStateOwner::VehicleStateOwner(VehicleStates& states, const kgc::vehicle::
 {
     clock_.start();
     scheduler.registerTask(QString("linkLoss.%1").arg(sysid), kgc::app::constants::kGcsHeartbeatPeriod,
-                           this, this, [this] { checkLinkLoss(); expireFlight(); expireNavTarget(); });
+                           this, this, [this] {
+        checkLinkLoss();
+        expireFlight();
+        expireNavTarget();
+        if (expireComponents(states_.components_, clock_.elapsed())) emit states_.componentsChanged();
+    });
 }
 void VehicleStateOwner::checkLinkLoss()
 {
@@ -97,6 +104,14 @@ void VehicleStateOwner::consumeNavigation(const mavlink_message_t& message)
         break;
     default: break;
     }
+}
+void VehicleStateOwner::consumeComponent(const mavlink_message_t& message)
+{
+    // 끊김은 자동조종기 메시지로만 보므로 링크 상태는 건드리지 않아요.
+    if (message.msgid != MAVLINK_MSG_ID_HEARTBEAT) return;
+    mavlink_heartbeat_t heartbeat{};
+    mavlink_msg_heartbeat_decode(&message, &heartbeat);
+    if (seeComponent(states_.components_, message.compid, heartbeat.type, clock_.elapsed())) emit states_.componentsChanged();
 }
 void VehicleStateOwner::consume(const mavlink_message_t& message)
 {

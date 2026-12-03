@@ -1,3 +1,4 @@
+// [0.8.0 2.4] specs/features/0.8.0-addon-code.md
 // [0.0.3 T7 T8] specs/features/0.0.3-windows.md
 // [0.0.1 T1] specs/features/0.0.1-shell.md
 #include <kgc/app/log/LogSink.h>
@@ -7,12 +8,14 @@
 #include <QMutex>
 #include <QMutexLocker>
 #include <algorithm>
+#include <utility>
 namespace kgc::app::log {
 namespace {
 struct Sink {
     QFile file;
     LogFeed* feed = nullptr;
     QStringList guardFilePrefixes;
+    QtMessageTap tap;
     QMutex mutex;
     QString directory;
     LogLevel threshold = LogLevel::Info;
@@ -49,6 +52,14 @@ bool LogSink::install(const QString& dir, LogLevel level, int maxFileMB, int max
     if (!state.file.open(QIODevice::WriteOnly | QIODevice::Append)) return false;
     if (!state.installed) {
         state.previous = qInstallMessageHandler([](QtMsgType type, const QMessageLogContext& context, const QString& text) {
+            QtMessageTap tap;
+            {
+                auto& current = sink();
+                QMutexLocker tapLock(&current.mutex);
+                tap = current.tap;
+            }
+            // 복사본을 잠금 밖에서 불러, 고리가 로그를 남기거나 고리를 바꿔도 같은 잠금을 기다리지 않아요.
+            if (tap && tap(type, context, text)) return;
             LogSink::write(fromQtLevel(type), "kgc.qt", "qt.Message", text, context);
         });
         state.installed = true;
@@ -61,6 +72,16 @@ void LogSink::attachFeed(LogFeed* feed, QStringList guardFilePrefixes)
     QMutexLocker lock(&state.mutex);
     state.feed = feed;
     state.guardFilePrefixes = std::move(guardFilePrefixes);
+}
+void LogSink::setQtMessageTap(QtMessageTap tap)
+{
+    auto& state = sink();
+    // 앞 고리는 잠금 밖에서 놓아요. 그것이 쥔 값을 지우다 Qt 메시지가 나도 같은 잠금을 기다리지 않아요.
+    QtMessageTap previous;
+    {
+        QMutexLocker lock(&state.mutex);
+        previous = std::exchange(state.tap, std::move(tap));
+    }
 }
 void LogSink::write(LogLevel level, const QString& category, const QString& event,
                     const QString& message, const QMessageLogContext& context)

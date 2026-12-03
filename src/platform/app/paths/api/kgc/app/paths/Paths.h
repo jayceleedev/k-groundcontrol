@@ -1,3 +1,4 @@
+// [0.8.0 2.1] specs/features/0.8.0-addon-code.md
 // [0.4.0 5.1] specs/features/0.4.0-sitl.md
 // [0.0.1 T1] specs/features/0.0.1-shell.md
 #pragma once
@@ -113,6 +114,18 @@ public:
  * 실패: 만들 수 없으면 빈 문자열.
  */
     static QString sitl();
+/** 플러그인 폴더를 만들고 경로를 돌려줘요. 만든 이가 낸 파일만 든 <id>/ 폴더들이 여기 놓여요.
+ * 입력: 없음.
+ * 출력: <데이터 폴더>/plugins 경로. 점으로 시작하는 폴더를 건너뛰는 일은 읽는 쪽이 맡아요.
+ * 실패: 만들 수 없으면 빈 문자열.
+ */
+    static QString plugins();
+/** 앱이 플러그인에 대해 적는 기록 폴더를 만들고 경로를 돌려줘요. 플러그인 폴더의 형제라 같은 볼륨이에요.
+ * 입력: 없음.
+ * 출력: <데이터 폴더>/plugin-records 경로.
+ * 실패: 만들 수 없으면 빈 문자열.
+ */
+    static QString pluginRecords();
 private:
     static QString directory(const QString& relative);
 };

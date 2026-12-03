@@ -1,3 +1,4 @@
+// [0.8.0 2.2] specs/features/0.8.0-addon-code.md
 // [0.5.0 S2 T8] specs/features/0.5.0-map.md
 // [0.2.0 5.5] specs/features/0.2.0-fcflash.md
 // [0.1.0 T8] specs/features/0.1.0-link.md
@@ -22,10 +23,14 @@ struct BootOptions {
     // 시험용 타일 서버 주소(parseTileHost를 거친 값)와 그 서버 인증서 PEM 파일이에요. 명령줄에서만 읽고 비면 쓰지 않아요.
     QString tileHost;
     QString tileCa;
+    bool noPlugins = false;   // [0.8.0] --no-plugins(명령줄만): plugins/ 아래의 코드를 불러오지 않음
 /** 명령줄을 부팅 파일보다 우선해서 읽어요.
  * 입력: 프로그램 이름을 첫 항목으로 둔 인자 목록.
  * 출력: 부팅 값 묶음이며 반복한 --extra-serial은 경로 목록으로 모아요. 파일의 로그 수준이 잘못되면 Info를 사용해요.
- *       --tile-host·--tile-ca는 명령줄에서만 읽고 kgc.ini에는 두지 않아요.
+ *       --tile-host·--tile-ca·--no-plugins는 명령줄에서만 읽고 kgc.ini에는 두지 않아요.
+ *       어떤 QML 엔진보다 먼저 환경을 고쳐요: QML_XHR_ALLOW_FILE_READ·QML_XHR_ALLOW_FILE_WRITE를 지우고(플러그인 XHR이
+ *       파일을 읽고 쓰지 못하게), QML_DISK_CACHE를 aot로 두고 QML_FORCE_DISK_CACHE를 지워요(디스크의 번역된 코드 파일을
+ *       소스 대신 돌리지 않게).
  * 실패: 잘못된 명령줄이나 명령줄 로그 수준, https://호스트[:포트] 꼴이 아닌 --tile-host는 오류를 출력하고 종료.
  */
     static BootOptions parse(const QStringList& args);

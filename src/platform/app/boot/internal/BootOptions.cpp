@@ -1,3 +1,4 @@
+// [0.8.0 2.2] specs/features/0.8.0-addon-code.md
 // [0.5.0 S2 T8] specs/features/0.5.0-map.md
 // [0.2.0 S3 S4] specs/features/0.2.0-fcflash.md
 // [0.1.0 T8] specs/features/0.1.0-link.md
@@ -21,9 +22,18 @@ BootOptions BootOptions::parse(const QStringList& args)
     parser.addOption({"tile-host", QT_TRANSLATE_NOOP("BootOptions", "타일 서버 주소(시험용)"), "url"});
     parser.addOption({"tile-ca",
         QT_TRANSLATE_NOOP("BootOptions", "타일 서버 인증서 PEM 파일(시험용, 이번 실행의 모든 HTTPS 요청에서 신뢰)"), "file"});
+    parser.addOption({"no-plugins", QT_TRANSLATE_NOOP("BootOptions", "플러그인 없이 시작")});
     parser.process(args);
+    // 앱에서 환경을 만지는 곳은 여기 하나예요. 엔진이 생기기 전이라 플러그인 XHR의 파일 읽기·쓰기가 켜지지 않아요.
+    qunsetenv("QML_XHR_ALLOW_FILE_READ");
+    qunsetenv("QML_XHR_ALLOW_FILE_WRITE");
+    // Qt는 소스 경로 + "c"의 번역된 코드를 가로채기 없이 먼저 찾아 돌려요. aot는 빌드에 넣은 것만 쓰고,
+    // 두 값은 프로세스에서 한 번만 읽히므로 어떤 엔진보다 먼저 둬요.
+    qputenv("QML_DISK_CACHE", "aot");
+    qunsetenv("QML_FORCE_DISK_CACHE");
     BootOptions options;
     options.extraSerial = parser.values("extra-serial");
+    options.noPlugins = parser.isSet("no-plugins");
     if (parser.isSet("tile-host")) {
         const auto value = parser.value("tile-host");
         const auto host = parseTileHost(value);

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# [0.8.0 1.7] specs/features/0.8.0-addon-code.md
 # [0.0.1 T11] specs/features/0.0.1-shell.md
 # [0.4.0 T4] specs/features/0.4.0-sitl.md
 """작업 트리와 커밋의 모듈 경계를 같은 규칙으로 확인해요."""
@@ -12,7 +13,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[2]
 RANKS = {name: rank for rank, names in enumerate([
-    "shell", "notify ai appSettings reference analyze link uiGallery secondPanel", "fly mission vehicleInfo preflight logs",
+    "shell", "notify ai appSettings reference analyze link uiGallery secondPanel", "fly mission vehicleInfo preflight logs addon",
     "layout", "sensors radio flightModes power failsafe motors tuning fcFlash sitl esc elrs tracker",
     "map", "video terrain gcsposition", "params", "extras"], 1) for name in names.split()}
 

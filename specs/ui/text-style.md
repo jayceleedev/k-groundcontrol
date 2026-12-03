@@ -62,6 +62,16 @@ K-GroundControl의 한국어 화면 문구(단추·이름표·토스트·오류 
 | Undo / Redo | 되돌리기 / 다시 하기 |
 | Vehicle type | 기체 종류 |
 | Landing point | 착륙 지점 |
+| Install (plugin) | 설치 |
+| Remove | 지우기 |
+| Update | 업데이트 |
+| Roll back | 이전 버전으로 되돌리기 |
+| Reload | 다시 읽기 |
+| Problems | 문제 |
+| Off (state) | 꺼짐 |
+| Turn on · Turn off | 켜기 · 끄기 |
+| Not responding | 응답 없음 |
+| Source (where installed from) | 출처 |
 | 비행 낱말 | 기체, 시동, 이륙, 착륙, RTL, 일시정지, 비상 정지, 모드, 홈, 고도, 여기로 가기, 목표, 선회, 유도 비행 |
 
 새 낱말이 생기면 이 표에 한 줄 더하고 BASE §13 용어집과 맞춰요.

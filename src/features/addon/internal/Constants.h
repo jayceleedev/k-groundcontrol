@@ -1,3 +1,4 @@
+// [0.8.0 4.16] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.3 4.5 4.7 4.15 5.3 6.7] specs/features/0.8.0-addon-code.md
 #pragma once
 #include <QString>
@@ -73,4 +74,10 @@ inline constexpr int kSettingsMaxDepth = 32;
 inline constexpr int kProblemTextMax = 2000;
 // 문제 파일 자리의 코드 포인트 수 한도예요.
 inline constexpr int kProblemFileMax = 500;
+// 플러그인 아이콘 SVG가 이보다 크면 그리지 않고 거부해요(바이트).
+inline constexpr qint64 kIconMaxBytes = 65536;
+// 아이콘 그리기 일꾼들을 함께 기다리는 가장 긴 시간이에요.
+inline constexpr std::chrono::milliseconds kIconRenderLimit{200};
+// 앱 엔진에 내는 아이콘 그림 한 변의 픽셀 수예요.
+inline constexpr int kIconPixels = 48;
 }

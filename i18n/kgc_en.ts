@@ -1078,6 +1078,11 @@
 <context>
     <name>Menu</name>
     <message>
+        <location filename="../src/features/addon/ui/register.cpp" line="20"/>
+        <source>플러그인</source>
+        <translation>Plugins</translation>
+    </message>
+    <message>
         <source>참고</source>
         <translation>References</translation>
     </message>
@@ -4163,6 +4168,56 @@
         <location filename="../src/features/addon/internal/AddonLook.cpp" line="153"/>
         <source>필요한 API %1 · 이 앱 %2 → 호환 안 됨</source>
         <translation>Needs API %1 · this app %2 → not compatible</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonPageHeader.qml" line="26"/>
+        <source>폴더에 있는 플러그인</source>
+        <translation>Plugins in the folder</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonPageHeader.qml" line="46"/>
+        <source>플러그인 폴더 열기</source>
+        <translation>Open plugin folder</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonPageHeader.qml" line="57"/>
+        <source>다시 읽기</source>
+        <translation>Reload</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonPageEmpty.qml" line="20"/>
+        <source>플러그인 없음</source>
+        <translation>No plugins</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonPageEmpty.qml" line="22"/>
+        <source>플러그인 없이 시작됨</source>
+        <translation>Started without plugins</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonPageEmpty.qml" line="23"/>
+        <source>플러그인 폴더에 개별 플러그인 폴더를 넣은 뒤 다시 읽기</source>
+        <translation>Put a plugin folder into the plugin folder, then reload</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonPageEmpty.qml" line="24"/>
+        <source>다른 K-GroundControl 종료 후 재시작하면 플러그인 불러오기 가능</source>
+        <translation>Close the other K-GroundControl, then restart to load plugins</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonPageEmpty.qml" line="25"/>
+        <source>--no-plugins 없이 재시작하면 플러그인 불러오기 가능</source>
+        <translation>Restart without --no-plugins to load plugins</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonPageEmpty.qml" line="32"/>
+        <source>폴더 열기</source>
+        <translation>Open folder</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonUiLink.cpp" line="61"/>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
     </message>
 </context>
 </TS>

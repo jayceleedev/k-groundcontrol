@@ -1,8 +1,15 @@
 # addon (기능 순위 3)
-역할: 사용자가 데이터 폴더의 plugins/에 넣은 QML 플러그인을 읽고, 판정하고, 그 기록(순서·끄기·문제·자기 설정)을 맡아요.
-수명: 전역. 지금은 순수 부분과 기록만 있고, 앱(src/main)은 아직 이 모듈을 링크하지 않아요. 엔진·창 지킴·감시·화면은 다음 단계(S4~S6)에 같은 모듈에 더해요.
-받는 것: Paths::plugins·pluginRecords가 정한 폴더 경로(부르는 쪽이 넘겨요), Timeout(app/scheduler), writeWhole(app/util), 로그(app/log).
-주는 것(api/): AddonError(1~11)·make·errorText(error, detail), ModuleId 116.
+역할: 사용자가 데이터 폴더의 plugins/에 넣은 QML 플러그인을 읽고, 판정하고, 플러그인마다 엔진 하나로 돌리며, 그 기록(순서·끄기·문제·자기 설정)을 맡아요.
+수명: 전역. Composition이 addonLifetime(첫 자식) 아래에 AddonService 하나를 만들어 맨 먼저 지워져요.
+받는 것: VehicleRegistry, ArmedPolicy, Http, Scheduler(addonPulse·addonWatchdog), Translator(language·languageChanged), BootOptions.noPlugins(Composition이 AddonDeps로 넘김),
+  Paths::plugins·pluginRecords, Timeout(app/scheduler), writeWhole(app/util), createQmlNetworkFactory(app/net), 로그(app/log).
+주는 것(api/):
+- AddonError(1~11)·make·errorText(error, detail), ModuleId 116.
+- AddonDeps·AddonService(start·host·translator; 소멸자가 AddonHost::shutdown).
+- registerUi(UiRegistry&, AddonService&).
+주는 것(QML Kgc.Addon):
+- 플러그인 엔진: Addon 싱글턴(이름표 id·version·apiVersion·appApiVersion·folder·language, 앱 엔진에서는 null).
+- 앱 엔진: AddonController(pluginsEnabled·pluginsLocked·openFolder·reload, 플러그인 엔진에서는 null), ui/AddonPageHeader.qml·ui/AddonPageEmpty.qml(내부 형).
 주는 것(internal/, 순수 함수 — tests/가 include해요):
 - Manifest: parseManifest·relativePathAllowed·missingFile·textIn·manifestDetail(plugin.json 규칙, specs/formats/plugin.md).
 - Versions: parseApiVersion·apiCompatible·parseVersion·newerVersion.
@@ -17,8 +24,28 @@
 - WindowGuard(panelGuardAction), ShortcutMatch(shortcutDecision), ConsoleTap(pluginOfFile·LineLimiter)의 순수 판정.
 - AddonLook: entryLook·rowLook·rowButtons·reasonText·apiText·compatibilityText·problemLine(번역 문맥 "Addon").
 - PluginCatalog: 플러그인 기록 목록과 상태(changed·wasReset).
-기여: 아직 없어요(둘째 쪽 항목·PanelProvider·앱 설정 범주는 S4·S6에 와요).
+엔진과 지휘(internal/):
+- AddonEngine: 플러그인마다 QQmlEngine 하나(import 경로, URL 가로채기, https만 통과하는 네트워크 공장, 부분 만들기·지우기, WorkerScript 찾기, 멈춤·붙잡기).
+- Watchdog: 감시 스레드와 두 작업(addonPulse 100 ms GUI, addonWatchdog 25 ms 감시 스레드), touch 차례로 끊을 플러그인을 찾아요.
+- IconRaster: plugin.json icon SVG를 일꾼 스레드에서 48×48 그림으로(64 KiB, 200 ms 한도), 앱 엔진의 그림 공급자 addonIcon.
+- AddonHost: 기록 폴더 잠금(plugin-records/.lock), 시작·첫 맥박의 부분·다시 읽기·하나 다시 읽기·패널 열기·닫기·멈춤·붙잡기·끄기·켜기·끝.
+기여: 좌 메뉴 둘째 쪽 "플러그인"(RuntimePanelRegistry.setPage, 머리줄·빈 쪽), 목록의 플러그인마다 항목 "addon:<폴더 이름>"(--no-plugins면 없음),
+  가운데 패널 창의 PanelProvider(AddonPanels), 플러그인 엔진마다 ThemeSwitcher.attachEngine.
 의존: app/errors, ui, vehicle/registry, vehicle/safety, Qt Qml·Quick(공개); app/log, app/paths, app/scheduler, app/i18n, app/job, app/net, app/util, app/constants, comm/mavlink, vehicle/command, vehicle/outbound, vehicle/states, vehicle/firmware, params, Qt Svg(비공개).
 안 하는 것: C++(네이티브) 코드가 든 플러그인은 불러오지 않아요(.so·.dll·.dylib·.qmlc·.jsc·.mjsc, qmldir의 plugin 줄). 플러그인 마켓·자동 업데이트, http(암호화 없음)·소켓·프로그램 실행·자기 폴더와 자기 설정 밖의 파일 API, WorkerScript, 플러그인끼리의 통신, 같은 플러그인 둘 동시 실행, Notify(벨·음성)는 하지 않아요(기능 스펙 §3).
-기록 파일: plugin-records/order.json(순서·끈 목록), plugin-records/<이름>/problems.json, plugin-records/<이름>/settings.json. 판(version)이 1이 아니면 못 읽는 것으로 보고, 더 큰 판은 덮어쓰지 않아요.
+  플러그인 항목은 앱 장면에 들어가지 않아요: 패널은 C++ QQuickWindow(셸의 WindowContainer가 붙임)에 그려요.
+기록 파일: plugin-records/.lock(실행 하나만 기록을 씀), plugin-records/order.json(순서·끈 목록), plugin-records/<이름>/problems.json, plugin-records/<이름>/settings.json. 판(version)이 1이 아니면 못 읽는 것으로 보고, 더 큰 판은 덮어쓰지 않아요.
 로그: 범주 kgc.addon, 사건 AddonEvent(internal/Events.h), 글은 영어예요. 플러그인 문제 글과 reason 글도 영어 그대로이고 번역하지 않아요.
+흐름(시작):
+1. AddonService 생성 — AddonHost가 기록 폴더 잠금을 잡고, 플러그인을 켰으면 Watchdog을 만들어요(스레드와 두 작업).
+2. registerUi — AddonUiLink(항목·공급자·테마·번역), 그림 공급자 addonIcon, 둘째 쪽, 공급자, AddonController를 둬요.
+3. AddonService::start — 폴더 읽기, 아이콘 그림, order.json 합치기, 문제·자기 설정 읽기, 목록 reset → 둘째 쪽 항목이에요. QML은 아직 돌지 않아요.
+4. 첫 addonPulse — Watchdog::started → AddonHost::startParts가 background가 있는 플러그인마다 엔진(Addon·Theme 먼저)과 부분을 만들어요.
+흐름(패널 열기):
+1. 셸이 항목을 누름 → RuntimePanelRegistry::window("addon:<이름>") → AddonPanels::panelWindow.
+2. AddonHost::openPanel — 엔진이 없으면 만들고, 숨긴 QQuickWindow에 틀(Control, 플러그인 Theme)과 패널 뿌리를 만들어 돌려줘요.
+3. 닫기 — 셸이 숨기고 window = null로 둔 뒤 release → AddonHost::closePanel이 뿌리·틀 → 창 → (패널만 있으면) 엔진 차례로 지워요.
+흐름(다시 읽기):
+1. AddonController::reload → AddonHost::reload — 모든 플러그인을 멈추고(열린 패널은 셸이 먼저 떼어 냄) 기록을 써요.
+2. 폴더를 다시 읽고 목록 reset → AddonUiLink가 addon: 항목을 모두 빼고 다시 넣어요(열린 패널은 셸이 닫음).
+3. startParts — 새 엔진으로 다시 시작해요.

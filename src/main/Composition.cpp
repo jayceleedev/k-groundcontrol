@@ -37,6 +37,8 @@
 #include <kgc/params/ParamRebootReconnect.h>
 #include <kgc/params/ParamService.h>
 #include <kgc/params/Ui.h>
+#include <kgc/addon/AddonService.h>
+#include <kgc/addon/Ui.h>
 #include <kgc/app/net/Http.h>
 #include <kgc/vehicle/safety/ArmedPolicy.h>
 #include <kgc/ui/UiRegistry.h>
@@ -73,6 +75,7 @@ Q_IMPORT_QML_PLUGIN(Kgc_SitlPlugin)
 Q_IMPORT_QML_PLUGIN(Kgc_MapPlugin)
 Q_IMPORT_QML_PLUGIN(Kgc_FlyPlugin)
 Q_IMPORT_QML_PLUGIN(Kgc_MissionPlugin)
+Q_IMPORT_QML_PLUGIN(Kgc_AddonPlugin)
 Q_IMPORT_QML_PLUGIN(Kgc_ParamsPlugin)
 Q_IMPORT_QML_PLUGIN(Kgc_LinkPlugin)
 Q_IMPORT_QML_PLUGIN(Kgc_UiPlugin)
@@ -191,6 +194,15 @@ void registerMission(ui::UiRegistry& registry, vehicle::registry::VehicleRegistr
     });
     mission::registerUi(registry, *new mission::MissionEditor(*vehicles, vehicles));   // 편집기는 등록부를 참조하므로 FlyController처럼 등록부를 부모로 둬 등록부보다 오래 살지 않아요.
 }
+// 플러그인 서비스를 만들고 화면 기여를 등록한 뒤 폴더를 읽어 목록만 채워요. 플러그인 코드는 이벤트 루프의 첫 맥박에서 시작해요(--no-plugins면 읽기만 해요).
+void registerAddon(QObject* owner, ui::UiRegistry& registry, vehicle::registry::VehicleRegistry* vehicles,
+                   vehicle::safety::ArmedPolicy* policy, app::net::Http* http, app::scheduler::Scheduler* scheduler,
+                   app::i18n::Translator& translator, const app::boot::BootOptions& boot)
+{
+    auto* service = new addon::AddonService({*vehicles, *policy, *http, *scheduler, translator, !boot.noPlugins}, owner);
+    addon::registerUi(registry, *service);
+    service->start();
+}
 // 전역 부분이 없는 기체별 모듈도 기체가 없을 때부터 화면 기여가 있어 앱 시작 때 한 번 등록해요(BASE §2).
 void registerVehicleViews(QObject* owner, ui::UiRegistry& registry, vehicle::registry::VehicleRegistry& vehicles)
 {
@@ -204,6 +216,8 @@ Composition::Composition(QQmlEngine& engine, appSettings::AppInfo info, app::i18
     : QObject(&engine), engine_(engine)
 {
     initKgcResources();
+    // 첫 자식이라 맨 먼저 지워져요: 플러그인 엔진·패널 창이 등록부·기체·Http·Scheduler보다 먼저 가요.
+    auto* addonLifetime = new QObject(this);
     auto registry = createUiRegistry(this, engine, translator);
     auto* shellService = new shell::ShellService(translator, this);
     auto* appSettingsService = new appSettings::AppSettingsService(std::move(info), translator, this);
@@ -238,6 +252,7 @@ Composition::Composition(QQmlEngine& engine, appSettings::AppInfo info, app::i18
     registerParams(this, registry, links, vehicles, policy, http);
     registerFly(this, registry, vehicles, policy);
     registerMission(registry, vehicles, policy);
+    registerAddon(addonLifetime, registry, vehicles, policy, http, scheduler, translator, boot);
     registerVehicleViews(this, registry, *vehicles);
     registerPlaceholders(&registry.panels);
     registerBarPlaceholders(&registry.topbar, &registry.statusChips);

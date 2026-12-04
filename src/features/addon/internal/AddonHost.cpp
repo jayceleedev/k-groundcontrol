@@ -1,0 +1,367 @@
+// [0.8.0 3.1 4.1 4.8 4.13 4.14 6.1 6.4] specs/features/0.8.0-addon-code.md
+#include "AddonHostPrivate.h"
+#include "AddonEngine.h"
+#include "Constants.h"
+#include "Events.h"
+#include "IconRaster.h"
+#include "PluginCatalog.h"
+#include "ProblemLog.h"
+#include "SettingsStore.h"
+#include "Watchdog.h"
+#include <kgc/addon/ModuleId.h>
+#include <kgc/app/log/Log.h>
+#include <kgc/app/paths/Paths.h>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QLibraryInfo>
+#include <QUrl>
+#include <algorithm>
+namespace kgc::addon {
+namespace {
+constexpr ApiVersion kAppApi{kApiMajor, kApiMinor};
+
+// 플러그인 아이콘의 절대 경로예요. plugin.json이 없거나 아이콘을 적지 않았으면 빈 글(퍼즐 그림)이에요.
+QString addonIconPath(const Found& found)
+{
+    if (!found.manifest || found.manifest->icon.isEmpty()) return {};
+    return found.folder + QLatin1Char('/') + found.manifest->icon;
+}
+
+// 목록 기록을 ▲▼의 새 차례(shown)로 다시 놓아요. reset은 시작·다시 읽기 몫이라(wasReset이면 등록부 항목을 모두 빼고 다시 넣어요)
+// 지금 자리마다 find로 얻은 기록에 새 차례의 기록을 옮겨 써요. shown에 없는 이름은 지금 차례대로 끝에 남아요.
+void sortCatalog(PluginCatalog& catalog, const QStringList& shown)
+{
+    QList<PluginRecord> sorted = catalog.records();
+    std::ranges::stable_sort(sorted, {}, [&shown](const PluginRecord& record) {
+        const qsizetype at = shown.indexOf(record.found.folderName);
+        return at < 0 ? shown.size() : at;
+    });
+    QStringList names;
+    for (const PluginRecord& record : catalog.records()) names.append(record.found.folderName);
+    QList<PluginRecord*> places;
+    for (const QString& name : names) places.append(catalog.find(name));
+    for (qsizetype at = 0; at < places.size(); ++at) *places[at] = sorted[at];
+}
+}
+
+PluginState AddonHost::Private::stateFor(const Found& found) const
+{
+    // 기능 스펙 §6의 상태 표 차례예요: 사유 → 꺼짐 → --no-plugins → 멈춤 → 도는 중 → 준비.
+    if (found.reason == Unusable::Incompatible) return PluginState::Incompatible;
+    if (found.reason != Unusable::None) return PluginState::Invalid;
+    if (order.off.contains(found.folderName)) return PluginState::Off;
+    if (!enabled) return PluginState::NotLoaded;
+    if (stopped.contains(found.folderName)) return PluginState::Stopped;
+    const AddonEngine* engine = engines.value(found.folderName);
+    if (engine && engine->part(Part::Background)) return PluginState::Running;
+    return PluginState::Ready;
+}
+
+void AddonHost::Private::refreshState(const QString& name)
+{
+    if (const PluginRecord* record = catalog->find(name)) catalog->setState(name, stateFor(record->found));
+}
+
+void AddonHost::Private::report(const QString& name, const QString& kind, const QString& file, int line, const QString& text)
+{
+    Problem problem;
+    problem.time = QDateTime::currentDateTime();
+    problem.lastTime = problem.time;
+    const Found found = scanned.value(name);
+    problem.version = found.manifest ? found.manifest->version : QString();
+    // 플러그인이 바꿀 수 있는 applicationVersion() 대신 빌드의 판을 적어요.
+    problem.app = QStringLiteral(KGC_VERSION);
+    problem.file = placeOf(name, file);
+    problem.line = problem.file.isEmpty() ? 0 : line;
+    problem.kind = kind;
+    problem.text = text;
+    problems->add(name, problem);
+}
+
+QString AddonHost::Private::placeOf(const QString& name, const QString& url) const
+{
+    // 플러그인 폴더 안의 파일은 폴더 기준 상대 경로로, 밖의 것은 주소 글 그대로 적어요.
+    if (url.isEmpty()) return {};
+    const QUrl parsed(url);
+    if (!parsed.isLocalFile()) return url;
+    const QString folder = QFileInfo(scanned.value(name).folder).canonicalFilePath();
+    const QString local = QDir::cleanPath(parsed.toLocalFile());
+    if (!folder.isEmpty() && local.startsWith(folder + QLatin1Char('/'))) return local.mid(folder.size() + 1);
+    return url;
+}
+
+QStringList AddonHost::Private::present() const
+{
+    QStringList names = scanned.keys();
+    names.sort();
+    return names;
+}
+
+void AddonHost::Private::readOrder()
+{
+    order = {};
+    orderFound = RecordVersion::Readable;
+    if (recordsDir.isEmpty()) return;
+    QFile file(recordsDir + QStringLiteral("/order.json"));
+    if (!file.exists()) return;
+    if (!file.open(QIODevice::ReadOnly)) {
+        orderFound = RecordVersion::Unreadable;
+    } else {
+        const QByteArray bytes = file.readAll();
+        orderFound = recordVersion(bytes);
+        if (orderFound == RecordVersion::Readable) order = parseOrder(bytes);
+    }
+    if (orderFound == RecordVersion::Readable || orderWarned) return;
+    orderWarned = true;
+    const QString why = orderFound == RecordVersion::Newer ? QStringLiteral("newer") : QStringLiteral("unreadable");
+    KGC_LOG_WARN(kCategory, AddonEvent::RecordFailed, "Plugin record failed: %1, %2", QStringLiteral("order.json"), why);
+}
+
+bool AddonHost::Private::writeOrderFile()
+{
+    if (recordsDir.isEmpty()) return false;
+    if (writeRecord(recordsDir + QStringLiteral("/order.json"), writeOrder(order), orderFound)) {
+        orderFound = RecordVersion::Readable;
+        return true;
+    }
+    // 더 새 앱의 기록이라 쓰지 않은 것은 실패가 아니에요.
+    if (orderFound != RecordVersion::Newer)
+        KGC_LOG_WARN(kCategory, AddonEvent::RecordFailed, "Plugin record failed: %1, %2", QStringLiteral("order.json"),
+                     QStringLiteral("write"));
+    return false;
+}
+
+QList<Found> AddonHost::Private::readFolder()
+{
+    const QList<Found> found = pluginsDir.isEmpty() ? QList<Found>() : scanFolder(pluginsDir, kAppApi);
+    scanned.clear();
+    QList<std::pair<QString, QString>> svgs;
+    for (const Found& one : found) {
+        scanned.insert(one.folderName, one);
+        svgs.append({one.folderName, addonIconPath(one)});
+    }
+    icons->renderIcons(svgs);
+    readOrder();
+    const QStringList merged = mergeOrder(order.order, present());
+    if (merged != order.order) {
+        order.order = merged;
+        writeOrderFile();
+    }
+    // 기록은 불러올 수 있는 플러그인에만 생겨요.
+    QStringList loadable;
+    for (const Found& one : found) {
+        if (one.reason == Unusable::None) loadable.append(one.folderName);
+    }
+    problems->load(loadable);
+    settings->load(loadable);
+    return found;
+}
+
+void AddonHost::Private::resetCatalog(const QList<Found>& found)
+{
+    QList<PluginRecord> records;
+    for (const QString& name : listed(order.order, present())) {
+        const auto it = std::ranges::find_if(found, [&name](const Found& one) { return one.folderName == name; });
+        if (it == found.end()) continue;
+        PluginRecord record;
+        record.found = *it;
+        record.state = stateFor(*it);
+        records.append(record);
+    }
+    catalog->reset(records);
+}
+
+void AddonHost::Private::startWatchdog(AddonHost& host)
+{
+    // 스레드와 두 작업이 생기지만 첫 맥박은 app.exec() 뒤예요. 그 맥박이 부분을 시작해요.
+    watchdog = new Watchdog(deps.scheduler, &host);
+    QObject::connect(watchdog, &Watchdog::started, &host, &AddonHost::startParts);
+    QObject::connect(watchdog, &Watchdog::pulsed, &host, &AddonHost::checkEngines);
+    QObject::connect(watchdog, &Watchdog::blamed, &host, [this, &host](const QString& id, qint64 stallMs) {
+        if (!engines.contains(id)) return;
+        report(id, QStringLiteral("unresponsive"), {}, 0, QStringLiteral("Not responding: stopped after %1 ms").arg(stallMs));
+        KGC_LOG_ERROR(kCategory, AddonEvent::PluginUnresponsive, "Plugin unresponsive: %1, interrupted after %2 ms", id, stallMs);
+        host.stop(id, StopReason::Unresponsive);
+    });
+    QObject::connect(watchdog, &Watchdog::unattributed, &host, [](qint64 stallMs) {
+        KGC_LOG_WARN(kCategory, AddonEvent::StallUnattributed, "GUI stall not attributed: %1 ms", stallMs);
+    });
+    QObject::connect(watchdog, &Watchdog::guiBusy, &host, [this](int share) {
+        QStringList running = engines.keys();
+        running.sort();
+        KGC_LOG_WARN(kCategory, AddonEvent::GuiBusy, "GUI busy: %1% of the last 10 s, plugins running: %2", share,
+                     running.join(QStringLiteral(", ")));
+    });
+}
+
+AddonHost::AddonHost(const AddonDeps& deps, QObject* parent) : QObject(parent), d_(std::make_unique<Private>(deps))
+{
+    // 기록을 읽기 전에 기록 폴더 잠금부터 잡아요: 같은 데이터 폴더의 두 앱이 서로의 기록을 덮어쓰지 않게요.
+    d_->recordsDir = kgc::app::paths::Paths::pluginRecords();
+    d_->pluginsDir = kgc::app::paths::Paths::plugins();
+    bool lockFailed = false;
+    if (d_->recordsDir.isEmpty()) {
+        KGC_LOG_WARN(kCategory, AddonEvent::RecordFailed, "Plugin record failed: %1, %2", QStringLiteral("plugin-records"),
+                     QStringLiteral("unwritable"));
+    } else {
+        d_->lock = std::make_unique<QLockFile>(d_->recordsDir + QStringLiteral("/.lock"));
+        d_->lock->setStaleLockTime(0);
+        if (!d_->lock->tryLock(0)) {
+            lockFailed = true;
+            d_->lock.reset();
+            d_->recordsDir.clear();
+            KGC_LOG_WARN(kCategory, AddonEvent::RecordFailed, "Plugin record failed: %1, %2", QStringLiteral("plugin-records"),
+                         QStringLiteral("locked"));
+        }
+    }
+    d_->enabled = deps.pluginsEnabled && !lockFailed;
+    d_->locked = deps.pluginsEnabled && lockFailed;
+    d_->qtQmlDir = QFileInfo(QLibraryInfo::path(QLibraryInfo::QmlImportsPath)).canonicalFilePath();
+    d_->settings = new SettingsStore(d_->recordsDir, this);
+    d_->problems = new ProblemLog(d_->recordsDir, this);
+    d_->catalog = new PluginCatalog(this);
+    d_->icons = new IconRaster(this);
+    connect(d_->catalog, &PluginCatalog::changed, this, &AddonHost::catalogChanged);
+    connect(d_->icons, &IconRaster::refused, this, [this](const QString& name, const QString& file) {
+        const QString relative = QDir(d_->pluginsDir + QLatin1Char('/') + name).relativeFilePath(file);
+        KGC_LOG_WARN(kCategory, AddonEvent::PluginIconRefused, "Plugin icon refused: %1, %2", name, relative);
+        const auto found = d_->scanned.constFind(name);
+        if (d_->enabled && found != d_->scanned.constEnd() && found->reason == Unusable::None)
+            d_->report(name, QStringLiteral("load"), {}, 0, QStringLiteral("Icon refused: %1").arg(relative));
+    });
+    *d_->requestSink = [this](const kgc::app::net::QmlRequest& request) {
+        if (request.allowed) {
+            KGC_LOG_DEBUG(kCategory, AddonEvent::PluginRequest, "Plugin request: %1, %2", request.tag, request.url.toString());
+            return;
+        }
+        d_->report(request.tag, QStringLiteral("network"), {}, 0, QStringLiteral("Request refused: %1").arg(request.url.toString()));
+        KGC_LOG_WARN(kCategory, AddonEvent::PluginRequestRefused, "Plugin request refused: %1, %2", request.tag, request.url.toString());
+    };
+    // 고리 걸기: 플러그인을 켰고 잠금을 잡았을 때만 감시가 있어요(엔진도 그때만 생겨요).
+    if (d_->enabled) d_->startWatchdog(*this);
+}
+
+AddonHost::~AddonHost()
+{
+    shutdown();
+    *d_->requestSink = nullptr;
+}
+
+void AddonHost::start()
+{
+    if (!d_->deps.pluginsEnabled)
+        KGC_LOG_INFO(kCategory, AddonEvent::PluginsDisabled, "Plugins disabled: --no-plugins");
+    const QList<Found> found = d_->readFolder();
+    d_->resetCatalog(found);
+    const auto usable = std::ranges::count_if(found, [](const Found& one) { return one.reason == Unusable::None; });
+    KGC_LOG_INFO(kCategory, AddonEvent::PluginsScanned, "Plugins scanned: %1 found, %2 usable", found.size(), usable);
+}
+
+void AddonHost::reload()
+{
+    // 모든 플러그인을 멈추고 기록을 쓴 뒤 폴더를 다시 읽어요. 새 엔진이라 앞의 형 캐시가 남지 않아요.
+    for (const QString& name : d_->engines.keys()) stop(name, StopReason::Reload);
+    d_->problems->flush();
+    d_->settings->flush();
+    d_->stopped.clear();
+    d_->releaseParked(false);
+    d_->resetCatalog(d_->readFolder());
+    KGC_LOG_INFO(kCategory, AddonEvent::PluginsReloaded, "Plugins reloaded");
+    if (d_->partsStarted) startParts();
+}
+
+void AddonHost::reloadOne(const QString& name)
+{
+    stop(name, StopReason::Reload);
+    const QFileInfo entry(QDir(d_->pluginsDir).filePath(name));
+    // 깨진 링크는 있는 것으로 보고 scanOne이 링크로 판정해요.
+    if (d_->pluginsDir.isEmpty() || (!entry.exists() && !entry.isSymLink())) {
+        d_->scanned.remove(name);
+        d_->catalog->remove(name);
+        return;
+    }
+    const Found found = scanOne(d_->pluginsDir, name, kAppApi);
+    d_->scanned.insert(name, found);
+    d_->icons->renderIcons({{name, addonIconPath(found)}});
+    d_->stopped.remove(name);
+    if (found.reason == Unusable::None) {
+        d_->problems->load({name});
+        d_->settings->load({name});
+    }
+    d_->catalog->rescan(name, found);
+    d_->refreshState(name);
+    if (d_->partsStarted) d_->startOne(*this, name);
+}
+
+void AddonHost::move(const QString& name, int delta)
+{
+    const QStringList names = d_->present();
+    const QStringList moved = moveBy(d_->order.order, names, name, delta);
+    if (moved == d_->order.order) return;
+    d_->order.order = moved;
+    d_->writeOrderFile();
+    const QStringList shown = listed(moved, names);
+    KGC_LOG_DEBUG(kCategory, AddonEvent::OrderChanged, "Plugin order: %1", shown.join(QLatin1Char(',')));
+    // 열린 패널·엔진은 그대로 두고 차례만 바꿔요. catalogChanged를 받은 AddonUiLink가 등록부를 setOrder해요.
+    sortCatalog(*d_->catalog, shown);
+    emit catalogChanged(name);
+}
+
+void AddonHost::setOff(const QString& name, bool off)
+{
+    d_->order.off = kgc::addon::setOff(d_->order.off, name, off);
+    d_->writeOrderFile();
+    if (!off) {
+        reloadOne(name);
+    } else if (d_->engines.contains(name)) {
+        stop(name, StopReason::Off);
+    } else {
+        d_->refreshState(name);
+    }
+}
+
+void AddonHost::shutdown()
+{
+    if (d_->shutDown) return;
+    d_->shutDown = true;
+    for (const QString& name : d_->engines.keys()) stop(name, StopReason::Exit);
+    d_->releaseParked(true);
+    d_->problems->flush();
+    d_->settings->flush();
+    delete d_->watchdog;
+    d_->watchdog = nullptr;
+}
+
+bool AddonHost::pluginsEnabled() const { return d_->enabled; }
+
+bool AddonHost::recordsLocked() const { return d_->locked; }
+
+PluginCatalog& AddonHost::catalog() const { return *d_->catalog; }
+
+ProblemLog& AddonHost::problems() const { return *d_->problems; }
+
+SettingsStore& AddonHost::settings() const { return *d_->settings; }
+
+Watchdog* AddonHost::watchdog() const { return d_->watchdog; }
+
+IconRaster& AddonHost::icons() const { return *d_->icons; }
+
+kgc::vehicle::registry::VehicleRegistry& AddonHost::vehicles() const { return d_->deps.vehicles; }
+
+kgc::app::i18n::Translator& AddonHost::translator() const { return d_->deps.translator; }
+
+AddonService::AddonService(const AddonDeps& deps, QObject* parent)
+    : QObject(parent), d_(std::make_unique<AddonHost>(deps, nullptr))
+{
+}
+
+AddonService::~AddonService() { d_->shutdown(); }
+
+void AddonService::start() { d_->start(); }
+
+AddonHost& AddonService::host() const { return *d_; }
+
+kgc::app::i18n::Translator& AddonService::translator() const { return d_->translator(); }
+}

@@ -1,3 +1,4 @@
+// [0.8.0 5.3] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.1 4.5 4.15 4.17] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 4.8 4.12 4.13 6.1] specs/features/0.8.0-addon-code.md
 #pragma once
@@ -36,6 +37,7 @@ struct AddonHost::Private {
     PluginCatalog* catalog = nullptr;
     ProblemLog* problems = nullptr;
     SettingsStore* settings = nullptr;
+    MessageHub* messages = nullptr;
     IconRaster* icons = nullptr;
     Watchdog* watchdog = nullptr;             // 플러그인을 켰을 때만
     WindowGuard* windowGuard = nullptr;       // 플러그인을 켰을 때만(부모 = AddonHost)

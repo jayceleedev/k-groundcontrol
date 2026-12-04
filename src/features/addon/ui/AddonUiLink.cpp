@@ -1,3 +1,4 @@
+// [0.8.0 4.1 4.7] specs/features/0.8.0-addon-code.md
 // [0.8.0 8.5 4.9 4.2] specs/features/0.8.0-addon-code.md
 #include "AddonUiLink.h"
 #include "AddonApi.h"
@@ -6,6 +7,7 @@
 #include "IconRaster.h"
 #include "PluginCatalog.h"
 #include "ProblemLog.h"
+#include "Watchdog.h"
 #include <kgc/app/i18n/Translator.h>
 #include <kgc/ui/RuntimePanelRegistry.h>
 #include <kgc/ui/ThemeSwitcher.h>
@@ -126,6 +128,8 @@ AddonUiLink::AddonUiLink(kgc::ui::UiRegistry& registry, AddonHost& host, kgc::ap
     // 앱 엔진의 글은 Composition이 이미 다시 셈해요. 여기서는 플러그인 엔진과 항목 글만 맡아요.
     connect(&translator_, &kgc::app::i18n::Translator::languageChanged, this, [this] {
         for (auto it = apis_.cbegin(); it != apis_.cend(); ++it) {
+            // retranslate와 languageChanged 모두 플러그인 코드를 돌려요. 감시가 이 플러그인을 먼저 보게 직전에 알려요(§4.7).
+            if (Watchdog* watchdog = host_.watchdog()) watchdog->touch(it.value() ? it.value()->id() : host_.pluginOf(it.key()));
             it.key()->retranslate();
             if (it.value()) emit it.value()->languageChanged();
         }

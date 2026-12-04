@@ -1,14 +1,19 @@
 # addon (기능 순위 3)
 역할: 사용자가 데이터 폴더의 plugins/에 넣은 QML 플러그인을 읽고, 판정하고, 플러그인마다 엔진 하나로 돌리며, 그 기록(순서·끄기·문제·자기 설정)을 맡아요.
 수명: 전역. Composition이 addonLifetime(첫 자식) 아래에 AddonService 하나를 만들어 맨 먼저 지워져요.
-받는 것: VehicleRegistry, ArmedPolicy, Http, Scheduler(addonPulse·addonWatchdog), Translator(language·languageChanged), BootOptions.noPlugins(Composition이 AddonDeps로 넘김),
+받는 것: VehicleRegistry(vehicles·active·vehicleAdded·vehicleRemoved·activeChanged), Vehicle.messageReceived·componentMessageReceived·plugin(vtolStateDecidesClass),
+  VehicleStates의 상태 묶음 전부(link·arming·attitude·position·gps·battery·capabilities·flight·navTarget·components와 그 …Changed), messageInfo·decodeMessage(comm/mavlink),
+  ArmedPolicy, Http, Scheduler(addonPulse·addonWatchdog·addonDelivery), Translator(language·languageChanged), BootOptions.noPlugins(Composition이 AddonDeps로 넘김),
   Paths::plugins·pluginRecords, Timeout(app/scheduler), writeWhole(app/util), createQmlNetworkFactory(app/net), 로그(app/log, Qt 메시지 탭 LogSink::setQtMessageTap).
 주는 것(api/):
 - AddonError(1~11)·make·errorText(error, detail), ModuleId 116.
 - AddonDeps·AddonService(start·host·translator; 소멸자가 AddonHost::shutdown).
 - registerUi(UiRegistry&, AddonService&).
 주는 것(QML Kgc.Addon):
-- 플러그인 엔진: Addon 싱글턴(이름표 id·version·apiVersion·appApiVersion·folder·language, 앱 엔진에서는 null).
+- 플러그인 엔진(플러그인 API 1.0): Addon 싱글턴(이름표 id·version·apiVersion·appApiVersion·folder·language, 기체 vehicles·activeVehicle·vehicle(sysid),
+  자기 설정 setting·setSetting·removeSetting·settingKeys·settingChanged; 앱 엔진에서는 null), AddonVehicle(만들 수 없음: sysid·active·firmware·
+  firmwareVersion·vehicleClass와 상태 여덟 묶음·components, 읽기만), MessageSubscription(만들 수 있음: name·sysid·compid·every·enabled, received;
+  앱 엔진에서는 구독하지 않음).
 - 앱 엔진: AddonController(pluginsEnabled·pluginsLocked·openFolder·reload, 플러그인 엔진에서는 null), ui/AddonPageHeader.qml·ui/AddonPageEmpty.qml(내부 형).
 주는 것(internal/, 순수 함수 — tests/가 include해요):
 - Manifest: parseManifest·relativePathAllowed·missingFile·textIn·manifestDetail(plugin.json 규칙, specs/formats/plugin.md).
@@ -17,7 +22,9 @@
 - PluginOrder: order.json 읽기·쓰기, mergeOrder·listed·forget·moveBy·setOff(끈 목록).
 - UrlPolicy: normalisedPath·urlVerdict·qmldirNamesReserved와 QQmlAbstractUrlInterceptor(막은 것은 qrc:/kgc-blocked/로, 막은 모듈의 qmldir는 qrc:/kgc-addon/blocked/qmldir로 돌려요).
 - WatchStep: watchStep·probeOrder·BusyMeter(멈춤 감시의 단계 판정).
-- Coalescer: 상태 묶음 알림 모으기와 every 구독의 초당 한도.
+- Coalescer: 메시지 구독의 최신 값 묶기(열쇠마다 50 ms)와 every 구독의 초당 한도(플러그인마다 50).
+- VehicleMaps: 상태 묶음 → 플러그인이 보는 맵(키는 표 그대로, 수는 double), componentsList, vehicleClassName.
+- MessageJs: 푼 메시지 → JS 객체 {name, sysid, compid, time, fields}(수 배열은 진짜 JS 배열).
 - ProblemLimiter·ProblemLog: 10초 창 20개 제한, problems.json(200개), 문제 복사 글.
 - SettingsStore: 플러그인 자기 설정 settings.json(256 열쇠, 64 KiB, 깊이 32).
 - RecordFile: 기록 파일의 판 읽기와 못 읽는 파일을 .unreadable로 비켜 두고 쓰기.
@@ -36,6 +43,8 @@
 - 프로세스 값 지킴(AddonHost): 앱 이름·판·조직·표시 이름과 쓸 수 있는 스타일 힌트 여섯은 되돌리고(AppIdentityRestored), 응용 글꼴은 지워요(PluginFontRemoved).
 - IconRaster: plugin.json icon SVG를 일꾼 스레드에서 48×48 그림으로(64 KiB, 200 ms 한도), 앱 엔진의 그림 공급자 addonIcon.
 - AddonHost: 기록 폴더 잠금(plugin-records/.lock), 시작·첫 맥박의 부분·다시 읽기·하나 다시 읽기·패널 열기·닫기·멈춤·붙잡기·끄기·켜기·끝.
+- MessageHub: 플러그인의 구독(플러그인마다 64개), 원하는 id만 한 번 풀기, 플러그인마다 Coalescer, 전달 작업 addonDelivery(50 ms GUI),
+  10초마다 버린 메시지 문제; 플러그인이 멈추면 forget.
 기여: 좌 메뉴 둘째 쪽 "플러그인"(RuntimePanelRegistry.setPage, 머리줄·빈 쪽), 목록의 플러그인마다 항목 "addon:<폴더 이름>"(--no-plugins면 없음),
   가운데 패널 창의 PanelProvider(AddonPanels), 플러그인 엔진마다 ThemeSwitcher.attachEngine.
 의존: app/errors, ui, vehicle/registry, vehicle/safety, Qt Qml·Quick(공개); app/log, app/paths, app/scheduler, app/i18n, app/job, app/net, app/util, app/constants, comm/mavlink, vehicle/command, vehicle/outbound, vehicle/states, vehicle/firmware, params, Qt Svg(비공개).
@@ -56,6 +65,10 @@
 1. AddonController::reload → AddonHost::reload — 모든 플러그인을 멈추고(열린 패널은 셸이 먼저 떼어 냄) 기록을 써요.
 2. 폴더를 다시 읽고 목록 reset → AddonUiLink가 addon: 항목을 모두 빼고 다시 넣어요(열린 패널은 셸이 닫음).
 3. startParts — 새 엔진으로 다시 시작해요.
+흐름(메시지 받기):
+1. MessageSubscription::componentComplete(또는 속성 바뀜) → messageIdOf(이름) → MessageHub::subscribe(모르는 이름·65번째는 문제 runtime).
+2. 기체의 messageReceived·componentMessageReceived → 원하는 id면 decodeMessage 한 번 → every는 admitEvery, 최신 값은 offer·due·take.
+3. 전달은 이벤트 고리로(구독 객체 문맥) → messageValue → received(message); 빠른 흐름은 addonDelivery 틱에서 나가요.
 흐름(끝):
 1. AddonService 소멸 → AddonHost::shutdown — 탭 떼기 → 남은 요약(flush) → 프로세스 값 지킴 풀기 → WindowGuard::uninstall → dropShortcutMatch.
 2. 모든 플러그인을 멈추고(exit), 붙잡은 엔진을 놓고, 문제·자기 설정을 쓰고, Watchdog을 지워요.

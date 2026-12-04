@@ -1,0 +1,11 @@
+{
+  "id": "vehicle-glance",
+  "name": {"en": "Vehicle glance", "ko": "기체 한눈에"},
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "author": "K-GroundControl",
+  "description": "Mode, altitude, battery and VFR_HUD of the active vehicle",
+  "icon": "icon.svg",
+  "panel": "Panel.qml",
+  "background": "Background.qml"
+}

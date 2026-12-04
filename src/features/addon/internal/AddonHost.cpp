@@ -1,3 +1,4 @@
+// [0.8.0 5.3] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.7 4.15] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.1 4.1 4.8 4.13 4.14 6.1 6.4] specs/features/0.8.0-addon-code.md
 #include "AddonHostPrivate.h"
@@ -6,6 +7,7 @@
 #include "Constants.h"
 #include "Events.h"
 #include "IconRaster.h"
+#include "MessageHub.h"
 #include "PluginCatalog.h"
 #include "ProblemLog.h"
 #include "SettingsStore.h"
@@ -237,6 +239,9 @@ AddonHost::AddonHost(const AddonDeps& deps, QObject* parent) : QObject(parent), 
     d_->settings = new SettingsStore(d_->recordsDir, this);
     d_->problems = new ProblemLog(d_->recordsDir, this);
     d_->catalog = new PluginCatalog(this);
+    d_->messages = new MessageHub(deps.vehicles, deps.scheduler, [this](const QString& name, const QString& text) {
+        d_->report(name, QStringLiteral("runtime"), {}, 0, text);
+    }, this);
     d_->icons = new IconRaster(this);
     connect(d_->catalog, &PluginCatalog::changed, this, &AddonHost::catalogChanged);
     connect(d_->icons, &IconRaster::refused, this, [this](const QString& name, const QString& file) {
@@ -364,6 +369,8 @@ PluginCatalog& AddonHost::catalog() const { return *d_->catalog; }
 ProblemLog& AddonHost::problems() const { return *d_->problems; }
 
 SettingsStore& AddonHost::settings() const { return *d_->settings; }
+
+MessageHub& AddonHost::messages() const { return *d_->messages; }
 
 Watchdog* AddonHost::watchdog() const { return d_->watchdog; }
 

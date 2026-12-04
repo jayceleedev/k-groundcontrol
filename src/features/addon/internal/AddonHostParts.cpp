@@ -1,9 +1,11 @@
+// [0.8.0 5.3] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.1 4.5 4.6 4.15 4.17] specs/features/0.8.0-addon-code.md
 // [0.8.0 1.12 4.2 4.8 4.9 4.10 4.11 4.12] specs/features/0.8.0-addon-code.md
 #include "AddonHostPrivate.h"
 #include "AddonEngine.h"
 #include "ConsoleTap.h"
 #include "Events.h"
+#include "MessageHub.h"
 #include "PluginCatalog.h"
 #include "ProblemLog.h"
 #include "ShortcutMatch.h"
@@ -282,8 +284,9 @@ void AddonHost::stop(const QString& name, StopReason reason)
         if (d_->windowGuard) d_->windowGuard->forgetPanelWindow(window);
         delete window.data();
     }
-    // 3: 백그라운드 뿌리, 5: 감시에서 빼기, 6·7: 테마 떼기·색 구성 요청 지우기(destroying에 이음)와 엔진 지우기(WorkerScript면 붙잡기).
+    // 3: 백그라운드 뿌리와 남은 구독·묶음(5.3-11), 5: 감시에서 빼기, 6·7: 테마 떼기·색 구성 요청 지우기(destroying에 이음)와 엔진 지우기(WorkerScript면 붙잡기).
     engine->releasePart(Part::Background);
+    d_->messages->forget(name);
     if (d_->watchdog) d_->watchdog->remove(name);
     d_->engines.remove(name);
     if (PluginRecord* record = d_->catalog->find(name)) {

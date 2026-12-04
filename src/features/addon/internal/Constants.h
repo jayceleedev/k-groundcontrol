@@ -1,3 +1,4 @@
+// [0.8.0 5.1] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.16] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.3 4.5 4.7 4.15 5.3 6.7] specs/features/0.8.0-addon-code.md
 #pragma once
@@ -38,6 +39,10 @@ inline constexpr int kQtLinesPerWindow = 50;
 inline constexpr std::chrono::milliseconds kCoalescePeriod{50};
 // every 구독이 1초에 받을 수 있는 메시지 수예요.
 inline constexpr int kEveryPerSecond = 50;
+// 플러그인 하나가 함께 가질 수 있는 메시지 구독 수예요.
+inline constexpr int kSubscriptionsMax = 64;
+// 버린 메시지를 문제 한 줄로 모아 남기는 주기예요.
+inline constexpr std::chrono::milliseconds kDroppedReportPeriod{10000};
 // 앱이 내놓는 플러그인 API의 주 판이에요.
 inline constexpr int kApiMajor = 1;
 // 앱이 내놓는 플러그인 API의 부 판이에요.

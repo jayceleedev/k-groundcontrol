@@ -1,3 +1,4 @@
+// [0.8.0 5.3] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1] specs/features/0.8.0-addon-code.md
 #pragma once
 #include <kgc/addon/AddonService.h>
@@ -7,7 +8,7 @@
 class QQmlEngine;
 class QQuickWindow;
 namespace kgc::addon {
-class PluginCatalog; class ProblemLog; class SettingsStore; class Watchdog; class IconRaster;
+class PluginCatalog; class ProblemLog; class SettingsStore; class MessageHub; class Watchdog; class IconRaster;
 enum class StopReason { PanelClosed, Reload, Unresponsive, WorkerScript, Window, Off, Update, Removal, Exit };   // 로그 낱말은 §4.12
 // 플러그인을 지휘해요: 시작, 첫 맥박의 부분, 다시 읽기, 하나 다시 읽기, 패널, 멈춤, 붙잡기, 끄기·켜기.
 class AddonHost : public QObject {
@@ -32,10 +33,11 @@ public:
     void setOff(const QString& name, bool off);                   // 끄기·켜기
     PluginCatalog& catalog() const;                               // ui/의 목록·자세히·항목이 읽음(§6.8)
     ProblemLog& problems() const;                                 // 문제 목록·복사·지우기(§6.5)
-    SettingsStore& settings() const;                              // 자기 설정(§6.6)
+    SettingsStore& settings() const;                              // 자기 설정(§6.6) — AddonApi의 setting·setSetting·removeSetting·settingKeys
+    MessageHub& messages() const;                                 // 받기(§5.3) — MessageSubscription의 subscribe·unsubscribe
     Watchdog* watchdog() const;                                   // --no-plugins면 null — 표면이 플러그인 JS를 부르기 직전 touch(§4.7)
     IconRaster& icons() const;                                    // 아이콘 그림(§4.16) — 목록·항목의 icon
-    kgc::vehicle::registry::VehicleRegistry& vehicles() const;
+    kgc::vehicle::registry::VehicleRegistry& vehicles() const;    // AddonApi·AddonVehicle(§5.2)
     kgc::app::i18n::Translator& translator() const;               // Addon.language
 signals:
     void engineCreated(QQmlEngine* engine, const QString& name);

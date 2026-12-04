@@ -1,8 +1,10 @@
+// [0.8.0 2.5.1] specs/features/0.8.0-addon-code.md
 // [0.7.0 6.7 T35 T36 T37 T38] specs/features/0.7.0-mission-code.md
 // [0.7.0 6.3 6.6-4 6.6-5 6.6-8] specs/features/0.7.0-mission.md
 // [0.7.0 6.7] specs/features/0.7.0-mission-code.md
 // [0.7.0 6.2 6.6] specs/features/0.7.0-mission.md
 #include "MissionController.h"
+#include <kgc/ui/EngineGuard.h>
 #include "MissionEditController.h"
 #include "MissionEdits.h"
 #include "MissionText.h"
@@ -60,9 +62,7 @@ MissionController::MissionController(MissionEditor& editor, kgc::ui::TopbarSlot&
 }
 MissionController* MissionController::create(QQmlEngine* engine, QJSEngine*)
 {
-    Q_ASSERT(instance_ && instance_->thread() == engine->thread());
-    QQmlEngine::setObjectOwnership(instance_, QQmlEngine::CppOwnership);
-    return instance_;
+    return kgc::ui::appEngineOnly(engine, instance_.data());
 }
 void MissionController::rebind()
 {

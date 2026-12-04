@@ -1,3 +1,4 @@
+// [0.8.0 1.2] specs/features/0.8.0-addon-code.md
 // [0.0.4 T30 T31] specs/features/0.0.4-righttabs.md
 // [0.0.2 T12] specs/features/0.0.2-theme.md
 // [0.0.3 T4 T5 T6] specs/features/0.0.3-windows.md
@@ -55,6 +56,8 @@ Basic.ScrollView {
             readonly property var record: model.modelData !== undefined ? model.modelData : model
             width: view.width
             text: record.text
+            // 앱 로그에는 플러그인이 준 글도 들어서 서식 글로 읽지 않아요(꺾쇠 속 그림 주소를 앱 엔진이 받지 않게).
+            textFormat: Text.PlainText
             color: record.level === "error" ? Theme.danger : record.level === "warn" ? Theme.warn : record.level === "debug" ? Theme.inkMuted : Theme.ink
             font.family: Theme.monoFamily
             font.pixelSize: Theme.fontSize

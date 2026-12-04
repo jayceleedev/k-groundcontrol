@@ -1,3 +1,4 @@
+// [0.8.0 2.5.6] specs/features/0.8.0-addon-code.md
 // [0.7.0 2.9] specs/features/0.7.0-mission-code.md
 // [0.6.1 5.13 T7] specs/features/0.6.1-map-tilt.md
 // [0.6.0 5.8] specs/features/0.6.0-fly.md
@@ -263,6 +264,10 @@ QtObject {
     readonly property color missionMarkInk: current.missionMarkInk
     readonly property color missionSelected: current.missionSelected
     readonly property color missionCurrent: current.missionCurrent
+    readonly property color addon: current.addon
+    readonly property color addonSoft: current.addonSoft
+    readonly property color addonLine: current.addonLine
+    readonly property color addonInk: current.addonInk
     readonly property int order: current.order
     readonly property bool dark: current.dark
     readonly property bool glass: current.glass

@@ -1,6 +1,8 @@
+// [0.8.0 2.5.1] specs/features/0.8.0-addon-code.md
 // [0.7.0 6.6 6.14] specs/features/0.7.0-mission-code.md
 // [0.7.0 6.1 6.4 6.5] specs/features/0.7.0-mission.md
 #include "MissionEditController.h"
+#include <kgc/ui/EngineGuard.h>
 #include "Constants.h"
 #include "MissionEdits.h"
 #include "MissionRowModel.h"
@@ -70,9 +72,7 @@ MissionEditController::MissionEditController(MissionEditor& editor, kgc::ui::Nav
 }
 MissionEditController* MissionEditController::create(QQmlEngine* engine, QJSEngine*)
 {
-    Q_ASSERT(instance_ && instance_->thread() == engine->thread());
-    QQmlEngine::setObjectOwnership(instance_, QQmlEngine::CppOwnership);
-    return instance_;
+    return kgc::ui::appEngineOnly(engine, instance_.data());
 }
 MissionEditController* MissionEditController::instance() { return instance_; }
 MissionEditor& MissionEditController::editor() const { return editor_; }

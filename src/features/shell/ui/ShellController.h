@@ -1,3 +1,4 @@
+// [0.8.0 2.8] specs/features/0.8.0-addon-code.md
 // [0.0.1 T4–T10] specs/features/0.0.1-shell.md
 // [0.0.4 T25a T25b T25c] specs/features/0.0.4-righttabs.md
 #pragma once
@@ -24,6 +25,7 @@ class ShellController : public QObject {
     Q_PROPERTY(int leftMenuWidth READ leftMenuWidth WRITE setLeftMenuWidth NOTIFY leftMenuWidthChanged)
     Q_PROPERTY(int leftMenuWidthMin READ leftMenuWidthMin CONSTANT)
     Q_PROPERTY(int leftMenuWidthMax READ leftMenuWidthMax CONSTANT)
+    Q_PROPERTY(QString leftMenuPage READ leftMenuPage WRITE setLeftMenuPage NOTIFY leftMenuPageChanged)   // "menu" | "runtime"
 public:
 /** 탐색 요청과 저장된 메뉴 설정을 화면에 연결해요.
  * 입력: 서비스와 탐색기.
@@ -90,6 +92,20 @@ public:
  * 1. settings::setLeftMenuWidth — 메타데이터 범위 안의 폭만 저장해요.
  */
     void setLeftMenuWidth(int width);
+/** 좌 메뉴에서 고른 쪽을 읽어요.
+ * 입력: 없음.
+ * 출력: "menu"(앱 메뉴) 또는 "runtime"(둘째 쪽)이에요.
+ * 실패: 저장값을 모르면 Settings가 "menu"를 돌려줘요.
+ */
+    QString leftMenuPage() const;                  // settings::toString(settings::leftMenuPage())
+/** 전환 칸에서 고른 쪽을 저장해요. 다음 실행도 그 쪽으로 열려요.
+ * 입력: "menu" 또는 "runtime"이에요.
+ * 출력: 없음. 저장되면 leftMenuPageChanged가 나가요.
+ * 실패: 모르는 글은 "menu"로 저장해요.
+ * 흐름:
+ * 1. settings::setLeftMenuPage — 고른 쪽을 shell.leftMenuPage에 저장해요.
+ */
+    void setLeftMenuPage(const QString& page);     // settings::setLeftMenuPage(settings::leftMenuPageFromString(page))
 /** 창이 옮겨 가는 화면의 크기를 구독해요.
  * 입력: 창.
  * 출력: 없음.
@@ -117,6 +133,12 @@ public:
  */
     Q_INVOKABLE void windowShown(int width, int height);
 signals:
+/** 좌 메뉴에서 고른 쪽의 변경을 알려요.
+ * 입력: 없음.
+ * 출력: 없음.
+ * 실패: 없음.
+ */
+    void leftMenuPageChanged();   // settings::onLeftMenuPageChanged에서
 /** 열린 패널의 변경을 알려요.
  * 입력: 없음.
  * 출력: 없음.

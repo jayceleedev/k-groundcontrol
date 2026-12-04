@@ -255,3 +255,8 @@ add_test(NAME T8_components COMMAND test_T8_components)
 qt_add_executable(test_T18_boot_plugins test_T18_boot_plugins.cpp)
 target_link_libraries(test_T18_boot_plugins PRIVATE kgc_app_boot Qt6::Test)
 add_test(NAME T18_boot_plugins COMMAND test_T18_boot_plugins)
+
+# [0.8.0 T17] specs/features/0.8.0-addon-code.md
+qt_add_executable(test_T17_runtime_panels test_T17_runtime_panels.cpp)
+target_link_libraries(test_T17_runtime_panels PRIVATE kgc_ui Qt6::Test)
+add_test(NAME T17_runtime_panels COMMAND test_T17_runtime_panels)

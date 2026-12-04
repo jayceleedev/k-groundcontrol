@@ -1,3 +1,4 @@
+// [0.8.0 2.5.6] specs/features/0.8.0-addon-code.md
 // [0.7.0 2.9] specs/features/0.7.0-mission-code.md
 // [0.6.1 5.13 T7] specs/features/0.6.1-map-tilt.md
 // [0.6.0 5.8] specs/features/0.6.0-fly.md
@@ -90,6 +91,11 @@ QtObject {
     required property color missionMarkInk
     required property color missionSelected
     required property color missionCurrent
+    // 플러그인 항목의 채움·바탕·테두리·글자색이에요. 테마마다 값을 줘요.
+    required property color addon
+    required property color addonSoft
+    required property color addonLine
+    required property color addonInk
     required property int order
     required property bool dark
     required property bool glass

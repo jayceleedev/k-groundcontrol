@@ -1,3 +1,4 @@
+// [0.8.0 6.1] specs/features/0.8.0-addon.md
 // [0.0.3 T17 T19] specs/features/0.0.3-windows.md
 // [0.0.4 T25a T25b T25c T25d T28] specs/features/0.0.4-righttabs.md
 // [0.0.2 T8 T14 T18] specs/features/0.0.2-theme.md
@@ -10,6 +11,8 @@ GlassSurface {
     // 끄는 동안에는 지역 값 dragWidth(min~max로 자름)로 그리고, 놓을 때 한 번만 저장해요(그 전엔 설정이 바뀌지 않아요).
     property bool dragging: false
     property real dragWidth: shellController.leftMenuWidth
+    // 둘째 쪽을 등록한 기능이 없으면 저장된 쪽이 "runtime"이어도 메뉴를 보여요.
+    readonly property bool runtimeShown: shellController.leftMenuPage === "runtime" && runtimePanelRegistry.pageTitleKey !== ""
     width: shellController.leftMenuCollapsed ? Theme.leftMenuCollapsedWidth
         : (dragging ? dragWidth : shellController.leftMenuWidth) * Theme.uiScale
     solidColor: Theme.region
@@ -28,16 +31,29 @@ GlassSurface {
         hint: shellController.leftMenuCollapsed ? qsTr("메뉴 펼치기") : qsTr("메뉴 접기")
         onClicked: shellController.leftMenuCollapsed = !shellController.leftMenuCollapsed
     }
-    Flickable {
+    LeftMenuSwitch {
+        id: pageSwitch
         anchors.top: collapse.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: Theme.inset
+    }
+    Flickable {
+        anchors.top: pageSwitch.visible ? pageSwitch.bottom : collapse.bottom
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: Theme.inset
-        contentHeight: entries.height
+        contentHeight: menu.runtimeShown ? runtimePage.height : entries.height
         clip: true
+        RuntimeMenuPage {
+            id: runtimePage
+            width: parent.width
+            visible: menu.runtimeShown
+        }
         Column {
             id: entries
+            visible: !menu.runtimeShown
             width: parent.width
             spacing: Theme.menuGap
             Repeater {

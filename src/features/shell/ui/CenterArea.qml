@@ -1,3 +1,4 @@
+// [0.8.0 6.2] specs/features/0.8.0-addon.md
 // [0.5.0 5.7] specs/features/0.5.0-map.md
 // [0.0.3 T19] specs/features/0.0.3-windows.md
 // [0.0.2 T8 T14 T18] specs/features/0.0.2-theme.md
@@ -23,10 +24,19 @@ Item {
         }
         return null
     }
+    // 둘째 쪽 항목(플러그인)도 같은 activePanelId로 열려요. 두 등록부의 id는 겹치지 않아요(둘째 쪽은 공급자 접두사).
+    property var selectedRuntime: {
+        const panelId = shellController.activePanelId
+        for (let i = 0; i < runtimeEntries.count; ++i) {
+            const entry = runtimeEntries.objectAt(i)
+            if (entry && entry.panelId === panelId) return entry
+        }
+        return null
+    }
     property string panelTitle: {
         // 동적 메뉴 제목도 언어 변경 시 다시 번역되도록 이 속성을 바인딩 의존성으로 읽어요.
         const language = translator.language
-        return selectedPanel ? qsTranslate("Menu", selectedPanel.titleKey) : ""
+        return selectedRuntime ? selectedRuntime.title : selectedPanel ? qsTranslate("Menu", selectedPanel.titleKey) : ""
     }
     Instantiator {
         id: panels
@@ -37,6 +47,26 @@ Item {
             property string titleKey: model.titleKey
             property url component: model.component
         }
+    }
+    // 역할마다 속성으로 받아 두어 제목·부제·첫 문제가 dataChanged(언어 바꿈, 문제, 다시 읽기)를 따라가요.
+    Instantiator {
+        id: runtimeEntries
+        model: runtimePanelRegistry
+        delegate: QtObject {
+            required property var model
+            property string panelId: model.id
+            property string title: model.title
+            property url icon: model.icon
+            property string subtitle: model.subtitle
+            property string problemText: model.problemText
+            property string detailPanel: model.detailPanel
+            property string detailArg: model.detailArg
+        }
+    }
+    // 열린 항목이 목록에서 빠지면(다시 읽기, 지우기) 패널을 닫아요.
+    Connections {
+        target: runtimePanelRegistry
+        function onRemoved(id) { if (shellController.activePanelId === id) shellController.togglePanel(id) }
     }
     Item {
         id: stage
@@ -105,7 +135,7 @@ Item {
             objectName: "panelOverlay"
             anchors.fill: parent
             anchors.margins: Theme.panelInset
-            visible: center.selectedPanel !== null
+            visible: center.selectedPanel !== null || center.selectedRuntime !== null
             // 패널 안에서 시작한 누르기·끌기·휠이 아래 지도로 내려가지 않게 받아요.
             MouseArea { objectName: "panelInputBlock"; anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: (wheel) => wheel.accepted = true }
             // 내용의 TapHandler가 먼저 받아 MouseArea까지 오지 않은 누름도 독점으로 잡아 지도 끌기가 가져가지 못하게 해요.
@@ -116,17 +146,50 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 height: Theme.panelHeaderHeight
-                Text {
-                    objectName: "panelTitle"
+                Row {
+                    id: titleRow
+                    // 이름·부제는 × 앞까지만 차지하고, 넘치면 부제부터 끝을 …로 줄여요(부제가 다 줄어야 이름이 줄어요).
+                    readonly property real room: width - (panelIcon.visible ? panelIcon.width + spacing : 0)
                     anchors.left: parent.left
                     anchors.leftMargin: Theme.panelInset
+                    anchors.right: closeButton.left
+                    anchors.rightMargin: Theme.inset
                     anchors.verticalCenter: parent.verticalCenter
-                    text: center.panelTitle
-                    color: Theme.ink
-                    font.pixelSize: Theme.titleSize
-                    font.bold: true
+                    spacing: Theme.inset
+                    IconGlyph {
+                        id: panelIcon
+                        objectName: "panelIcon"
+                        visible: center.selectedRuntime !== null
+                        source: center.selectedRuntime ? center.selectedRuntime.icon : ""
+                        color: Theme.addonInk
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        id: titleText
+                        objectName: "panelTitle"
+                        width: Math.min(implicitWidth, titleRow.room)
+                        elide: Text.ElideRight
+                        text: center.panelTitle
+                        textFormat: Text.PlainText
+                        color: Theme.ink
+                        font.pixelSize: Theme.titleSize
+                        font.bold: true
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        objectName: "panelMeta"
+                        visible: text !== ""
+                        width: Math.max(0, titleRow.room - titleText.width - titleRow.spacing)
+                        elide: Text.ElideRight
+                        text: center.selectedRuntime ? center.selectedRuntime.subtitle : ""
+                        textFormat: Text.PlainText
+                        color: Theme.inkMuted
+                        font.pixelSize: Theme.captionSize
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
                 }
                 IconButton {
+                    id: closeButton
                     objectName: "panelClose"
                     // 좌 메뉴 접기 단추와 같은 상자·크기·여백이라 두 틀 단추가 같은 모양으로 보여요.
                     anchors.right: parent.right
@@ -145,7 +208,8 @@ Item {
             Text {
                 objectName: "placeholderBody"
                 anchors.centerIn: parent
-                visible: overlay.visible && loader.source.toString() === ""
+                visible: overlay.visible && !center.selectedRuntime && loader.source.toString() === ""
+                textFormat: Text.PlainText
                 text: center.panelTitle + "\n" + qsTr("준비 중")
                 horizontalAlignment: Text.AlignHCenter
                 color: Theme.inkMuted
@@ -163,6 +227,14 @@ Item {
                     if ("glassSource" in item) item.glassSource = stage
                     item.onArg(shellController.panelArg)
                 }
+            }
+            RuntimePanelHost {
+                anchors.top: header.bottom
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: Theme.inset
+                entry: center.selectedRuntime
             }
             Connections {
                 target: shellController

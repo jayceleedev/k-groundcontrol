@@ -16,6 +16,17 @@
       "max": 320,
       "labelKey": "좌 메뉴 폭",
       "category": "shell"
+    },
+    {
+      "id": "shell.leftMenuPage",
+      "type": "enum",
+      "enum": [
+        "menu",
+        "runtime"
+      ],
+      "default": "menu",
+      "labelKey": "좌 메뉴 쪽",
+      "category": "shell"
     }
   ]
 }

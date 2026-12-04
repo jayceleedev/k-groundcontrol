@@ -1,7 +1,8 @@
+// [0.8.0 2.5.2] specs/features/0.8.0-addon-code.md
 // [0.7.0 6.3-4] specs/features/0.7.0-mission.md
 // [0.0.2 T11 T12] specs/features/0.0.2-theme.md
 /** 실수로 누르지 않도록 누른 시간을 확인해요.
- * 입력: text, holdMs를 받고 confirmed()를 한 번 내요.
+ * 입력: text, holdMs(기본값은 모든 엔진에서 읽는 UiValues.holdToConfirmMs)를 받고 confirmed()를 한 번 내요.
  * 출력: 누르는 동안 progress가 차고, 단추의 빨간 외곽선이 progress만큼 왼쪽부터 채워져요(다 차면 오른쪽 변까지 닫혀요).
  *       holdMs를 채운 누름마다 confirmed를 한 번 내요. 누르면 초점을 가져가고 Tab으로도 초점이 와요.
  *       파란 초점 테두리는 키보드로 온 초점(Tab·Backtab·단축키)일 때만 보이고, 누름으로 가져간 초점에서는 기본 회색 외곽선이에요.
@@ -14,7 +15,7 @@ import Kgc.Ui
 
 ActionButton {
     id: control
-    property int holdMs: uiSettingValues.holdToConfirmMs
+    property int holdMs: UiValues.holdToConfirmMs
     property real progress: 0
     signal confirmed()
     kind: "secondary"

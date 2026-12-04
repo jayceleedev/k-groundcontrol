@@ -1,6 +1,8 @@
+// [0.8.0 2.5.1] specs/features/0.8.0-addon-code.md
 // [0.4.2 5.5] specs/features/0.4.2-param-tree.md
 // [0.3.0 6.8 6.8-1] specs/features/0.3.0-params.md
 #include "ParamsController.h"
+#include <kgc/ui/EngineGuard.h>
 #include "Constants.h"
 #include "ParamSearch.h"
 #include "ParamTree.h"
@@ -39,9 +41,7 @@ ParamsController::ParamsController(kgc::vehicle::registry::VehicleRegistry& vehi
 }
 ParamsController* ParamsController::create(QQmlEngine* engine, QJSEngine*)
 {
-    Q_ASSERT(instance_ && instance_->thread() == engine->thread());
-    QQmlEngine::setObjectOwnership(instance_, QQmlEngine::CppOwnership);
-    return instance_;
+    return kgc::ui::appEngineOnly(engine, instance_.data());
 }
 void ParamsController::rebind()
 {

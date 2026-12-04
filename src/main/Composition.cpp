@@ -1,3 +1,4 @@
+// [0.8.0 1.6] specs/features/0.8.0-addon-code.md
 // [0.7.0 1.6 1.9 T35 T38] specs/features/0.7.0-mission-code.md
 // [0.7.0 1.6 6.16] specs/features/0.7.0-mission-code.md
 // [0.7.0 1.6] specs/features/0.7.0-mission-code.md
@@ -39,6 +40,8 @@
 #include <kgc/app/net/Http.h>
 #include <kgc/vehicle/safety/ArmedPolicy.h>
 #include <kgc/ui/UiRegistry.h>
+#include <kgc/ui/EngineGuard.h>
+#include <kgc/ui/RuntimePanelRegistry.h>
 #include <kgc/ui/ThemeSwitcher.h>
 #include <kgc/ui/UiSettingValues.h>
 #include <kgc/shell/ShellService.h>
@@ -93,6 +96,7 @@ namespace {
 // 슬롯·등록부를 만들어 QML 문맥에 내놓고, 기능이 등록할 묶음을 돌려줘요.
 ui::UiRegistry createUiRegistry(QObject* owner, QQmlEngine& engine, app::i18n::Translator& translator)
 {
+    ui::markAppEngine(engine);   // 어떤 QML보다 먼저 표시해요: 바로 아래 ThemeSwitcher가 앱 엔진에서 테마 QML을 만들어요
     auto* panels = new ui::PanelRegistry(owner);
     auto* topbar = new ui::TopbarSlot(owner);
     auto* statusChips = new ui::StatusChipSlot(owner);
@@ -100,6 +104,8 @@ ui::UiRegistry createUiRegistry(QObject* owner, QQmlEngine& engine, app::i18n::T
     auto* mapLayers = new ui::MapLayerSlot(owner);
     auto* bottomActions = new ui::BottomActionSlot(owner);
     auto* navigator = new ui::Navigator(owner);
+    auto* runtimePanels = new ui::RuntimePanelRegistry(&engine, owner);   // 멈춘 그림 공급자 "runtimePanel"을 앱 엔진에만 달아요
+    auto* themes = new ui::ThemeSwitcher(engine);                          // 기능이 다른 엔진에도 테마를 붙이도록 묶음에 넘겨요
     auto* context = engine.rootContext();
     context->setContextProperty("panelRegistry", panels);
     context->setContextProperty("topbarSlot", topbar);
@@ -109,9 +115,10 @@ ui::UiRegistry createUiRegistry(QObject* owner, QQmlEngine& engine, app::i18n::T
     context->setContextProperty("navigator", navigator);
     context->setContextProperty("bottomActionSlot", bottomActions);
     context->setContextProperty("translator", &translator);
-    context->setContextProperty("themeSwitcher", new ui::ThemeSwitcher(engine));
     context->setContextProperty("uiSettingValues", new ui::UiSettingValues(owner));
-    return {*panels, *topbar, *statusChips, *rightTabs, *mapLayers, *bottomActions, *navigator, engine};
+    context->setContextProperty("runtimePanelRegistry", runtimePanels);
+    context->setContextProperty("themeSwitcher", themes);
+    return {*panels, *topbar, *statusChips, *rightTabs, *mapLayers, *bottomActions, *navigator, engine, *runtimePanels, *themes};
 }
 void registerPlaceholders(ui::PanelRegistry* panels)
 {

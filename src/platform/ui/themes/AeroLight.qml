@@ -1,3 +1,4 @@
+// [0.8.0 2.5.6] specs/features/0.8.0-addon-code.md
 // [0.7.0 2.9] specs/features/0.7.0-mission-code.md
 // [0.6.1 5.13 T7] specs/features/0.6.1-map-tilt.md
 // [0.6.0 5.8] specs/features/0.6.0-fly.md
@@ -79,6 +80,10 @@ ThemeBase {
     missionMarkInk: "#ffffff"
     missionSelected: "#f8fafc"
     missionCurrent: "#16a34a"
+    addon: "#6d28d9"
+    addonSoft: "#e6f5f3ff"
+    addonLine: "#a78bfa"
+    addonInk: "#4c1d95"
     order: 30
     dark: false
     glass: true

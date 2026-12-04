@@ -1,8 +1,10 @@
+// [0.8.0 2.5.1] specs/features/0.8.0-addon-code.md
 // [0.7.0 2.5] specs/features/0.7.0-mission-code.md
 // [0.6.1 5.12 T8] specs/features/0.6.1-map-tilt.md
 // [0.6.0 §12 2] specs/features/0.6.0-fly.md
 // [0.6.0 5.11.8] specs/features/0.6.0-fly.md
 #include "FlyController.h"
+#include <kgc/ui/EngineGuard.h>
 #include "Constants.h"
 #include "FlyChecks.h"
 #include "FlyText.h"
@@ -31,9 +33,7 @@ FlyController::FlyController(kgc::vehicle::registry::VehicleRegistry& vehicles, 
 }
 FlyController* FlyController::create(QQmlEngine* engine, QJSEngine*)
 {
-    Q_ASSERT(instance_ && instance_->thread() == engine->thread());
-    QQmlEngine::setObjectOwnership(instance_, QQmlEngine::CppOwnership);
-    return instance_;
+    return kgc::ui::appEngineOnly(engine, instance_.data());
 }
 void FlyController::rebind()
 {

@@ -1,6 +1,8 @@
+// [0.8.0 2.5.1] specs/features/0.8.0-addon-code.md
 // [0.4.1 5.5] specs/features/0.4.1-board-match.md
 // [0.2.0 T14–T23] specs/features/0.2.0-fcflash.md
 #include "FcFlashController.h"
+#include <kgc/ui/EngineGuard.h>
 namespace kgc::fcFlash {
 FcFlashController::FcFlashController(FcFlashService& service) : QObject(&service), service_(service)
 {
@@ -24,8 +26,6 @@ void FcFlashController::setShowOtherBoards(bool value)
 }
 FcFlashController* FcFlashController::create(QQmlEngine* engine, QJSEngine*)
 {
-    Q_ASSERT(instance_ && instance_->thread() == engine->thread());
-    QQmlEngine::setObjectOwnership(instance_, QQmlEngine::CppOwnership);
-    return instance_;
+    return kgc::ui::appEngineOnly(engine, instance_.data());
 }
 }

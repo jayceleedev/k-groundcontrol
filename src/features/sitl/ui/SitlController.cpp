@@ -1,5 +1,7 @@
+// [0.8.0 2.5.1] specs/features/0.8.0-addon-code.md
 // [0.4.0 5.4 6.8] specs/features/0.4.0-sitl.md
 #include "SitlController.h"
+#include <kgc/ui/EngineGuard.h>
 #include <kgc/sitl/Errors.h>
 #include <kgc/sitl/Settings.h>
 #include "SitlCommand.h"
@@ -29,9 +31,7 @@ SitlController::SitlController(SitlService& service)
 }
 SitlController* SitlController::create(QQmlEngine* engine, QJSEngine*)
 {
-    Q_ASSERT(instance_ && instance_->thread() == engine->thread());
-    QQmlEngine::setObjectOwnership(instance_, QQmlEngine::CppOwnership);
-    return instance_;
+    return kgc::ui::appEngineOnly(engine, instance_.data());
 }
 bool SitlController::editable() const
 {

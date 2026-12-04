@@ -1,3 +1,4 @@
+# [0.8.0 2.8] specs/features/0.8.0-addon-code.md
 # [0.5.0 5.7] specs/features/0.5.0-map.md
 # [0.0.1 T1] specs/features/0.0.1-shell.md
 file(GLOB headers CONFIGURE_DEPENDS api/kgc/shell/*.h)
@@ -9,10 +10,13 @@ set_source_files_properties(ui/RightBar.qml PROPERTIES QT_RESOURCE_ALIAS RightBa
 set_source_files_properties(ui/BottomBar.qml PROPERTIES QT_RESOURCE_ALIAS BottomBar.qml)
 set_source_files_properties(ui/TopbarEntry.qml PROPERTIES QT_RESOURCE_ALIAS TopbarEntry.qml)
 set_source_files_properties(ui/StatusChipEntry.qml PROPERTIES QT_RESOURCE_ALIAS StatusChipEntry.qml)
+set_source_files_properties(ui/LeftMenuSwitch.qml PROPERTIES QT_RESOURCE_ALIAS LeftMenuSwitch.qml)
+set_source_files_properties(ui/RuntimeMenuPage.qml PROPERTIES QT_RESOURCE_ALIAS RuntimeMenuPage.qml)
+set_source_files_properties(ui/RuntimePanelHost.qml PROPERTIES QT_RESOURCE_ALIAS RuntimePanelHost.qml)
 qt_add_qml_module(kgc_shell STATIC URI Kgc.Shell
     OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml/Kgc/Shell"
     QML_FILES ui/Shell.qml ui/TopBar.qml ui/LeftMenu.qml ui/CenterArea.qml ui/RightBar.qml ui/BottomBar.qml
-        ui/TopbarEntry.qml ui/StatusChipEntry.qml
+        ui/TopbarEntry.qml ui/StatusChipEntry.qml ui/LeftMenuSwitch.qml ui/RuntimeMenuPage.qml ui/RuntimePanelHost.qml
     SOURCES ${headers} internal/ShellService.cpp internal/Events.h
         ui/ShellController.h ui/ShellController.cpp ui/register.cpp)
 target_include_directories(kgc_shell PUBLIC api PRIVATE internal ui)

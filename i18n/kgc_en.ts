@@ -337,12 +337,12 @@
 <context>
     <name>CenterArea</name>
     <message>
-        <location filename="../src/features/shell/ui/CenterArea.qml" line="141"/>
+        <location filename="../src/features/shell/ui/CenterArea.qml" line="204"/>
         <source>닫기</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../src/features/shell/ui/CenterArea.qml" line="149"/>
+        <location filename="../src/features/shell/ui/CenterArea.qml" line="213"/>
         <source>준비 중</source>
         <translation>Coming soon</translation>
     </message>
@@ -1017,12 +1017,12 @@
 <context>
     <name>LeftMenu</name>
     <message>
-        <location filename="../src/features/shell/ui/LeftMenu.qml" line="28"/>
+        <location filename="../src/features/shell/ui/LeftMenu.qml" line="31"/>
         <source>메뉴 펼치기</source>
         <translation>Expand menu</translation>
     </message>
     <message>
-        <location filename="../src/features/shell/ui/LeftMenu.qml" line="28"/>
+        <location filename="../src/features/shell/ui/LeftMenu.qml" line="31"/>
         <source>메뉴 접기</source>
         <translation>Collapse menu</translation>
     </message>
@@ -1470,6 +1470,21 @@
         <location filename="../src/features/shell/ui/Shell.qml" line="8"/>
         <source>K-GroundControl %1</source>
         <translation>K-GroundControl %1</translation>
+    </message>
+    <message>
+        <location filename="../src/features/shell/ui/LeftMenuSwitch.qml" line="17"/>
+        <source>메뉴</source>
+        <translation>Menu</translation>
+    </message>
+    <message>
+        <location filename="../src/features/shell/ui/RuntimePanelHost.qml" line="154"/>
+        <source>열기 실패</source>
+        <translation>Could not open</translation>
+    </message>
+    <message>
+        <location filename="../src/features/shell/ui/RuntimePanelHost.qml" line="169"/>
+        <source>자세히</source>
+        <translation>Details</translation>
     </message>
 </context>
 <context>

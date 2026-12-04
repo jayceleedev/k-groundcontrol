@@ -66,3 +66,6 @@ trash outline/trash
 upload outline/upload
 pencil outline/pencil
 lock outline/lock
+puzzle outline/puzzle
+list outline/list
+folder outline/folder

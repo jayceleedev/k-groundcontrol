@@ -1,8 +1,10 @@
+// [0.8.0 2.5.1] specs/features/0.8.0-addon-code.md
 // [0.4.0 5.2-2] specs/features/0.4.0-sitl.md
 // [0.2.0 T22] specs/features/0.2.0-fcflash.md
 // [0.1.1 T6 T14 T17] specs/features/0.1.1-link-hardening.md
 // [0.1.0 T9 T14 T15 T16 T17 T20] specs/features/0.1.0-link.md
 #include "LinkController.h"
+#include <kgc/ui/EngineGuard.h>
 #include "Constants.h"
 namespace kgc::link {
 LinkController::LinkController(LinkService& service)
@@ -25,9 +27,7 @@ LinkController::LinkController(LinkService& service)
 }
 LinkController* LinkController::create(QQmlEngine* engine, QJSEngine*)
 {
-    Q_ASSERT(instance_ && instance_->thread() == engine->thread());
-    QQmlEngine::setObjectOwnership(instance_, QQmlEngine::CppOwnership);
-    return instance_;
+    return kgc::ui::appEngineOnly(engine, instance_.data());
 }
 void LinkController::rebind()
 {

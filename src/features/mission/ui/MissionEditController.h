@@ -1,3 +1,4 @@
+// [0.8.0 2.5.1] specs/features/0.8.0-addon-code.md
 // [0.7.0 6.6 6.14] specs/features/0.7.0-mission-code.md
 // [0.7.0 6.1 6.4 6.5] specs/features/0.7.0-mission.md
 #pragma once
@@ -66,7 +67,7 @@ class MissionEditController : public QObject {
 public:
     /** 입력: 전역 편집기(부모)와 탐색이에요. 출력: 편집기가 소유하고 그 신호를 듣는 컨트롤러예요. 실패: 두 번 만들면 프로그래밍 오류예요. */
     MissionEditController(MissionEditor& editor, kgc::ui::Navigator& navigator);
-    /** 입력: QML 엔진과 스크립트 엔진이에요. 출력: C++가 소유하는 싱글턴이에요. 실패: 등록 전 호출은 프로그래밍 오류예요. */
+    /** 입력: QML 엔진과 스크립트 엔진이에요. 출력: 앱 엔진이면 C++가 소유하는 그 객체, 다른 엔진(플러그인 엔진)이면 nullptr이에요. 실패: 앱 엔진인데 등록 전이거나 다른 스레드의 엔진이면 프로그래밍 오류예요. */
     static MissionEditController* create(QQmlEngine* engine, QJSEngine* scriptEngine);
     /** 입력: 없어요. 출력: 앱에 하나인 컨트롤러예요(MissionOverlay·MissionController가 써요). 실패: 아직 없으면 nullptr이에요. */
     static MissionEditController* instance();

@@ -1,3 +1,4 @@
+// [0.8.0 2.8] specs/features/0.8.0-addon-code.md
 // [0.0.1 T4–T10] specs/features/0.0.1-shell.md
 // [0.0.4 T25a T25b T25c] specs/features/0.0.4-righttabs.md
 #include "ShellController.h"
@@ -17,6 +18,7 @@ ShellController::ShellController(ShellService& service, kgc::ui::Navigator& navi
         emit leftMenuCollapsedChanged();
     });
     settings::onLeftMenuWidthChanged(this, [this](int) { emit leftMenuWidthChanged(); });
+    settings::onLeftMenuPageChanged(this, [this](auto) { emit leftMenuPageChanged(); });
     connect(&navigator, &kgc::ui::Navigator::openRequested, this,
         [this](const QString& id, const QString& arg) {
             openPanel(id, arg);
@@ -32,6 +34,11 @@ int ShellController::leftMenuWidth() const { return settings::leftMenuWidth(); }
 int ShellController::leftMenuWidthMin() const { return settings::leftMenuWidthMin(); }
 int ShellController::leftMenuWidthMax() const { return settings::leftMenuWidthMax(); }
 void ShellController::setLeftMenuWidth(int width) { settings::setLeftMenuWidth(width); }
+QString ShellController::leftMenuPage() const { return settings::toString(settings::leftMenuPage()); }
+void ShellController::setLeftMenuPage(const QString& page)
+{
+    settings::setLeftMenuPage(settings::leftMenuPageFromString(page));
+}
 void ShellController::attachWindow(QQuickWindow* window)
 {
     disconnect(screenConnection_);

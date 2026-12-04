@@ -1,3 +1,4 @@
+// [0.8.0 2.5.1] specs/features/0.8.0-addon-code.md
 // [0.4.2 5.5] specs/features/0.4.2-param-tree.md
 // [0.3.0 6.8 6.8-1] specs/features/0.3.0-params.md
 #pragma once
@@ -51,7 +52,7 @@ class ParamsController : public QObject {
 public:
     /** 입력: 기체 등록부예요. 출력: 등록부가 소유하는 컨트롤러예요. 실패: 중복 생성은 프로그래밍 오류예요. */
     explicit ParamsController(kgc::vehicle::registry::VehicleRegistry& vehicles);
-    /** 입력: QML 엔진과 스크립트 엔진이에요. 출력: C++가 소유하는 싱글턴이에요. 실패: 등록 전 호출은 프로그래밍 오류예요. */
+    /** 입력: QML 엔진과 스크립트 엔진이에요. 출력: 앱 엔진이면 C++가 소유하는 그 객체, 다른 엔진(플러그인 엔진)이면 nullptr이에요. 실패: 앱 엔진인데 등록 전이거나 다른 스레드의 엔진이면 프로그래밍 오류예요. */
     static ParamsController* create(QQmlEngine* engine, QJSEngine* scriptEngine);
     /** 입력: 없어요. 출력: 활성 기체의 서비스가 있으면 참이에요. 실패: 없어요. */
     bool hasVehicle() const;

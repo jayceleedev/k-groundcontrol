@@ -1,5 +1,7 @@
+// [0.8.0 2.5.1] specs/features/0.8.0-addon-code.md
 // [0.1.0 T9 T10 T11 T12 T13 T16 T17 T20] specs/features/0.1.0-link.md
 #include "VehicleInfoController.h"
+#include <kgc/ui/EngineGuard.h>
 #include <cmath>
 namespace kgc::vehicleInfo {
 VehicleInfoController::VehicleInfoController(kgc::vehicle::registry::VehicleRegistry& vehicles)
@@ -12,9 +14,7 @@ VehicleInfoController::VehicleInfoController(kgc::vehicle::registry::VehicleRegi
 }
 VehicleInfoController* VehicleInfoController::create(QQmlEngine* engine, QJSEngine*)
 {
-    Q_ASSERT(instance_ && instance_->thread() == engine->thread());
-    QQmlEngine::setObjectOwnership(instance_, QQmlEngine::CppOwnership);
-    return instance_;
+    return kgc::ui::appEngineOnly(engine, instance_.data());
 }
 void VehicleInfoController::rebind()
 {

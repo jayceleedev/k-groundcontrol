@@ -1,3 +1,4 @@
+// [0.8.0 2.5.1] specs/features/0.8.0-addon-code.md
 // [0.7.0 6.7 T35 T36 T37 T38] specs/features/0.7.0-mission-code.md
 // [0.7.0 6.3 6.6-4 6.6-5 6.6-8] specs/features/0.7.0-mission.md
 // [0.7.0 6.7] specs/features/0.7.0-mission-code.md
@@ -57,7 +58,7 @@ class MissionController : public QObject {
 public:
     /** 입력: 전역 편집기(부모)와 상단바 슬롯(시작 단추를 숨길 때 써요)이에요. 출력: 편집기가 소유하고 그 서비스에 묶인 컨트롤러예요. 실패: 두 번 만들면 프로그래밍 오류예요. */
     MissionController(MissionEditor& editor, kgc::ui::TopbarSlot& topbar);
-    /** 입력: QML 엔진과 스크립트 엔진이에요. 출력: C++가 소유하는 싱글턴이에요. 실패: 등록 전 호출은 프로그래밍 오류예요. */
+    /** 입력: QML 엔진과 스크립트 엔진이에요. 출력: 앱 엔진이면 C++가 소유하는 그 객체, 다른 엔진(플러그인 엔진)이면 nullptr이에요. 실패: 앱 엔진인데 등록 전이거나 다른 스레드의 엔진이면 프로그래밍 오류예요. */
     static MissionController* create(QQmlEngine* engine, QJSEngine* scriptEngine);
 
     /** 입력: 없어요. 출력: 활성 기체의 서비스에 묶였으면 참이에요. 실패: 없어요. */

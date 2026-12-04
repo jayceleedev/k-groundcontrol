@@ -1,3 +1,4 @@
+// [0.8.0 2.5.1] specs/features/0.8.0-addon-code.md
 // [0.4.1 5.5] specs/features/0.4.1-board-match.md
 // [0.2.0 T14–T23] specs/features/0.2.0-fcflash.md
 #pragma once
@@ -57,8 +58,8 @@ public:
     explicit FcFlashController(FcFlashService& service);
 /** 등록된 객체를 QML 엔진에 제공해요.
  * 입력: QML 엔진과 스크립트 엔진이에요.
- * 출력: C++가 소유하는 싱글턴 포인터예요.
- * 실패: 등록 전 호출이나 다른 스레드의 엔진은 프로그래밍 오류예요.
+ * 출력: 앱 엔진이면 C++가 소유하는 그 객체, 다른 엔진(플러그인 엔진)이면 nullptr이에요.
+ * 실패: 앱 엔진인데 등록 전이거나 다른 스레드의 엔진이면 프로그래밍 오류예요.
  */
     static FcFlashController* create(QQmlEngine* engine, QJSEngine* scriptEngine);
     /** 입력: 없어요. 출력: 서비스의 단계예요. 실패: 없어요. */

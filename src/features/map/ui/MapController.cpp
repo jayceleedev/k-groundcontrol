@@ -1,8 +1,10 @@
+// [0.8.0 2.5.1] specs/features/0.8.0-addon-code.md
 // [0.6.2 5.4 T3 T4 T7 T8] specs/features/0.6.2-vehicle-motion.md
 // [0.6.1 5.4 5.5 T3 T4 T6 T7] specs/features/0.6.1-map-tilt.md
 // [0.5.1 5.7] specs/features/0.5.1-map-sharp.md
 // [0.5.0 5.6.9 5.9 T22 T25] specs/features/0.5.0-map.md
 #include "MapController.h"
+#include <kgc/ui/EngineGuard.h>
 #include "Constants.h"
 #include "DownloadPlan.h"
 #include "Events.h"
@@ -72,9 +74,7 @@ MapController::MapController(MapService& service, kgc::ui::MapLayerSlot& layers)
 }
 MapController* MapController::create(QQmlEngine* engine, QJSEngine*)
 {
-    Q_ASSERT(instance_ && instance_->thread() == engine->thread());
-    QQmlEngine::setObjectOwnership(instance_, QQmlEngine::CppOwnership);
-    return instance_;
+    return kgc::ui::appEngineOnly(engine, instance_.data());
 }
 void MapController::bindActive()
 {

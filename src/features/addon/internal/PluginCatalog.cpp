@@ -1,3 +1,4 @@
+// [0.8.0 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.8] specs/features/0.8.0-addon-code.md
 #include "PluginCatalog.h"
 #include <algorithm>
@@ -48,8 +49,7 @@ void PluginCatalog::remove(const QString& name)
 {
     const auto removed = records_.removeIf([&name](const PluginRecord& record) { return record.found.folderName == name; });
     if (removed == 0) return;
-    // 줄 수가 바뀌었으니 목록 모델은 changed만으로는 모자라 통째로 다시 읽어야 해요.
+    // 줄이 빠진 것도 changed 하나로 알려요: 목록 모델은 그 이름이 목록에 없으면 통째로 다시 읽어요.
     emit changed(name);
-    emit wasReset();
 }
 }

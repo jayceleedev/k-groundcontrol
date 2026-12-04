@@ -1,3 +1,4 @@
+// [0.8.0 8.2] specs/features/0.8.0-addon-code.md
 // [0.8.0 2.5.6] specs/features/0.8.0-addon-code.md
 // [0.7.0 2.9] specs/features/0.7.0-mission-code.md
 // [0.6.1 5.13 T7] specs/features/0.6.1-map-tilt.md
@@ -188,6 +189,12 @@ QtObject {
     // 지난 구간 선의 불투명도와 미션 토스트(실패, 파일 저장 성공)를 보여 주는 시간(밀리초)이에요.
     readonly property real missionFlownOpacity: 0.35
     readonly property int missionToastMs: 6000
+    // 앱 설정 플러그인 줄의 높이, 줄의 이름·버전 칸, 자세히의 이름표 칸과 왼쪽 들여쓰기예요.
+    readonly property int addonRowHeight: Math.round(46 * uiScale)
+    readonly property int addonNameWidth: Math.round(120 * uiScale)
+    readonly property int addonVersionWidth: Math.round(56 * uiScale)
+    readonly property int addonLabelWidth: Math.round(110 * uiScale)
+    readonly property int addonDetailIndent: Math.round(72 * uiScale)
     // ThemeSwitcher만 current를 바꿔요. 부품은 Theme의 토큰만 읽어요.
     property ThemeBase current: Light {}
     readonly property color series1: current.series1

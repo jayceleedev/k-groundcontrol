@@ -1,3 +1,4 @@
+// [0.8.0 10.6.1] specs/features/0.8.0-addon-code.md
 // [0.8.0 T6] specs/features/0.8.0-addon-code.md
 #include "Coalescer.h"
 #include "ConsoleTap.h"
@@ -10,7 +11,6 @@ using namespace kgc::addon;
 namespace {
 const DeliveryKey kKey{74, 1, 1};
 const QDateTime kBase = QDateTime::fromString(QStringLiteral("2026-12-03T14:05:11+09:00"), Qt::ISODate);
-
 // 새 Coalescer에 들어옴과 틱을 때 차례로 돌려(같은 때면 들어옴 먼저) 전한 때를 "0a"·"175t" 꼴로 모아요.
 QStringList deliveries(const QList<qint64>& arrivals, const QList<qint64>& ticks, QList<QList<DeliveryKey>>* pendingAfter = nullptr)
 {
@@ -138,10 +138,12 @@ void CoalescerTest::test_T6_admit_every_data()
                         << QStringList{"1111111111111111111111111111111111111111111111111111000000001000000000", "1110101010101010101010101010101"}
                         << QList<int>{53, -1} << QList<int>{17, 31} << -1;
     QTest::newRow("Q3") << QList<QList<qint64>>{range(0, 9995, 5)} << QStringList{""} << QList<int>{549} << QList<int>{1451} << 200;
+    QTest::newRow("cap") << QList<QList<qint64>>{{0}, QList<qint64>(100, 5000)} << QStringList{"1", QString(50, '1') + QString(50, '0')} << QList<int>{1, 50} << QList<int>{0, 50} << -1;
+    QTest::newRow("back") << QList<QList<qint64>>{QList<qint64>(50, 1000), {0, 0}} << QStringList{QString(50, '1'), "00"} << QList<int>{50, 0} << QList<int>{0, 2} << -1;
 }
 
-/** T6: every 몫은 초당 50개예요: 새 Coalescer에 runs를 차례로 이어 부르면 참·거짓의 열, 참 수와 dropped()가 Q2·Q3과 같고(−1·빈 글은
- *  벡터에 없는 칸) clearDropped 뒤 0이며, Q3의 흐름을 every 없이 묶어 보내기로 받으면(틱 25, 75, …, 9975) 200번 전해요. */
+/** T6: every 몫은 초당 50개예요: 새 Coalescer에 runs를 이어 부르면 참·거짓의 열, 참 수와 dropped()가 Q2·Q3·cap(오래 쉬어도 몫은 50개까지)·back(시각이
+ *  거꾸로 가면 차지 않음)과 같고(−1·빈 글은 벡터에 없는 칸) clearDropped 뒤 0이며, Q3을 every 없이 묶어 보내면(틱 25, 75, …, 9975) 200번 전해요. */
 void CoalescerTest::test_T6_admit_every()
 {
     QFETCH(QList<QList<qint64>>, runs);

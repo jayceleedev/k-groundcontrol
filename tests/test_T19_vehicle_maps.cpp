@@ -1,3 +1,4 @@
+// [0.8.0 10.19] specs/features/0.8.0-addon-code.md
 // [0.8.0 T19] specs/features/0.8.0-addon-code.md
 #include "VehicleMaps.h"
 #include <QtTest>
@@ -39,6 +40,7 @@ class VehicleMapsTest : public QObject {
 private slots:
     void test_T19_defaults_data();
     void test_T19_defaults();
+    void test_T19_filled_bundles_data();
     void test_T19_filled_bundles();
     void test_T19_class_names_data();
     void test_T19_class_names();
@@ -76,16 +78,17 @@ void VehicleMapsTest::test_T19_defaults()
     compareMap(actual, expected);
 }
 
-/** T19: 값이 있는 arming·position 묶음은 그 값이 bool·수(double)·글 그대로 옮겨지고 나머지 위치 칸은 NaN으로 남아요. */
-void VehicleMapsTest::test_T19_filled_bundles()
+void VehicleMapsTest::test_T19_filled_bundles_data()
 {
+    QTest::addColumn<QVariantMap>("actual");
+    QTest::addColumn<QVariantMap>("expected");
     ArmingBundle arming;
     arming.armed = true;
     arming.modeId = 4;
     arming.modeName = QStringLiteral("GUIDED");
     arming.systemStatus = 4;
-    compareMap(armingMap(arming),
-               {{"armed", true}, {"modeId", 4.0}, {"modeName", QStringLiteral("GUIDED")}, {"systemStatus", 4.0}});
+    QTest::newRow("armingMap") << armingMap(arming)
+                               << QVariantMap{{"armed", true}, {"modeId", 4.0}, {"modeName", QStringLiteral("GUIDED")}, {"systemStatus", 4.0}};
     PositionBundle position;
     position.latDeg = 35.1587;
     position.lonDeg = 129.1604;
@@ -94,7 +97,27 @@ void VehicleMapsTest::test_T19_filled_bundles()
     placed.insert("latDeg", 35.1587);
     placed.insert("lonDeg", 129.1604);
     placed.insert("altRelM", 12.5);
-    compareMap(positionMap(position), placed);
+    QTest::newRow("positionMap") << positionMap(position) << placed;
+    // 칸마다 다른 값이라 voltageV와 currentA를 바꿔 옮기면 실패해요.
+    BatteryBundle battery;
+    battery.voltageV = 16.4;
+    battery.currentA = 12.25;
+    battery.remainingPct = 73;
+    QTest::newRow("batteryMap") << batteryMap(battery)
+                                << QVariantMap{{"voltageV", 16.4}, {"currentA", 12.25}, {"remainingPct", 73.0}};
+    FlightBundle flight;
+    flight.landedState = 2;
+    flight.vtolState = 3;
+    QTest::newRow("flightMap") << flightMap(flight) << QVariantMap{{"landedState", 2.0}, {"vtolState", 3.0}};
+}
+
+/** T19: 값이 있는 arming·position·battery·flight 묶음은 그 값이 bool·수(double)·글 그대로 제 키로 옮겨지고 나머지 위치 칸은 NaN으로 남아요
+ * (battery·flight 줄은 칸마다 다른 값이라, 두 칸을 바꿔 옮기면 실패해요). */
+void VehicleMapsTest::test_T19_filled_bundles()
+{
+    QFETCH(QVariantMap, actual);
+    QFETCH(QVariantMap, expected);
+    compareMap(actual, expected);
 }
 
 void VehicleMapsTest::test_T19_class_names_data()

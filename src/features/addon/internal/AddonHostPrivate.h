@@ -1,3 +1,4 @@
+// [0.8.0 6.1 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.3] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.1 4.5 4.15 4.17] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 4.8 4.12 4.13 6.1] specs/features/0.8.0-addon-code.md
@@ -70,7 +71,7 @@ struct AddonHost::Private {
     QList<Found> readFolder();
     void resetCatalog(const QList<Found>& found);
     void readOrder();
-    bool writeOrderFile();
+    bool writeOrderFile();                                    // 거짓 = 쓰기 실패(WARN을 남김), 메모리에만·더 새 기록은 참
     QStringList present() const;
     void startWatchdog(AddonHost& host);                     // 감시 스레드·두 작업과 그 신호 잇기(플러그인을 켰을 때만)
     void shareFolders();                                     // 쓸 수 있는 플러그인의 정규 폴더 → 이름을 console 탭·창 지킴에

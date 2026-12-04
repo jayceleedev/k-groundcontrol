@@ -1,3 +1,4 @@
+// [0.8.0 6.1 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.5] specs/features/0.8.0-addon-code.md
 #pragma once
 #include "ProblemLimiter.h"
@@ -40,7 +41,7 @@ public:
     QList<Problem> list(const QString& name) const;  // 오래된 것부터
     int sinceLoad(const QString& name) const;
     void markLoaded(const QString& name);
-    void clear(const QString& name);
+    bool clear(const QString& name);                 // 거짓 = problems.json 쓰기 실패(사용자가 누른 지우기라 앱 설정 토스트)
     QString copyText(const QString& name, const AppInfo& app) const;
     void forget(const QString& name);                // 지우기 전에: 메모리와 기다리는 저장을 버리고, 다시 load할 때까지 그 이름의 add를 버린다
     void flush();

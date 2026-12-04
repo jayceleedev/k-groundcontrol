@@ -4176,6 +4176,7 @@
     </message>
     <message>
         <location filename="../src/features/addon/ui/AddonPageHeader.qml" line="46"/>
+        <location filename="../src/features/addon/ui/AddonSettingsSection.qml" line="72"/>
         <source>플러그인 폴더 열기</source>
         <translation>Open plugin folder</translation>
     </message>
@@ -4186,6 +4187,7 @@
     </message>
     <message>
         <location filename="../src/features/addon/ui/AddonPageEmpty.qml" line="20"/>
+        <location filename="../src/features/addon/ui/AddonSettingsSection.qml" line="104"/>
         <source>플러그인 없음</source>
         <translation>No plugins</translation>
     </message>
@@ -4196,6 +4198,7 @@
     </message>
     <message>
         <location filename="../src/features/addon/ui/AddonPageEmpty.qml" line="23"/>
+        <location filename="../src/features/addon/ui/AddonSettingsSection.qml" line="105"/>
         <source>플러그인 폴더에 개별 플러그인 폴더를 넣은 뒤 다시 읽기</source>
         <translation>Put a plugin folder into the plugin folder, then reload</translation>
     </message>
@@ -4215,9 +4218,119 @@
         <translation>Open folder</translation>
     </message>
     <message>
-        <location filename="../src/features/addon/ui/AddonUiLink.cpp" line="61"/>
+        <location filename="../src/features/addon/ui/AddonUiLink.cpp" line="65"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonSettingsSection.qml" line="34"/>
+        <source>이 앱의 플러그인 API: %1</source>
+        <translation>This app&apos;s plugin API: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonSettingsSection.qml" line="45"/>
+        <source>다른 K-GroundControl에서 이 데이터 폴더 사용 중: 목록만 표시, 불러오기 안 됨</source>
+        <translation>Another K-GroundControl uses this data folder: plugins are listed, not loaded</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonSettingsSection.qml" line="46"/>
+        <source>--no-plugins로 시작됨: 목록만 표시, 불러오기 안 됨</source>
+        <translation>Started with --no-plugins: plugins are listed, not loaded</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonSettingsSection.qml" line="59"/>
+        <source>설치된 플러그인 — 이 순서가 왼쪽 플러그인 목록의 순서</source>
+        <translation>Installed plugins — the left plugin list uses this order</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonSettingsSection.qml" line="81"/>
+        <source>꺼진 플러그인은 켜기 전까지 불러오기 안 됨</source>
+        <translation>A plugin that is off is not loaded until it is turned on</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonRow.qml" line="53"/>
+        <source>위로</source>
+        <translation>Move up</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonRow.qml" line="62"/>
+        <source>아래로</source>
+        <translation>Move down</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonRow.qml" line="140"/>
+        <source>접기</source>
+        <translation>Collapse</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonRow.qml" line="140"/>
+        <source>자세히</source>
+        <translation>Details</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonRow.qml" line="160"/>
+        <source>끄기</source>
+        <translation>Turn off</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonRow.qml" line="160"/>
+        <source>켜기</source>
+        <translation>Turn on</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonDetails.qml" line="61"/>
+        <source>설명</source>
+        <translation>Description</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonDetails.qml" line="63"/>
+        <source>폴더</source>
+        <translation>Folder</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonDetails.qml" line="65"/>
+        <source>이유</source>
+        <translation>Reason</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonDetails.qml" line="67"/>
+        <source>호환성</source>
+        <translation>Compatibility</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonDetails.qml" line="69"/>
+        <source>문제</source>
+        <translation>Problems</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonDetails.qml" line="96"/>
+        <source>문제 없음</source>
+        <translation>No problems</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonDetails.qml" line="110"/>
+        <source>문제 복사</source>
+        <translation>Copy problems</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonDetails.qml" line="117"/>
+        <source>문제 지우기</source>
+        <translation>Clear problems</translation>
+    </message>
+    <message>
+        <location filename="../src/features/appSettings/ui/AppSettingsPanel.qml" line="20"/>
+        <source>플러그인</source>
+        <translation>Plugins</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonListModel.cpp" line="43"/>
+        <source>폴더에 직접 넣음</source>
+        <translation>Put into the folder directly</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/ui/AddonController.cpp" line="132"/>
+        <source>문제 복사 완료</source>
+        <translation>Problems copied</translation>
     </message>
 </context>
 </TS>

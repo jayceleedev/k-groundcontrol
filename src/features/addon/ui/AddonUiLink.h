@@ -1,3 +1,4 @@
+// [0.8.0 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 8.5] specs/features/0.8.0-addon-code.md
 #pragma once
 #include <kgc/ui/PanelProvider.h>
@@ -48,6 +49,5 @@ private:
     kgc::app::i18n::Translator& translator_;
     AddonPanels* panels_ = nullptr;
     QHash<QQmlEngine*, QPointer<AddonApi>> apis_;      // 살아 있는 플러그인 엔진과 그 Addon 객체
-    bool removedOne_ = false;                          // 목록에서 하나가 빠졌어요: 곧 올 그 remove의 wasReset은 publishAll하지 않아요
 };
 }

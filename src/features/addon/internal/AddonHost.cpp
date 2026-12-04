@@ -1,3 +1,4 @@
+// [0.8.0 6.1 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.3] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.7 4.15] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.1 4.1 4.8 4.13 4.14 6.1 6.4] specs/features/0.8.0-addon-code.md
@@ -125,15 +126,14 @@ void AddonHost::Private::readOrder()
 
 bool AddonHost::Private::writeOrderFile()
 {
-    if (recordsDir.isEmpty()) return false;
+    // 기록이 메모리에만 있는 실행(기록 폴더 없음)과 더 새 앱의 기록이라 쓰지 않은 것은 실패가 아니에요(토스트 없음).
+    if (recordsDir.isEmpty()) return true;
     if (writeRecord(recordsDir + QStringLiteral("/order.json"), writeOrder(order), orderFound)) {
         orderFound = RecordVersion::Readable;
         return true;
     }
-    // 더 새 앱의 기록이라 쓰지 않은 것은 실패가 아니에요.
-    if (orderFound != RecordVersion::Newer)
-        KGC_LOG_WARN(kCategory, AddonEvent::RecordFailed, "Plugin record failed: %1, %2", QStringLiteral("order.json"),
-                     QStringLiteral("write"));
+    if (orderFound == RecordVersion::Newer) return true;
+    KGC_LOG_WARN(kCategory, AddonEvent::RecordFailed, "Plugin record failed: %1, %2", QStringLiteral("order.json"), QStringLiteral("write"));
     return false;
 }
 
@@ -319,24 +319,25 @@ void AddonHost::reloadOne(const QString& name)
     if (d_->partsStarted) d_->startOne(*this, name);
 }
 
-void AddonHost::move(const QString& name, int delta)
+bool AddonHost::move(const QString& name, int delta)
 {
     const QStringList names = d_->present();
     const QStringList moved = moveBy(d_->order.order, names, name, delta);
-    if (moved == d_->order.order) return;
+    if (moved == d_->order.order) return true;
     d_->order.order = moved;
-    d_->writeOrderFile();
+    const bool written = d_->writeOrderFile();
     const QStringList shown = listed(moved, names);
     KGC_LOG_DEBUG(kCategory, AddonEvent::OrderChanged, "Plugin order: %1", shown.join(QLatin1Char(',')));
     // 열린 패널·엔진은 그대로 두고 차례만 바꿔요. catalogChanged를 받은 AddonUiLink가 등록부를 setOrder해요.
     sortCatalog(*d_->catalog, shown);
     emit catalogChanged(name);
+    return written;
 }
 
-void AddonHost::setOff(const QString& name, bool off)
+bool AddonHost::setOff(const QString& name, bool off)
 {
     d_->order.off = kgc::addon::setOff(d_->order.off, name, off);
-    d_->writeOrderFile();
+    const bool written = d_->writeOrderFile();
     if (!off) {
         reloadOne(name);
     } else if (d_->engines.contains(name)) {
@@ -344,6 +345,7 @@ void AddonHost::setOff(const QString& name, bool off)
     } else {
         d_->refreshState(name);
     }
+    return written;
 }
 
 void AddonHost::shutdown()

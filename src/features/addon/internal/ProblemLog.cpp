@@ -1,3 +1,4 @@
+// [0.8.0 6.1 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.5] specs/features/0.8.0-addon-code.md
 #include "ProblemLog.h"
 #include "Constants.h"
@@ -162,7 +163,7 @@ struct ProblemLog::Private {
         return recordsDir + QLatin1Char('/') + name + QStringLiteral("/problems.json");
     }
     void readFile(const QString& name);
-    void writeFile(const QString& name);
+    bool writeFile(const QString& name);   // 거짓 = 쓰기 실패(WARN을 남김), 쓸 것 없음·메모리에만·더 새 기록은 참
     void markDirty(const QString& name);
     void append(const QString& name, Problem problem);
     Admit merge(const QString& name, const Problem& problem);
@@ -192,18 +193,20 @@ void ProblemLog::Private::readFile(const QString& name)
     trimProblems(plugin);
 }
 
-void ProblemLog::Private::writeFile(const QString& name)
+bool ProblemLog::Private::writeFile(const QString& name)
 {
     auto it = plugins.find(name);
-    if (it == plugins.end() || !it->dirty || recordsDir.isEmpty()) return;
+    if (it == plugins.end() || !it->dirty || recordsDir.isEmpty()) return true;
     QDir().mkpath(recordsDir + QLatin1Char('/') + name);
     if (writeRecord(pathOf(name), writeProblems(it->list), it->found)) {
         it->found = RecordVersion::Readable;
         it->dirty = false;
-    } else if (it->found != RecordVersion::Newer) {
-        KGC_LOG_WARN(kCategory, AddonEvent::RecordFailed, "Plugin record failed: %1, %2",
-                     name + QStringLiteral("/problems.json"), QStringLiteral("write"));
+        return true;
     }
+    if (it->found == RecordVersion::Newer) return true;
+    KGC_LOG_WARN(kCategory, AddonEvent::RecordFailed, "Plugin record failed: %1, %2",
+                 name + QStringLiteral("/problems.json"), QStringLiteral("write"));
+    return false;
 }
 
 void ProblemLog::Private::markDirty(const QString& name)
@@ -344,17 +347,18 @@ void ProblemLog::markLoaded(const QString& name)
     emit changed(name);
 }
 
-void ProblemLog::clear(const QString& name)
+bool ProblemLog::clear(const QString& name)
 {
-    if (d_->forgotten.contains(name)) return;
+    if (d_->forgotten.contains(name)) return true;
     if (!d_->read.contains(name)) d_->readFile(name);
     auto& plugin = d_->plugins[name];
     plugin.list.clear();
     plugin.pinned = -1;
     plugin.limiter = ProblemLimiter();
     plugin.dirty = true;
-    d_->writeFile(name);
+    const bool written = d_->writeFile(name);
     emit changed(name);
+    return written;
 }
 
 QString ProblemLog::copyText(const QString& name, const AppInfo& app) const

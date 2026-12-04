@@ -1,3 +1,4 @@
+// [0.8.0 6.1 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.3] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1] specs/features/0.8.0-addon-code.md
 #pragma once
@@ -29,8 +30,8 @@ public:
     bool pluginsEnabled() const;                                  // --no-plugins가 아니고 기록 폴더 잠금을 잡음(§6.1)
     bool recordsLocked() const;                                   // --no-plugins 없이 시작했는데 기록 폴더 잠금을 못 잡음(§6.1)
     void shutdown();
-    void move(const QString& name, int delta);                    // ▲▼: moveBy → order.json → 등록부 차례
-    void setOff(const QString& name, bool off);                   // 끄기·켜기
+    bool move(const QString& name, int delta);                    // ▲▼: moveBy → order.json → 등록부 차례; 거짓 = order.json 쓰기 실패
+    bool setOff(const QString& name, bool off);                   // 끄기·켜기; 거짓 = order.json 쓰기 실패
     PluginCatalog& catalog() const;                               // ui/의 목록·자세히·항목이 읽음(§6.8)
     ProblemLog& problems() const;                                 // 문제 목록·복사·지우기(§6.5)
     SettingsStore& settings() const;                              // 자기 설정(§6.6) — AddonApi의 setting·setSetting·removeSetting·settingKeys

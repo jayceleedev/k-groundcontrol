@@ -14,7 +14,10 @@
   자기 설정 setting·setSetting·removeSetting·settingKeys·settingChanged; 앱 엔진에서는 null), AddonVehicle(만들 수 없음: sysid·active·firmware·
   firmwareVersion·vehicleClass와 상태 여덟 묶음·components, 읽기만), MessageSubscription(만들 수 있음: name·sysid·compid·every·enabled, received;
   앱 엔진에서는 구독하지 않음).
-- 앱 엔진: AddonController(pluginsEnabled·pluginsLocked·openFolder·reload, 플러그인 엔진에서는 null), ui/AddonPageHeader.qml·ui/AddonPageEmpty.qml(내부 형).
+- 앱 엔진: AddonController(plugins·problems·appApiVersion·pluginsEnabled·pluginsLocked·expandedId·details, openFolder·reload·moveUp·moveDown·setOn·
+  copyProblems·clearProblems, toast; 플러그인 엔진에서는 null), 공개 형 AddonSettingsSection(앱 설정 범주, reveal(id)),
+  내부 형 ui/AddonRow.qml·ui/AddonDetails.qml·ui/AddonPageHeader.qml·ui/AddonPageEmpty.qml.
+- ui/의 모델: AddonListModel(앱 설정 줄, 차례 = 왼쪽 플러그인 쪽, 역할은 RowButtons 칸 이름), ProblemModel(펼친 줄의 문제, line = problemLine).
 주는 것(internal/, 순수 함수 — tests/가 include해요):
 - Manifest: parseManifest·relativePathAllowed·missingFile·textIn·manifestDetail(plugin.json 규칙, specs/formats/plugin.md).
 - Versions: parseApiVersion·apiCompatible·parseVersion·newerVersion.
@@ -46,7 +49,8 @@
 - MessageHub: 플러그인의 구독(플러그인마다 64개), 원하는 id만 한 번 풀기, 플러그인마다 Coalescer, 전달 작업 addonDelivery(50 ms GUI),
   10초마다 버린 메시지 문제; 플러그인이 멈추면 forget.
 기여: 좌 메뉴 둘째 쪽 "플러그인"(RuntimePanelRegistry.setPage, 머리줄·빈 쪽), 목록의 플러그인마다 항목 "addon:<폴더 이름>"(--no-plugins면 없음),
-  가운데 패널 창의 PanelProvider(AddonPanels), 플러그인 엔진마다 ThemeSwitcher.attachEngine.
+  가운데 패널 창의 PanelProvider(AddonPanels), 플러그인 엔진마다 ThemeSwitcher.attachEngine,
+  앱 설정 범주 "플러그인"(AddonSettingsSection, appSettings가 import; 항목의 자세히는 Navigator로 "appSettings", "addons/<폴더 이름>").
 의존: app/errors, ui, vehicle/registry, vehicle/safety, Qt Qml·Quick(공개); app/log, app/paths, app/scheduler, app/i18n, app/job, app/net, app/util, app/constants, comm/mavlink, vehicle/command, vehicle/outbound, vehicle/states, vehicle/firmware, params, Qt Svg(비공개).
 안 하는 것: C++(네이티브) 코드가 든 플러그인은 불러오지 않아요(.so·.dll·.dylib·.qmlc·.jsc·.mjsc, qmldir의 plugin 줄). 플러그인 마켓·자동 업데이트, http(암호화 없음)·소켓·프로그램 실행·자기 폴더와 자기 설정 밖의 파일 API, WorkerScript, 플러그인끼리의 통신, 같은 플러그인 둘 동시 실행, Notify(벨·음성)는 하지 않아요(기능 스펙 §3).
   플러그인 항목은 앱 장면에 들어가지 않아요: 패널은 C++ QQuickWindow(셸의 WindowContainer가 붙임)에 그려요.
@@ -65,6 +69,12 @@
 1. AddonController::reload → AddonHost::reload — 모든 플러그인을 멈추고(열린 패널은 셸이 먼저 떼어 냄) 기록을 써요.
 2. 폴더를 다시 읽고 목록 reset → AddonUiLink가 addon: 항목을 모두 빼고 다시 넣어요(열린 패널은 셸이 닫음).
 3. startParts — 새 엔진으로 다시 시작해요.
+흐름(앱 설정 → 플러그인):
+1. ▲▼ → AddonController.moveUp·moveDown → AddonHost::move — order.json을 쓰고 목록 기록을 새 차례로 놓아요(AddonUiLink가 등록부 setOrder),
+   그다음 AddonListModel::moved. 끄기·켜기 → setOn → AddonHost::setOff — 끈 목록을 쓰고 stop(Off) 또는 reloadOne.
+2. 자세히 → AddonController.expandedId — ProblemModel이 그 플러그인의 문제를, details가 설명·폴더·이유·호환성을 내요.
+3. 문제 복사 → ProblemLog::copyText → 클립보드와 토스트. 문제 지우기 → ProblemLog::clear.
+4. 사용자가 누른 ▲▼·끄기/켜기·문제 지우기의 기록 쓰기가 실패하면 toast(errorText(RecordFailed)) — 앱 설정 토스트예요.
 흐름(메시지 받기):
 1. MessageSubscription::componentComplete(또는 속성 바뀜) → messageIdOf(이름) → MessageHub::subscribe(모르는 이름·65번째는 문제 runtime).
 2. 기체의 messageReceived·componentMessageReceived → 원하는 id면 decodeMessage 한 번 → every는 admitEvery, 최신 값은 offer·due·take.

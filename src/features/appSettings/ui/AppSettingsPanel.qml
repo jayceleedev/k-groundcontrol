@@ -1,3 +1,4 @@
+// [0.8.0 6.4] specs/features/0.8.0-addon.md
 // [0.6.0 5.12 T28] specs/features/0.6.0-fly.md
 // [0.5.0 5.9 T27] specs/features/0.5.0-map.md
 // [0.0.4 T30 T31] specs/features/0.0.4-righttabs.md
@@ -8,6 +9,7 @@ import QtQuick.Controls
 import Kgc.Ui
 import Kgc.Map
 import Kgc.Fly
+import Kgc.Addon
 SettingsPage {
     id: panel
     categories: [
@@ -15,17 +17,21 @@ SettingsPage {
         {id: "display", title: qsTr("화면")},
         {id: "input", title: qsTr("조작")},
         {id: "map", title: qsTr("지도")},
+        {id: "addons", title: qsTranslate("Addon", "플러그인")},
         {id: "about", title: qsTr("정보")}
     ]
     /** 탐색 인자에 맞는 설정 카테고리를 열어요.
-     * 입력: 카테고리 식별자 또는 빈 인자.
+     * 입력: 카테고리 식별자, "addons/<플러그인 폴더 이름>" 또는 빈 인자.
      * 출력: 없음.
      * 실패: 알 수 없는 인자에는 일반 카테고리를 열어요.
      * 흐름:
-     * 1. SettingsPage.currentIndex — 탐색한 카테고리를 선택해요.
+     * 1. SettingsPage.currentIndex — "/" 앞의 카테고리를 선택해요.
+     * 2. AddonSettingsSection.reveal — "addons/" 뒤의 플러그인 자세히를 펼치고 그 줄이 보이게 옮겨요(이미 펼친 줄이어도).
      */
     function onArg(arg) {
-        currentIndex = Math.max(0, categories.findIndex(category => category.id === arg))
+        const parts = arg.split("/")
+        currentIndex = Math.max(0, categories.findIndex(category => category.id === parts[0]))
+        if (parts[0] === "addons" && parts.length > 1) addonSection.reveal(parts[1])
     }
     Section {
         width: parent.width
@@ -155,6 +161,7 @@ SettingsPage {
             onToggled: MapController.autoFollow = checked
         }
     }
+    AddonSettingsSection { id: addonSection; width: parent.width }
     Section {
         width: parent.width
         category: "about"

@@ -1,3 +1,4 @@
+// [0.8.0 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 4.7] specs/features/0.8.0-addon-code.md
 // [0.8.0 8.5 4.9 4.2] specs/features/0.8.0-addon-code.md
 #include "AddonUiLink.h"
@@ -102,15 +103,9 @@ AddonUiLink::AddonUiLink(kgc::ui::UiRegistry& registry, AddonHost& host, kgc::ap
     : QObject(parent), registry_(registry.runtimePanels), themes_(registry.themes), host_(host), translator_(translator)
 {
     // 항목을 먼저 고쳐야 공급자의 resetItem 뒤 셸이 새 문제 글로 오류 카드를 그려요(연결 차례).
-    // PluginCatalog::remove는 changed(name) 바로 뒤에 wasReset도 내요. 그 wasReset은 시작·다시 읽기가 아니라
-    // 하나가 빠진 것이라, publish가 그 항목만 빼고 publishAll은 하지 않아요(다른 플러그인의 열린 패널은 그대로예요).
-    connect(&host_.catalog(), &PluginCatalog::wasReset, this, [this] {
-        if (!std::exchange(removedOne_, false)) publishAll();
-    });
-    connect(&host_, &AddonHost::catalogChanged, this, [this](const QString& name) {
-        if (!host_.catalog().find(name)) removedOne_ = true;
-        publish(name);
-    });
+    // 하나가 빠진 것(PluginCatalog::remove)은 changed만 오므로 publish가 그 항목만 빼요(다른 플러그인의 열린 패널은 그대로예요).
+    connect(&host_.catalog(), &PluginCatalog::wasReset, this, &AddonUiLink::publishAll);
+    connect(&host_, &AddonHost::catalogChanged, this, &AddonUiLink::publish);
     connect(&host_.problems(), &ProblemLog::changed, this, &AddonUiLink::publish);
     panels_ = new AddonPanels(host_, registry_, this);
     // E8: 그 엔진의 QML이 돌기 전에 Addon 객체와 테마를 둬요.

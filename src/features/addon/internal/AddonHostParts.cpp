@@ -1,18 +1,27 @@
+// [0.8.0 3.1 4.5 4.6 4.15 4.17] specs/features/0.8.0-addon-code.md
 // [0.8.0 1.12 4.2 4.8 4.9 4.10 4.11 4.12] specs/features/0.8.0-addon-code.md
 #include "AddonHostPrivate.h"
 #include "AddonEngine.h"
+#include "ConsoleTap.h"
 #include "Events.h"
 #include "PluginCatalog.h"
 #include "ProblemLog.h"
+#include "ShortcutMatch.h"
 #include "Watchdog.h"
+#include "WindowGuard.h"
 #include <kgc/addon/ModuleId.h>
 #include <kgc/app/log/Log.h>
+#include <kgc/app/log/LogSink.h>
 #include <QCoreApplication>
 #include <QFileInfo>
+#include <QFontDatabase>
+#include <QGuiApplication>
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QQuickItem>
+#include <QStyleHints>
+#include <functional>
 namespace kgc::addon {
 namespace {
 // 패널 창의 틀이에요. 플러그인 엔진의 Theme으로 팔레트·글꼴·바탕을 맞춰 테마·배율을 바꾸면 함께 바뀌어요.
@@ -72,6 +81,58 @@ QString stopWord(StopReason reason)
     }
     return {};
 }
+
+// 프로세스 값 하나를 걸 때의 값으로 지켜요. 직접 연결이라 플러그인 코드로 돌아가기 전에 되돌리고, 되돌림이 낸 신호는 같은 값이라 지나가요.
+template<class Sender, class Signal, class Get, class Set>
+QMetaObject::Connection keepProcessValue(Sender* sender, Signal signal, QObject* context, Get get, Set set, const QString& name)
+{
+    return QObject::connect(sender, signal, context, [kept = get(), get, set, name] {
+        if (get() == kept) return;
+        set(kept);
+        KGC_LOG_WARN(kCategory, AddonEvent::AppIdentityRestored, "Plugin changed app identity: %1", name);
+    }, Qt::DirectConnection);
+}
+
+// 이름·판이에요. 앱 코드는 시작 뒤 이 값을 바꾸지 않으므로(조직 이름은 비어 있음) 바꾼 것은 플러그인이에요.
+QList<QMetaObject::Connection> keepAppIdentity(QObject* context)
+{
+    auto* app = QCoreApplication::instance();
+    QList<QMetaObject::Connection> kept;
+    using App = QCoreApplication;
+    kept << keepProcessValue(app, &App::applicationNameChanged, context, &App::applicationName, &App::setApplicationName, QStringLiteral("name"))
+         << keepProcessValue(app, &App::applicationVersionChanged, context, &App::applicationVersion, &App::setApplicationVersion, QStringLiteral("version"))
+         << keepProcessValue(app, &App::organizationNameChanged, context, &App::organizationName, &App::setOrganizationName, QStringLiteral("organization"))
+         << keepProcessValue(app, &App::organizationDomainChanged, context, &App::organizationDomain, &App::setOrganizationDomain, QStringLiteral("domain"));
+    // 표시 이름은 따로 정하지 않으면 이름을 따라가서 플러그인이 이름만 바꿔도 여기가 이름 지킴보다 먼저 불려요. 그때도 다르면 되돌리고 줄을 남겨요(§4.17).
+    kept << keepProcessValue(qGuiApp, &QGuiApplication::applicationDisplayNameChanged, context, &QGuiApplication::applicationDisplayName,
+                             &QGuiApplication::setApplicationDisplayName, QStringLiteral("displayName"));
+    return kept;
+}
+
+// QML이 쓸 수 있는(WRITE가 있는) 스타일 힌트 여섯이에요. 색 구성은 요청을 지워 운영체제의 것으로 돌리고, 그 뒤 값이
+// 다르면 플러그인의 요청이었어요(운영체제가 바꾼 것이면 아무것도 바뀌지 않아 줄도 없어요).
+QList<QMetaObject::Connection> keepStyleHints(QObject* context)
+{
+    QStyleHints* hints = QGuiApplication::styleHints();
+    QList<QMetaObject::Connection> kept;
+    using H = QStyleHints;
+    kept << keepProcessValue(hints, &H::showShortcutsInContextMenusChanged, context, std::bind_front(&H::showShortcutsInContextMenus, hints),
+                             std::bind_front(&H::setShowShortcutsInContextMenus, hints), QStringLiteral("showShortcutsInContextMenus"))
+         << keepProcessValue(hints, &H::contextMenuTriggerChanged, context, std::bind_front(&H::contextMenuTrigger, hints),
+                             std::bind_front(&H::setContextMenuTrigger, hints), QStringLiteral("contextMenuTrigger"))
+         << keepProcessValue(hints, &H::useHoverEffectsChanged, context, std::bind_front(&H::useHoverEffects, hints),
+                             std::bind_front(&H::setUseHoverEffects, hints), QStringLiteral("useHoverEffects"))
+         << keepProcessValue(hints, &H::mouseQuickSelectionThresholdChanged, context, std::bind_front(&H::mouseQuickSelectionThreshold, hints),
+                             std::bind_front(&H::setMouseQuickSelectionThreshold, hints), QStringLiteral("mouseQuickSelectionThreshold"))
+         << keepProcessValue(hints, &H::toolTipWakeUpDelayChanged, context, std::bind_front(&H::toolTipWakeUpDelay, hints),
+                             std::bind_front(&H::setToolTipWakeUpDelay, hints), QStringLiteral("toolTipWakeUpDelay"));
+    kept << QObject::connect(hints, &QStyleHints::colorSchemeChanged, context, [hints](Qt::ColorScheme scheme) {
+        hints->unsetColorScheme();
+        if (hints->colorScheme() != scheme)
+            KGC_LOG_WARN(kCategory, AddonEvent::AppIdentityRestored, "Plugin changed app identity: %1", QStringLiteral("colorScheme"));
+    }, Qt::DirectConnection);
+    return kept;
+}
 }
 
 AddonEngine* AddonHost::Private::createEngine(AddonHost& host, const QString& name)
@@ -84,8 +145,9 @@ AddonEngine* AddonHost::Private::createEngine(AddonHost& host, const QString& na
     setup.background = found.manifest ? found.manifest->background : QString();
     setup.qtQmlDir = qtQmlDir;
     setup.storageDir = recordsDir.isEmpty() ? QString() : recordsDir + QLatin1Char('/') + name + QStringLiteral("/storage");
-    setup.report = [this, name](const QString& kind, const QString& file, int line, const QString& text) {
-        report(name, kind, file, line, text);
+    // 앱 끝에 남긴 엔진(일꾼이 돎)은 AddonHost보다 오래 살 수 있어 그 뒤의 경고는 버려요.
+    setup.report = [this, alive = alive, name](const QString& kind, const QString& file, int line, const QString& text) {
+        if (*alive) report(name, kind, file, line, text);
     };
     setup.requests = [sink = requestSink](const kgc::app::net::QmlRequest& request) {
         QMetaObject::invokeMethod(QCoreApplication::instance(), [sink, request] {
@@ -96,7 +158,11 @@ AddonEngine* AddonHost::Private::createEngine(AddonHost& host, const QString& na
     engines.insert(name, engine);
     if (PluginRecord* record = catalog->find(name)) record->engine = engine->engine();
     QObject::connect(engine, &AddonEngine::destroying, &host, &AddonHost::engineDestroying, Qt::DirectConnection);
+    // §4.12 6: 테마를 뗀 바로 뒤, 엔진을 지우거나 붙잡기 전이에요. 운영체제와 같은 색 구성 요청은 신호가 없어 남으므로 엔진마다 지워요(§4.17).
+    QObject::connect(engine, &AddonEngine::destroying, &host, [] { QGuiApplication::styleHints()->unsetColorScheme(); }, Qt::DirectConnection);
     emit host.engineCreated(engine->engine(), name);   // E8: Addon 객체와 Theme이 첫 QML보다 먼저 있어요
+    // E9: 단축키는 등록할 때 판정을 복사하므로 플러그인 QML이 돌기 전에 감싼 판정을 깔아요.
+    ensureShortcutMatch([&host](const QQmlEngine* other) { return host.isPluginEngine(other); });
     // 그 불러오기의 load 문제가 "불러온 뒤"에 들도록 부분보다 먼저 표시해요.
     problems->markLoaded(name);
     return engine;
@@ -161,19 +227,24 @@ QQuickWindow* AddonHost::openPanel(const QString& name)
     if (QQuickWindow* open = d_->windows.value(name)) return open;
     AddonEngine* engine = d_->engines.value(name);
     if (!engine) engine = d_->createEngine(*this, name);
+    ensureShortcutMatch([this](const QQmlEngine* other) { return isPluginEngine(other); });   // 엔진이 있어도 E9는 다시 봐요
     // 창은 C++ 소유(JS가 지우지 못하게)이고 아직 보이지 않아요. 셸의 WindowContainer가 붙이고 보여요.
     auto* window = new QQuickWindow;
     window->setObjectName(QStringLiteral("runtimePanelWindow_addon:") + name);
     QQmlEngine::setObjectOwnership(window, QQmlEngine::CppOwnership);
+    // 틀보다 먼저 창 지킴에 알려요: 이 창의 사건이 그 플러그인 것으로 적히고 초점·모달을 지켜요.
+    d_->windowGuard->notePanelWindow(name, window, engine->engine());
     QQuickItem* frame = addonPanelFrame(engine->engine(), window);
     if (!frame || !engine->createPart(Part::Panel, frame)) {
         delete frame;
+        d_->windowGuard->forgetPanelWindow(window);
         delete window;
         return nullptr;
     }
     // 셸이 아직 창을 받지 않았으므로 떼기 요청 없이 뿌리·틀 → 창을 지우고 멈춰요(셸은 오류 카드).
     if (engine->hasWorker()) {
         engine->releasePart(Part::Panel);
+        d_->windowGuard->forgetPanelWindow(window);
         delete window;
         d_->stopWorker(*this, name);
         return nullptr;
@@ -189,6 +260,7 @@ void AddonHost::closePanel(const QString& name)
     QPointer<QQuickWindow> window = d_->windows.take(name);
     AddonEngine* engine = d_->engines.value(name);
     if (engine) engine->releasePart(Part::Panel);
+    if (d_->windowGuard) d_->windowGuard->forgetPanelWindow(window);
     delete window.data();
     PluginRecord* record = d_->catalog->find(name);
     if (record) record->panelOpen = false;
@@ -207,9 +279,10 @@ void AddonHost::stop(const QString& name, StopReason reason)
         // 셸이 이미 숨긴 창이면 아무 일도 없어요.
         if (window) window->hide();
         engine->releasePart(Part::Panel);
+        if (d_->windowGuard) d_->windowGuard->forgetPanelWindow(window);
         delete window.data();
     }
-    // 3: 백그라운드 뿌리, 5: 감시에서 빼기, 6·7: 테마 떼기와 엔진 지우기(WorkerScript면 붙잡기).
+    // 3: 백그라운드 뿌리, 5: 감시에서 빼기, 6·7: 테마 떼기·색 구성 요청 지우기(destroying에 이음)와 엔진 지우기(WorkerScript면 붙잡기).
     engine->releasePart(Part::Background);
     if (d_->watchdog) d_->watchdog->remove(name);
     d_->engines.remove(name);
@@ -251,5 +324,73 @@ QString AddonHost::pluginOf(const QQmlEngine* engine) const
         if (it.value()->engine() == engine) return it.key();
     }
     return {};
+}
+
+void AddonHost::Private::shareFolders()
+{
+    if (!consoleTap || !windowGuard) return;
+    // console 메시지의 파일과 file: 주소가 어느 플러그인 폴더 안인지 보는 표예요(엔진의 폴더와 같은 정규 경로).
+    QHash<QString, QString> folders;
+    for (const Found& one : std::as_const(scanned)) {
+        const QString canonical = QFileInfo(one.folder).canonicalFilePath();
+        if (one.reason == Unusable::None && !canonical.isEmpty()) folders.insert(canonical, one.folderName);
+    }
+    consoleTap->setPluginFolders(folders);
+    windowGuard->setPluginFolders(folders);
+}
+
+void AddonHost::Private::installGuards(AddonHost& host)
+{
+    // ① console 탭: 플러그인 파일의 console.warn·error는 큐로 GUI 스레드에 넘겨 문제로 남겨요.
+    *consoleSink = [this](const QString& id, const QString& file, int line, const QString& text) {
+        report(id, QStringLiteral("console"), file, line, text);
+    };
+    consoleTap = std::make_shared<ConsoleTap>([sink = consoleSink](const QString& id, const QString& file, int line, const QString& text) {
+        QMetaObject::invokeMethod(QCoreApplication::instance(), [sink, id, file, line, text] {
+            if (*sink) (*sink)(id, file, line, text);
+        }, Qt::QueuedConnection);
+    });
+    kgc::app::log::LogSink::setQtMessageTap([tap = consoleTap](QtMsgType type, const QMessageLogContext& context, const QString& text) {
+        return tap->take(type, context, text);
+    });
+    // ② 창 지킴: 감시보다 먼저 생기므로 사건 표시는 감시가 생긴 뒤부터 넘겨요.
+    windowGuard = new WindowGuard([&host](const QQmlEngine* engine) { return host.pluginOf(engine); },
+        [this](const QString& id, const QString& kind, const QString& text) { report(id, kind, {}, 0, text); },
+        [&host](const QString& id) { host.stop(id, StopReason::Window); },
+        [this](const QQmlEngine* engine) { if (watchdog) watchdog->noteDelivery(engine); }, &host);
+    windowGuard->install();
+    // ③ 감시 ④ 프로세스 값 지킴
+    startWatchdog(host);
+    guardProcessValues(host);
+}
+
+void AddonHost::Private::removeGuards()
+{
+    if (!consoleTap) return;
+    kgc::app::log::LogSink::setQtMessageTap({});
+    consoleTap->flush();
+    for (const QMetaObject::Connection& connection : std::exchange(processGuards, {})) QObject::disconnect(connection);
+    windowGuard->uninstall();
+    dropShortcutMatch();
+}
+
+void AddonHost::Private::guardProcessValues(AddonHost& host)
+{
+    processGuards << keepAppIdentity(&host) << keepStyleHints(&host);
+    // 글꼴: 앱은 응용 글꼴을 쓰지 않아요. Qt는 글꼴을 표에 넣은 바로 뒤 이 신호를 내므로 플러그인 글꼴로 앱 글이 그려지는 때가 없어요.
+    // 지우기가 낸 신호는 같은 처리기로 다시 오고 지울 글꼴이 없어 지나가요.
+    processGuards << QObject::connect(qGuiApp, &QGuiApplication::fontDatabaseChanged, &host, [this] {
+        QStringList families;
+        for (int id = 0;; ++id) {
+            const QStringList at = QFontDatabase::applicationFontFamilies(id);
+            if (at.isEmpty()) break;
+            families << at;
+        }
+        if (!QFontDatabase::removeAllApplicationFonts()) return;
+        const QString names = families.join(QStringLiteral(", "));
+        if (fontsLogged.contains(names)) return;
+        fontsLogged.insert(names);
+        KGC_LOG_WARN(kCategory, AddonEvent::PluginFontRemoved, "Plugin font removed: %1", names);
+    }, Qt::DirectConnection);
 }
 }

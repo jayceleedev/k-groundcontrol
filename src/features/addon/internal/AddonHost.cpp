@@ -1,6 +1,8 @@
+// [0.8.0 4.7 4.15] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.1 4.1 4.8 4.13 4.14 6.1 6.4] specs/features/0.8.0-addon-code.md
 #include "AddonHostPrivate.h"
 #include "AddonEngine.h"
+#include "ConsoleTap.h"
 #include "Constants.h"
 #include "Events.h"
 #include "IconRaster.h"
@@ -143,6 +145,7 @@ QList<Found> AddonHost::Private::readFolder()
         svgs.append({one.folderName, addonIconPath(one)});
     }
     icons->renderIcons(svgs);
+    shareFolders();
     readOrder();
     const QStringList merged = mergeOrder(order.order, present());
     if (merged != order.order) {
@@ -179,10 +182,22 @@ void AddonHost::Private::startWatchdog(AddonHost& host)
     watchdog = new Watchdog(deps.scheduler, &host);
     QObject::connect(watchdog, &Watchdog::started, &host, &AddonHost::startParts);
     QObject::connect(watchdog, &Watchdog::pulsed, &host, &AddonHost::checkEngines);
+    QObject::connect(watchdog, &Watchdog::pulsed, &host, [this] {
+        if (consoleTap) consoleTap->expire();
+    });
     QObject::connect(watchdog, &Watchdog::blamed, &host, [this, &host](const QString& id, qint64 stallMs) {
         if (!engines.contains(id)) return;
         report(id, QStringLiteral("unresponsive"), {}, 0, QStringLiteral("Not responding: stopped after %1 ms").arg(stallMs));
         KGC_LOG_ERROR(kCategory, AddonEvent::PluginUnresponsive, "Plugin unresponsive: %1, interrupted after %2 ms", id, stallMs);
+        host.stop(id, StopReason::Unresponsive);
+    });
+    // 끊어도 돌아오지 않은 멈춤이 그 플러그인의 사건 안에서 시작했어요. 큐라 맥박이 돌아온 뒤에 와요.
+    QObject::connect(watchdog, &Watchdog::uninterruptible, &host, [this, &host](const QString& id, qint64 stallStartMs) {
+        if (!engines.contains(id)) return;
+        const qint64 stallMs = Watchdog::nowMs() - stallStartMs;
+        report(id, QStringLiteral("unresponsive"), {}, 0, QStringLiteral("Not responding (not interruptible): stopped after %1 ms").arg(stallMs));
+        KGC_LOG_ERROR(kCategory, AddonEvent::PluginUninterruptible, "Plugin unresponsive: %1, not interruptible, stopped after %2 ms", id,
+                      stallMs);
         host.stop(id, StopReason::Unresponsive);
     });
     QObject::connect(watchdog, &Watchdog::unattributed, &host, [](qint64 stallMs) {
@@ -239,14 +254,16 @@ AddonHost::AddonHost(const AddonDeps& deps, QObject* parent) : QObject(parent), 
         d_->report(request.tag, QStringLiteral("network"), {}, 0, QStringLiteral("Request refused: %1").arg(request.url.toString()));
         KGC_LOG_WARN(kCategory, AddonEvent::PluginRequestRefused, "Plugin request refused: %1, %2", request.tag, request.url.toString());
     };
-    // 고리 걸기: 플러그인을 켰고 잠금을 잡았을 때만 감시가 있어요(엔진도 그때만 생겨요).
-    if (d_->enabled) d_->startWatchdog(*this);
+    // 고리 걸기: 플러그인을 켰고 잠금을 잡았을 때만 console 탭·창 지킴·감시·프로세스 값 지킴이 있어요(엔진도 그때만 생겨요).
+    if (d_->enabled) d_->installGuards(*this);
 }
 
 AddonHost::~AddonHost()
 {
     shutdown();
+    *d_->alive = false;
     *d_->requestSink = nullptr;
+    *d_->consoleSink = nullptr;
 }
 
 void AddonHost::start()
@@ -279,11 +296,13 @@ void AddonHost::reloadOne(const QString& name)
     // 깨진 링크는 있는 것으로 보고 scanOne이 링크로 판정해요.
     if (d_->pluginsDir.isEmpty() || (!entry.exists() && !entry.isSymLink())) {
         d_->scanned.remove(name);
+        d_->shareFolders();
         d_->catalog->remove(name);
         return;
     }
     const Found found = scanOne(d_->pluginsDir, name, kAppApi);
     d_->scanned.insert(name, found);
+    d_->shareFolders();
     d_->icons->renderIcons({{name, addonIconPath(found)}});
     d_->stopped.remove(name);
     if (found.reason == Unusable::None) {
@@ -326,6 +345,8 @@ void AddonHost::shutdown()
 {
     if (d_->shutDown) return;
     d_->shutDown = true;
+    // 1: 고리를 먼저 풀어요(탭 → 남은 요약 → 프로세스 값 → 창 지킴 → 단축키). LogSink는 main 끝까지 살아요.
+    d_->removeGuards();
     for (const QString& name : d_->engines.keys()) stop(name, StopReason::Exit);
     d_->releaseParked(true);
     d_->problems->flush();

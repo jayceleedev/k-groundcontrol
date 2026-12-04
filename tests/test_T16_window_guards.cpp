@@ -25,6 +25,8 @@ const std::vector<GuardRow> kRows{
     {"f7.1", PanelInput::Press, 1000, Qt::NonModal, -1, Action::NotePress},
     {"f7.2", PanelInput::Press, 4000, Qt::NonModal, 1000, Action::NotePress},
     {"f7.3", PanelInput::Activated, 4200, Qt::NonModal, 4000, Action::None},
+    {"f8.1", PanelInput::Press, 1000, Qt::NonModal, -1, Action::NotePress},
+    {"f8.2", PanelInput::Activated, 1000, Qt::NonModal, 1000, Action::None},
     {"m1.1", PanelInput::ModalityChanged, 0, Qt::ApplicationModal, -1, Action::MakeNonModal},
     {"m1.2", PanelInput::ModalityChanged, 0, Qt::NonModal, -1, Action::None},
     {"m2.1", PanelInput::ModalityChanged, 0, Qt::WindowModal, -1, Action::MakeNonModal},
@@ -41,7 +43,7 @@ private slots:
         for (int i = 0; i < static_cast<int>(kRows.size()); ++i) QTest::newRow(kRows[i].id) << i;
     }
     /** T16: 패널 창 지킴 P1~P3 — 누름은 시각을 남기고, 누른 뒤 300 ms 안의 활성화는 두며, 300 ms 이상·누름 없음·시계가
-     *  거꾸로 간 활성화는 초점을 셸 창에 돌려주고, 모달이 되면 비모달로 되돌려요(f1.1~f7.3, m1.1~m3.1; 같은 묶음의 앞 걸음을 이어 받음). */
+     *  거꾸로 간 활성화는 초점을 셸 창에 돌려주고, 모달이 되면 비모달로 되돌려요(f1.1~f8.2, m1.1~m3.1; 같은 묶음의 앞 걸음을 이어 받음). */
     void test_T16_panel_guard()
     {
         QFETCH(int, index);

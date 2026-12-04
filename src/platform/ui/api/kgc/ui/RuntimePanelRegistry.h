@@ -146,12 +146,12 @@ public:
      * 3. QQmlEngine::setObjectOwnership — C++ 소유로 두고 보이는 창으로 기억해요.
      */
     Q_INVOKABLE QQuickWindow* window(const QString& id);   // 셸: 공급자 없음·모르는 id·hasItem 거짓·공급자 실패면 nullptr
-    /** 셸이 컨테이너를 숨기고 WindowContainer.window = null로 둔 뒤 창을 돌려줘요.
+    /** 셸이 플러그인 창과 컨테이너를 숨기고 WindowContainer.window = null로 둔 뒤 창을 돌려줘요.
      * 입력: 항목 id예요.
      * 출력: 없음. 기억한 창과 그림을 잊고, 공급자가 있으면 releasePanel(id)를 늘 넘겨요.
      * 실패: 없음. 모르는 id는 공급자가 무시해요.
      */
-    Q_INVOKABLE void release(const QString& id);            // 셸: 컨테이너를 숨기고 WindowContainer.window = null로 둔 뒤
+    Q_INVOKABLE void release(const QString& id);            // 셸: 플러그인 창과 컨테이너를 숨기고 WindowContainer.window = null로 둔 뒤
     /** 보이는 창을 찍어 멈춘 그림 주소를 만들어요(앱 팝업이 몸통을 가리는 동안 셸이 보여요).
      * 입력: 항목 id예요.
      * 출력: image://runtimePanel/<id>/<n> 주소예요. n은 부를 때마다 하나씩 늘어 Image가 다시 읽어요.

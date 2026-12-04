@@ -1,3 +1,4 @@
+// [0.8.0 3.1 4.5 4.15 4.17] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 4.8 4.12 4.13 6.1] specs/features/0.8.0-addon-code.md
 #pragma once
 #include "AddonHost.h"
@@ -9,6 +10,7 @@
 #include <QHash>
 #include <QList>
 #include <QLockFile>
+#include <QMetaObject>
 #include <QPointer>
 #include <QQuickWindow>
 #include <QSet>
@@ -17,6 +19,8 @@
 #include <memory>
 namespace kgc::addon {
 class AddonEngine;
+class ConsoleTap;
+class WindowGuard;
 // AddonHost.cpp(시작·다시 읽기·순서·기록)와 AddonHostParts.cpp(엔진·부분·패널·멈춤)가 함께 쓰는 상태예요.
 struct AddonHost::Private {
     explicit Private(const AddonDeps& value) : deps(value) {}
@@ -34,6 +38,11 @@ struct AddonHost::Private {
     SettingsStore* settings = nullptr;
     IconRaster* icons = nullptr;
     Watchdog* watchdog = nullptr;             // 플러그인을 켰을 때만
+    WindowGuard* windowGuard = nullptr;       // 플러그인을 켰을 때만(부모 = AddonHost)
+    // 플러그인을 켰을 때만 있어요. LogSink의 탭도 함께 쥐어, 탭을 뗀 뒤 다른 스레드가 늦게 불러도 살아 있어요.
+    std::shared_ptr<ConsoleTap> consoleTap;
+    QList<QMetaObject::Connection> processGuards;   // 프로세스 값 지킴의 연결(§4.17), shutdown 처음에 끊어요
+    QSet<QString> fontsLogged;                // 같은 글꼴 줄은 그 실행에서 한 번만
     OrderRecord order;
     RecordVersion orderFound = RecordVersion::Readable;
     bool orderWarned = false;                 // newer·unreadable 로그는 처음 볼 때 한 번
@@ -45,6 +54,11 @@ struct AddonHost::Private {
     // 플러그인 네트워크 요청은 아무 스레드에서 와요. 다른 스레드는 이 shared_ptr만 복사하고 함수는 GUI에서만 불러요.
     std::shared_ptr<std::function<void(const kgc::app::net::QmlRequest& request)>> requestSink =
         std::make_shared<std::function<void(const kgc::app::net::QmlRequest& request)>>();
+    // console.warn·error도 아무 스레드에서 와요. 같은 길로 GUI 스레드에서 문제로 남겨요.
+    std::shared_ptr<std::function<void(const QString& id, const QString& file, int line, const QString& text)>> consoleSink =
+        std::make_shared<std::function<void(const QString& id, const QString& file, int line, const QString& text)>>();
+    // AddonHost가 지워지면 거짓이에요: 앱 끝에 남긴(일꾼이 도는) 엔진의 늦은 경고가 지운 기록에 닿지 않게 해요.
+    std::shared_ptr<bool> alive = std::make_shared<bool>(true);
 
     // AddonHost.cpp
     PluginState stateFor(const Found& found) const;
@@ -57,10 +71,14 @@ struct AddonHost::Private {
     bool writeOrderFile();
     QStringList present() const;
     void startWatchdog(AddonHost& host);                     // 감시 스레드·두 작업과 그 신호 잇기(플러그인을 켰을 때만)
+    void shareFolders();                                     // 쓸 수 있는 플러그인의 정규 폴더 → 이름을 console 탭·창 지킴에
     // AddonHostParts.cpp
     AddonEngine* createEngine(AddonHost& host, const QString& name);
     bool startOne(AddonHost& host, const QString& name);
     bool stopWorker(AddonHost& host, const QString& name);   // WorkerScript가 있으면 문제·로그와 붙잡는 멈춤, 참
     void releaseParked(bool exiting);
+    void installGuards(AddonHost& host);                     // 생성자 끝의 고리 걸기 ①~④(§3.1)
+    void removeGuards();                                     // shutdown 처음의 고리 풀기(§4.8 끝 1)
+    void guardProcessValues(AddonHost& host);                // 이름·판·스타일 힌트·글꼴(§4.17)
 };
 }

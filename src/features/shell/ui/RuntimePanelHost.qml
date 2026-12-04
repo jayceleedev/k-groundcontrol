@@ -1,3 +1,4 @@
+// [0.8.0 4.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.2] specs/features/0.8.0-addon.md
 /** 가운데 패널 몸통에 둘째 쪽 항목의 창(다른 엔진의 네이티브 자식 창)을 붙여 보여줘요.
  * 입력: entry(CenterArea의 selectedRuntime: panelId·problemText·detailPanel·detailArg, 없으면 null), runtimePanelRegistry예요.
@@ -5,7 +6,7 @@
  *       창을 찍은 정지 그림을 보이고 창은 숨겨요(겹침이 끝나면 살아 있는 창으로 돌아가요). 창을 받지 못하면 오류 카드예요.
  * 실패: 등록부가 창을 주지 않으면(멈춘 플러그인, 불러오기 실패) 오류 카드와 자세히 단추만 보여요.
  * 흐름:
- * 1. entry가 바뀜 — 붙어 있던 창을 떼고(숨김 → window = null → release) 새 id로 window(id)를 불러요.
+ * 1. entry가 바뀜 — 붙어 있던 창을 떼고(플러그인 창·컨테이너 숨김 → window = null → release) 새 id로 window(id)를 불러요.
  * 2. 앱 팝업이 겹침 — snapshot(id)의 그림을 보이고, 앱 창의 다음 frameSwapped에서 창을 숨겨요.
  * 3. 겹침이 끝남 — 창을 다시 보이고, 그 창의 다음 frameSwapped에서 그림을 치워요. 숨길 때 셸 창으로 간 키보드 초점은 돌려주지 않아요
  *    (requestActivate를 부르지 않아요: 누름 없는 활성화라 창 지킴 G3이 되돌려요). 사용자가 몸통을 누르면 다시 플러그인 창으로 가요.
@@ -52,7 +53,7 @@ Item {
         // 이미 겹쳐 있으면 겹침이 끝날 때(thaw) 처음 보여요. 아직 그려지지 않은 창은 찍지 않아요.
         if (!overlapped) container.visible = true
     }
-    // 차례: 숨김 → window = null → (release면) 공급자가 항목 → 창 → 엔진을 지움.
+    // 차례: 플러그인 창·컨테이너 숨김 → window = null → (release면) 공급자가 항목 → 창 → 엔진을 지움.
     function detach(release) {
         if (shownId === "") return
         const id = shownId
@@ -62,6 +63,8 @@ Item {
         if (release) runtimePanelRegistry.release(id)
     }
     function unplug() {
+        // 컨테이너는 제 창을 다음 다듬기(updatePolish)에서야 숨기므로, 부모 없이 보이는 창이 잠깐도 없게 창부터 숨겨요(창 지킴 G1).
+        if (container.window) container.window.visible = false
         container.visible = false
         container.window = null
         still.visible = false

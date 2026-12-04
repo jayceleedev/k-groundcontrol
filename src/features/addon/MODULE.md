@@ -2,7 +2,7 @@
 역할: 사용자가 데이터 폴더의 plugins/에 넣은 QML 플러그인을 읽고, 판정하고, 플러그인마다 엔진 하나로 돌리며, 그 기록(순서·끄기·문제·자기 설정)을 맡아요.
 수명: 전역. Composition이 addonLifetime(첫 자식) 아래에 AddonService 하나를 만들어 맨 먼저 지워져요.
 받는 것: VehicleRegistry, ArmedPolicy, Http, Scheduler(addonPulse·addonWatchdog), Translator(language·languageChanged), BootOptions.noPlugins(Composition이 AddonDeps로 넘김),
-  Paths::plugins·pluginRecords, Timeout(app/scheduler), writeWhole(app/util), createQmlNetworkFactory(app/net), 로그(app/log).
+  Paths::plugins·pluginRecords, Timeout(app/scheduler), writeWhole(app/util), createQmlNetworkFactory(app/net), 로그(app/log, Qt 메시지 탭 LogSink::setQtMessageTap).
 주는 것(api/):
 - AddonError(1~11)·make·errorText(error, detail), ModuleId 116.
 - AddonDeps·AddonService(start·host·translator; 소멸자가 AddonHost::shutdown).
@@ -26,7 +26,14 @@
 - PluginCatalog: 플러그인 기록 목록과 상태(changed·wasReset).
 엔진과 지휘(internal/):
 - AddonEngine: 플러그인마다 QQmlEngine 하나(import 경로, URL 가로채기, https만 통과하는 네트워크 공장, 부분 만들기·지우기, WorkerScript 찾기, 멈춤·붙잡기).
-- Watchdog: 감시 스레드와 두 작업(addonPulse 100 ms GUI, addonWatchdog 25 ms 감시 스레드), touch 차례로 끊을 플러그인을 찾아요.
+- Watchdog: 감시 스레드와 두 작업(addonPulse 100 ms GUI, addonWatchdog 25 ms 감시 스레드). 사건 표시(noteDelivery)의 플러그인부터, 그다음 touch 차례로
+  끊어 보고, 표시가 남은 사건에서 끊을 수 없이 멈췄으면 멈춤이 끝난 뒤 그 플러그인을 멈춰요(uninterruptible).
+- WindowGuard: 앱 전체 사건 거르개(플러그인을 켰을 때만). 사건마다 받는 플러그인을 감시에 알리고(G0), 플러그인 엔진의 창은 숨기고 그 플러그인을
+  멈추며(G1), 누름 없이 초점을 가져간 패널 창은 셸 창에 돌려주고 그동안 셸 창의 초점 잃음을 삼키고 패널 창에 온 키를 셸 창으로 보내요(G2~G3b).
+  모달은 곧바로 비모달로(G4), file: 처리기는 폴더만 열고 파일은 거부(G5, FileOpenRefused), 초점 없는 플러그인 창으로 가는 단축키는 버려요(G6).
+- ShortcutMatch: Qt Quick의 단축키 판정을 감싸 플러그인 단축키는 그 패널 창에 초점이 있고 WindowShortcut일 때만(ensureShortcutMatch·dropShortcutMatch).
+- ConsoleTap: Qt 메시지 탭. 플러그인 파일의 console.warn·error는 문제로, log·info·debug는 DEBUG PluginConsole(10초 20줄), 그 밖 Qt 메시지는 10초 50줄.
+- 프로세스 값 지킴(AddonHost): 앱 이름·판·조직·표시 이름과 쓸 수 있는 스타일 힌트 여섯은 되돌리고(AppIdentityRestored), 응용 글꼴은 지워요(PluginFontRemoved).
 - IconRaster: plugin.json icon SVG를 일꾼 스레드에서 48×48 그림으로(64 KiB, 200 ms 한도), 앱 엔진의 그림 공급자 addonIcon.
 - AddonHost: 기록 폴더 잠금(plugin-records/.lock), 시작·첫 맥박의 부분·다시 읽기·하나 다시 읽기·패널 열기·닫기·멈춤·붙잡기·끄기·켜기·끝.
 기여: 좌 메뉴 둘째 쪽 "플러그인"(RuntimePanelRegistry.setPage, 머리줄·빈 쪽), 목록의 플러그인마다 항목 "addon:<폴더 이름>"(--no-plugins면 없음),
@@ -37,15 +44,19 @@
 기록 파일: plugin-records/.lock(실행 하나만 기록을 씀), plugin-records/order.json(순서·끈 목록), plugin-records/<이름>/problems.json, plugin-records/<이름>/settings.json. 판(version)이 1이 아니면 못 읽는 것으로 보고, 더 큰 판은 덮어쓰지 않아요.
 로그: 범주 kgc.addon, 사건 AddonEvent(internal/Events.h), 글은 영어예요. 플러그인 문제 글과 reason 글도 영어 그대로이고 번역하지 않아요.
 흐름(시작):
-1. AddonService 생성 — AddonHost가 기록 폴더 잠금을 잡고, 플러그인을 켰으면 Watchdog을 만들어요(스레드와 두 작업).
+1. AddonService 생성 — AddonHost가 기록 폴더 잠금을 잡고, 플러그인을 켰으면 ConsoleTap(탭)·WindowGuard(설치)·Watchdog(스레드와 두 작업)·프로세스 값 지킴을 차례로 둬요.
 2. registerUi — AddonUiLink(항목·공급자·테마·번역), 그림 공급자 addonIcon, 둘째 쪽, 공급자, AddonController를 둬요.
 3. AddonService::start — 폴더 읽기, 아이콘 그림, order.json 합치기, 문제·자기 설정 읽기, 목록 reset → 둘째 쪽 항목이에요. QML은 아직 돌지 않아요.
-4. 첫 addonPulse — Watchdog::started → AddonHost::startParts가 background가 있는 플러그인마다 엔진(Addon·Theme 먼저)과 부분을 만들어요.
+4. 첫 addonPulse — Watchdog::started → AddonHost::startParts가 background가 있는 플러그인마다 엔진(Addon·Theme 먼저, 단축키 판정 감싸기 E9)과 부분을 만들어요.
 흐름(패널 열기):
 1. 셸이 항목을 누름 → RuntimePanelRegistry::window("addon:<이름>") → AddonPanels::panelWindow.
-2. AddonHost::openPanel — 엔진이 없으면 만들고, 숨긴 QQuickWindow에 틀(Control, 플러그인 Theme)과 패널 뿌리를 만들어 돌려줘요.
-3. 닫기 — 셸이 숨기고 window = null로 둔 뒤 release → AddonHost::closePanel이 뿌리·틀 → 창 → (패널만 있으면) 엔진 차례로 지워요.
+2. AddonHost::openPanel — 엔진이 없으면 만들고, 숨긴 QQuickWindow를 WindowGuard에 알린 뒤(notePanelWindow) 틀(Control, 플러그인 Theme)과 패널 뿌리를 만들어 돌려줘요.
+3. 닫기 — 셸이 플러그인 창과 컨테이너를 숨기고 window = null로 둔 뒤 release → AddonHost::closePanel이 뿌리·틀 → 창(forgetPanelWindow) → (패널만 있으면) 엔진 차례로 지워요.
 흐름(다시 읽기):
 1. AddonController::reload → AddonHost::reload — 모든 플러그인을 멈추고(열린 패널은 셸이 먼저 떼어 냄) 기록을 써요.
 2. 폴더를 다시 읽고 목록 reset → AddonUiLink가 addon: 항목을 모두 빼고 다시 넣어요(열린 패널은 셸이 닫음).
 3. startParts — 새 엔진으로 다시 시작해요.
+흐름(끝):
+1. AddonService 소멸 → AddonHost::shutdown — 탭 떼기 → 남은 요약(flush) → 프로세스 값 지킴 풀기 → WindowGuard::uninstall → dropShortcutMatch.
+2. 모든 플러그인을 멈추고(exit), 붙잡은 엔진을 놓고, 문제·자기 설정을 쓰고, Watchdog을 지워요.
+이름 붙인 예외: internal/ShortcutMatch.cpp(Qt Quick이 내보내는 비공개 함수 둘을 손으로 선언, 검사 qt_private). Qt를 올릴 때마다 그 함수와 판정 자리를 다시 봐요.

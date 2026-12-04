@@ -1,3 +1,4 @@
+// [0.8.0 1.2] specs/features/0.8.0-addon-code.md
 // [0.5.0 S2 5.8] specs/features/0.5.0-map.md
 // [0.1.0 T13] specs/features/0.1.0-link.md
 // [0.0.3 T7 T13] specs/features/0.0.3-windows.md
@@ -23,7 +24,7 @@
  * 출력: 종료 코드.
  * 실패: 로그나 창 초기화 실패와 읽지 못한 --tile-ca 인증서는 1.
  * 흐름:
- * 1. kgc::ui::applyDefaultSurfaceFormat — 창 생성 전에 공용 표면 형식을 정해요.
+ * 1. kgc::ui::applyDefaultSurfaceFormat·QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuWindows) — 창 생성 전에 공용 표면 형식을 정하고 네이티브 메뉴를 꺼요(플러그인의 메뉴도 Qt가 그 패널 창 안에 그리게).
  * 2. BootOptions::parse — 부팅 값을 읽어요.
  * 3. Paths::init — 데이터 폴더를 정해요.
  * 4. LogSink::install·attachFeed — 로그를 열고 화면 통로를 붙여요.
@@ -39,6 +40,7 @@
 int main(int argc, char* argv[])
 {
     kgc::ui::applyDefaultSurfaceFormat();
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuWindows);
     QGuiApplication app(argc, argv);
     kgc::app::log::LogFeed feed;
     app.setApplicationName("K-GroundControl");

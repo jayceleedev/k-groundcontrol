@@ -24,11 +24,14 @@ struct Watchdog::Private {
     QThread thread;
     QObject* worker = nullptr;              // 감시 스레드에 사는 작업 문맥
     std::atomic<qint64> lastPulse{0};       // GUI 스레드가 쓰고 감시 스레드가 읽어요
+    // 지금 사건을 받는 플러그인 엔진(창 지킴 G0)이에요. GUI 스레드만 쓰고, 감시 스레드는 값만 견주고 따라가지 않아요.
+    std::atomic<const QQmlEngine*> delivering{nullptr};
     bool started = false;
     // 아래는 모두 mutex 아래예요: GUI 스레드의 add·remove·touch와 감시 스레드의 걸음이 함께 만져요.
     QMutex mutex;
     std::vector<WatchEntry> entries;        // add 차례
     std::vector<WatchEntry> snapshot;       // 이 회차의 끊는 차례; remove된 자리는 engine이 null
+    QString markedId;                       // 이 회차의 표시된 플러그인(맥박이 멈출 때 사건을 받던 엔진), 없으면 ""
     WatchState state;
     BusyMeter busy;
     qint64 busyLoggedMs = -1;
@@ -37,10 +40,17 @@ struct Watchdog::Private {
     {
         std::vector<qint64> touches;
         touches.reserve(entries.size());
-        for (const WatchEntry& entry : entries) touches.push_back(entry.touchMs);
+        int marked = -1;
+        const QQmlEngine* receiving = delivering.load(std::memory_order_relaxed);
+        for (const WatchEntry& entry : entries) {
+            // 맥박이 멈춰 GUI 스레드가 서 있으므로 표시는 멈출 때 사건을 받던 객체의 플러그인 엔진이에요.
+            if (receiving && entry.engine == receiving) marked = static_cast<int>(touches.size());
+            touches.push_back(entry.touchMs);
+        }
+        markedId = marked >= 0 ? entries[static_cast<std::size_t>(marked)].id : QString();
         snapshot.clear();
-        // 사건 표시(창 지킴)가 아직 없어서 마지막으로 부른 차례만으로 끊어요.
-        for (const int index : probeOrder(touches, -1)) snapshot.push_back(entries[static_cast<std::size_t>(index)]);
+        // 표시된 엔진을 먼저, 그다음 마지막으로 부른 차례로 끊어요(앱이 부르지 않는 플러그인의 멈춤을 남 탓으로 돌리지 않게).
+        for (const int index : probeOrder(touches, marked)) snapshot.push_back(entries[static_cast<std::size_t>(index)]);
     }
 
     void interrupt(int index, bool on)
@@ -72,7 +82,11 @@ struct Watchdog::Private {
         case WatchAction::Interrupt: interrupt(result.candidate, true); break;
         // 시그널은 감시 스레드에서 나가므로 GUI 쪽 받는 객체에는 큐로 닿아요.
         case WatchAction::Blame: emit owner->blamed(idAt(result.candidate), stallMs); break;
-        case WatchAction::GiveUp: emit owner->unattributed(stallMs); break;
+        // 끊을 수 없는 멈춤: 표시된 플러그인이 있으면 맥박이 돌아온 뒤 그것을 멈추고, 없으면 탓하지 않아요.
+        case WatchAction::GiveUp:
+            if (!markedId.isEmpty()) emit owner->uninterruptible(markedId, result.next.pulseAtProbeMs);
+            else emit owner->unattributed(stallMs);
+            break;
         default: break;
         }
         if (pulse == 0) return;
@@ -134,6 +148,8 @@ void Watchdog::touch(const QString& id)
         if (entry.id == id) entry.touchMs = now;
     }
 }
+
+void Watchdog::noteDelivery(const QQmlEngine* engine) { d_->delivering.store(engine, std::memory_order_relaxed); }
 
 qint64 Watchdog::nowMs()
 {

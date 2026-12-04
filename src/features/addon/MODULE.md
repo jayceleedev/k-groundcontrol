@@ -52,7 +52,11 @@
   가운데 패널 창의 PanelProvider(AddonPanels), 플러그인 엔진마다 ThemeSwitcher.attachEngine,
   앱 설정 범주 "플러그인"(AddonSettingsSection, appSettings가 import; 항목의 자세히는 Navigator로 "appSettings", "addons/<폴더 이름>").
 의존: app/errors, ui, vehicle/registry, vehicle/safety, Qt Qml·Quick(공개); app/log, app/paths, app/scheduler, app/i18n, app/job, app/net, app/util, app/constants, comm/mavlink, vehicle/command, vehicle/outbound, vehicle/states, vehicle/firmware, params, Qt Svg(비공개).
-안 하는 것: C++(네이티브) 코드가 든 플러그인은 불러오지 않아요(.so·.dll·.dylib·.qmlc·.jsc·.mjsc, qmldir의 plugin 줄). 플러그인 마켓·자동 업데이트, http(암호화 없음)·소켓·프로그램 실행·자기 폴더와 자기 설정 밖의 파일 API, WorkerScript, 플러그인끼리의 통신, 같은 플러그인 둘 동시 실행, Notify(벨·음성)는 하지 않아요(기능 스펙 §3).
+안 하는 것: C++(네이티브) 코드가 든 플러그인은 불러오지 않아요(.so·.dll·.dylib·.qmlc·.jsc·.mjsc, qmldir의 plugin 줄). 플러그인 마켓·목록 서버·검색·자동 업데이트, http(암호화 없음)·소켓·프로그램 실행·자기 폴더와 자기 설정 밖의 파일 API, WorkerScript, 플러그인끼리의 통신, 같은 플러그인 둘 동시 실행, Notify(벨·음성)와 플러그인 알림의 기록은 하지 않아요(기능 스펙 §3).
+  플러그인 번역 파일(.qm), 플러그인이 띄우는 창·팝업 창(늘 거부)과 앱 팝업의 Popup.Window, 앱이 여는 플러그인 창(plugin.json에 선언)과 세컨드 패널 칸(0.8.3에서, 결정 15),
+  플러그인을 따로 프로세스로 돌리기, 앱이 초점을 가진 동안의 플러그인 단축키, 플러그인의 시동·시동 끄기·이륙·착륙·RTL·일시정지·비상 정지·길게 누르기 동작, 미션 편집·전송,
+  3초보다 짧은 되풀이 멈춤 잡기, Wayland 네이티브(AppImage는 xcb), 끈 플러그인의 문제 기록 따로 보이기, 좌 목록의 개수 표시(결정 7)도 하지 않아요.
+  플러그인 라이선스 글은 아직 두지 않아요(쓰기 전에 사용자에게 물어요).
   플러그인 항목은 앱 장면에 들어가지 않아요: 패널은 C++ QQuickWindow(셸의 WindowContainer가 붙임)에 그려요.
 기록 파일: plugin-records/.lock(실행 하나만 기록을 씀), plugin-records/order.json(순서·끈 목록), plugin-records/<이름>/problems.json, plugin-records/<이름>/settings.json. 판(version)이 1이 아니면 못 읽는 것으로 보고, 더 큰 판은 덮어쓰지 않아요.
 로그: 범주 kgc.addon, 사건 AddonEvent(internal/Events.h), 글은 영어예요. 플러그인 문제 글과 reason 글도 영어 그대로이고 번역하지 않아요.

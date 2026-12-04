@@ -1,3 +1,4 @@
+# [0.8.0 1.8] specs/features/0.8.0-addon-code.md
 # [0.0.1 T3] specs/features/0.0.1-shell.md
 # [0.5.0 T13] specs/features/0.5.0-map.md
 set(stage "${PROJECT_BINARY_DIR}/package/K-GroundControl")
@@ -18,6 +19,13 @@ execute_process(COMMAND "${WINDEPLOYQT}" --release --compiler-runtime
 if(EXISTS "${stage}/geoservices")
     message(FATAL_ERROR "Qt 지도 플러그인이 zip에 들어감")
 endif()
+# [0.8.0 1.8] specs/features/0.8.0-addon-code.md
+# 플러그인에게 약속한 Qt QML 모듈이 빠지면 묶기를 멈춰요(앱 QML이 모두 써서 지금은 늘 들어가요).
+foreach(module QtQuick QtQuick/Controls QtQuick/Layouts QtQuick/Shapes QtQuick/Effects QtQml)
+    if(NOT EXISTS "${stage}/qml/${module}")
+        message(FATAL_ERROR "플러그인 약속 모듈 누락: ${module}")
+    endif()
+endforeach()
 # 빌드 경로가 압축 파일 안에 들어가지 않도록 배포 폴더에서 묶어요.
 execute_process(COMMAND ${CMAKE_COMMAND} -E tar cf
     "${PROJECT_BINARY_DIR}/K-GroundControl-${PROJECT_VERSION}-windows-x86_64.zip"

@@ -28,6 +28,7 @@ jobs:
         shell: bash
         run: QT_ROOT="$QT_ROOT_DIR" cmake --preset linux-release
       - run: cmake --build --preset linux-release
+      # [0.8.0 1.8] specs/features/0.8.0-addon-code.md
       # [0.7.0 1.2] specs/features/0.7.0-mission-code.md
       # [0.6.0 5.13] specs/features/0.6.0-fly.md
       - name: QML 타입 검사
@@ -40,6 +41,7 @@ jobs:
           qmllint @build/linux-release/src/features/map/.rcc/qmllint/kgc_map.rsp --unqualified disable --max-warnings 0
           qmllint @build/linux-release/src/features/fly/.rcc/qmllint/kgc_fly.rsp --unqualified disable --max-warnings 0
           qmllint @build/linux-release/src/features/mission/.rcc/qmllint/kgc_mission.rsp --unqualified disable --max-warnings 0
+          qmllint @build/linux-release/src/features/addon/.rcc/qmllint/kgc_addon.rsp --unqualified disable --max-warnings 0
       - run: ctest --preset linux-release --output-on-failure
       - run: cmake --build build/linux-release --target package
       - uses: actions/upload-artifact@v7

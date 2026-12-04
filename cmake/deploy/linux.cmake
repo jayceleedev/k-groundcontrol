@@ -1,3 +1,4 @@
+# [0.8.0 1.8] specs/features/0.8.0-addon-code.md
 # [0.0.1 T13] specs/features/0.0.1-shell.md
 # [0.0.2 T27] specs/features/0.0.2-theme.md
 # [0.5.0 T13] specs/features/0.5.0-map.md
@@ -49,3 +50,10 @@ execute_process(COMMAND ${CMAKE_COMMAND} -E env
 if(EXISTS "${stage}/usr/plugins/geoservices")
     message(FATAL_ERROR "Qt 지도 플러그인이 AppImage에 들어감")
 endif()
+# [0.8.0 1.8] specs/features/0.8.0-addon-code.md
+# 플러그인에게 약속한 Qt QML 모듈이 빠지면 묶기를 멈춰요(앱 QML이 모두 써서 지금은 늘 들어가요).
+foreach(module QtQuick QtQuick/Controls QtQuick/Layouts QtQuick/Shapes QtQuick/Effects QtQml)
+    if(NOT EXISTS "${stage}/usr/qml/${module}")
+        message(FATAL_ERROR "플러그인 약속 모듈 누락: ${module}")
+    endif()
+endforeach()

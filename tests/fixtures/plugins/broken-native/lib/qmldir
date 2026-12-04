@@ -1,0 +1,2 @@
+module Native
+plugin nativeplugin

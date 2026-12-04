@@ -1,0 +1,16 @@
+# [0.8.0 1.5] specs/features/0.8.0-addon-code.md
+file(GLOB headers CONFIGURE_DEPENDS api/kgc/addon/*.h)
+file(GLOB logic CONFIGURE_DEPENDS internal/*.h internal/*.cpp ui/surface/*.h ui/surface/*.cpp)
+qt_add_qml_module(kgc_addon STATIC URI Kgc.Addon OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml/Kgc/Addon"
+    SOURCES ${headers} ${logic}
+    DEPENDENCIES QtQuick)
+# Qt가 거절하는 qmldir예요: 플러그인이 앱 모듈이나 막은 Qt 모듈을 import하면 이것으로 바꿔 줘요.
+qt_add_resources(kgc_addon "addon_blocked" PREFIX "/kgc-addon/blocked" BASE internal/blocked FILES internal/blocked/qmldir)
+target_include_directories(kgc_addon PUBLIC api PRIVATE internal ui ui/surface api/kgc/addon)
+target_link_libraries(kgc_addon
+    PUBLIC kgc_app_errors kgc_ui kgc_vehicle_registry kgc_vehicle_safety Qt6::Qml Qt6::Quick
+    PRIVATE kgc_app_log kgc_app_paths kgc_app_scheduler kgc_app_i18n kgc_app_job kgc_app_net kgc_app_util kgc_app_constants
+        kgc_comm_mavlink kgc_vehicle_command kgc_vehicle_outbound kgc_vehicle_states kgc_vehicle_firmware kgc_params)
+target_link_libraries(kgc_addon PRIVATE Qt6::Svg)
+# 문제·복사 글의 앱 판은 플러그인이 바꿀 수 있는 applicationVersion() 대신 빌드의 판을 써요.
+target_compile_definitions(kgc_addon PRIVATE KGC_VERSION="${PROJECT_VERSION}")

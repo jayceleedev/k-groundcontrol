@@ -1,0 +1,12 @@
+// [0.8.0 3.1] specs/features/0.8.0-addon-code.md
+#pragma once
+#include <cstdint>
+namespace kgc::addon {
+inline constexpr auto kCategory = "kgc.addon";
+enum class AddonEvent : std::uint16_t {
+    PluginsScanned = 1, PluginStarted, PluginStopped, PluginProblem, PluginConsole, PluginUnresponsive, StallUnattributed,
+    PluginRequest, PluginRequestRefused, PluginsReloaded, PluginsDisabled, OrderChanged, RecordFailed,
+    PluginWindowRefused = 60, PluginWorkerRefused, PluginEngineLeaked, FileOpenRefused, ProblemsSuppressed,
+    QtMessagesSuppressed, GuiBusy, PluginUninterruptible, PluginIconRefused, AppIdentityRestored, PluginFontRemoved
+};
+}

@@ -4056,4 +4056,113 @@
         <translation>Clear</translation>
     </message>
 </context>
+<context>
+    <name>Addon</name>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="10"/>
+        <location filename="../src/features/addon/internal/AddonLook.cpp" line="134"/>
+        <source>plugin.json 오류</source>
+        <translation>plugin.json error</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="11"/>
+        <location filename="../src/features/addon/internal/AddonLook.cpp" line="135"/>
+        <source>파일 없음</source>
+        <translation>File missing</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="12"/>
+        <location filename="../src/features/addon/internal/AddonLook.cpp" line="136"/>
+        <source>폴더 이름과 id 다름</source>
+        <translation>Folder name is not the id</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="13"/>
+        <location filename="../src/features/addon/internal/AddonLook.cpp" line="137"/>
+        <source>네이티브 코드</source>
+        <translation>Native code</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="14"/>
+        <location filename="../src/features/addon/internal/AddonLook.cpp" line="28"/>
+        <source>API %1 필요</source>
+        <translation>API %1 needed</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="15"/>
+        <source>불러오기 실패</source>
+        <translation>Could not load</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="16"/>
+        <source>잘못된 루트 형식</source>
+        <translation>Wrong root type</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="17"/>
+        <source>응답 없음</source>
+        <translation>Not responding</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="18"/>
+        <source>플러그인 기록 저장 안 됨</source>
+        <translation>Plugin record not saved</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="19"/>
+        <location filename="../src/features/addon/internal/AddonLook.cpp" line="138"/>
+        <source>링크 포함</source>
+        <translation>Contains a link</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="20"/>
+        <source>WorkerScript 사용 불가</source>
+        <translation>WorkerScript not available</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/AddonLook.cpp" line="29"/>
+        <source>꺼짐</source>
+        <translation>Off</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/AddonLook.cpp" line="30"/>
+        <source>불러오기 안 됨</source>
+        <translation>Not loaded</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/AddonLook.cpp" line="31"/>
+        <source>멈춤</source>
+        <translation>Stopped</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/AddonLook.cpp" line="60"/>
+        <source>오류 %1</source>
+        <translation>Errors %1</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/AddonLook.cpp" line="63"/>
+        <source>정상</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/AddonLook.cpp" line="70"/>
+        <source>다른 K-GroundControl에서 플러그인 사용 중</source>
+        <translation>Plugins in use by another K-GroundControl</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/AddonLook.cpp" line="92"/>
+        <source>오류</source>
+        <translation>Error</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/AddonLook.cpp" line="152"/>
+        <source>필요한 API %1 · 이 앱 %2 → 호환</source>
+        <translation>Needs API %1 · this app %2 → compatible</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/AddonLook.cpp" line="153"/>
+        <source>필요한 API %1 · 이 앱 %2 → 호환 안 됨</source>
+        <translation>Needs API %1 · this app %2 → not compatible</translation>
+    </message>
+</context>
 </TS>

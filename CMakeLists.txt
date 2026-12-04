@@ -1,3 +1,4 @@
+# [0.8.0 1.2] specs/features/0.8.0-addon-code.md
 # [0.7.0 1.2] specs/features/0.7.0-mission-code.md
 # [0.6.2 5.10] specs/features/0.6.2-vehicle-motion.md
 # [0.6.1 5.15] specs/features/0.6.1-map-tilt.md
@@ -34,7 +35,7 @@ foreach(module app/errors app/log app/paths app/boot app/settings app/i18n app/c
     vehicle/firmware vehicle/states vehicle/outbound vehicle/command vehicle/registry vehicle/safety ui)
     add_subdirectory(src/platform/${module})
 endforeach()
-foreach(module shell link reference appSettings uiGallery analyze secondPanel vehicleInfo logs preflight fcFlash sitl map fly mission params)
+foreach(module shell link reference appSettings uiGallery analyze secondPanel vehicleInfo logs preflight fcFlash sitl map fly mission addon params)
     add_subdirectory(src/features/${module})
 endforeach()
 add_subdirectory(src/main)

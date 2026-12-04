@@ -1,3 +1,4 @@
+// [0.8.0 6.7-15 T38] specs/features/0.8.0-addon.md
 // [0.8.0 6.1 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.3] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.7 4.15] specs/features/0.8.0-addon-code.md
@@ -13,6 +14,7 @@
 #include "ProblemLog.h"
 #include "SettingsStore.h"
 #include "Watchdog.h"
+#include "WindowGuard.h"
 #include <kgc/addon/ModuleId.h>
 #include <kgc/app/log/Log.h>
 #include <kgc/app/paths/Paths.h>
@@ -21,7 +23,6 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLibraryInfo>
-#include <QUrl>
 #include <algorithm>
 namespace kgc::addon {
 namespace {
@@ -64,11 +65,6 @@ PluginState AddonHost::Private::stateFor(const Found& found) const
     return PluginState::Ready;
 }
 
-void AddonHost::Private::refreshState(const QString& name)
-{
-    if (const PluginRecord* record = catalog->find(name)) catalog->setState(name, stateFor(record->found));
-}
-
 void AddonHost::Private::report(const QString& name, const QString& kind, const QString& file, int line, const QString& text)
 {
     Problem problem;
@@ -83,25 +79,6 @@ void AddonHost::Private::report(const QString& name, const QString& kind, const 
     problem.kind = kind;
     problem.text = text;
     problems->add(name, problem);
-}
-
-QString AddonHost::Private::placeOf(const QString& name, const QString& url) const
-{
-    // 플러그인 폴더 안의 파일은 폴더 기준 상대 경로로, 밖의 것은 주소 글 그대로 적어요.
-    if (url.isEmpty()) return {};
-    const QUrl parsed(url);
-    if (!parsed.isLocalFile()) return url;
-    const QString folder = QFileInfo(scanned.value(name).folder).canonicalFilePath();
-    const QString local = QDir::cleanPath(parsed.toLocalFile());
-    if (!folder.isEmpty() && local.startsWith(folder + QLatin1Char('/'))) return local.mid(folder.size() + 1);
-    return url;
-}
-
-QStringList AddonHost::Private::present() const
-{
-    QStringList names = scanned.keys();
-    names.sort();
-    return names;
 }
 
 void AddonHost::Private::readOrder()
@@ -145,6 +122,9 @@ QList<Found> AddonHost::Private::readFolder()
     for (const Found& one : found) {
         scanned.insert(one.folderName, one);
         svgs.append({one.folderName, addonIconPath(one)});
+        // 폴더 읽기는 모두의 불러오기라 "오류"를 0부터 세요: 엔진이 없는 플러그인도, 이 읽기의 아이콘 문제보다 먼저예요.
+        // 센 줄이 있을 때만 표시해요(안 읽은 기록을 읽은 것으로 바꾸지 않게).
+        if (problems->sinceLoad(one.folderName) > 0) problems->markLoaded(one.folderName);
     }
     icons->renderIcons(svgs);
     shareFolders();
@@ -162,6 +142,19 @@ QList<Found> AddonHost::Private::readFolder()
     problems->load(loadable);
     settings->load(loadable);
     return found;
+}
+
+void AddonHost::Private::shareFolders()
+{
+    if (!consoleTap || !windowGuard) return;
+    // console 메시지의 파일과 file: 주소가 어느 플러그인 폴더 안인지 보는 표예요(엔진의 폴더와 같은 정규 경로).
+    QHash<QString, QString> folders;
+    for (const Found& one : std::as_const(scanned)) {
+        const QString canonical = QFileInfo(one.folder).canonicalFilePath();
+        if (one.reason == Unusable::None && !canonical.isEmpty()) folders.insert(canonical, one.folderName);
+    }
+    consoleTap->setPluginFolders(folders);
+    windowGuard->setPluginFolders(folders);
 }
 
 void AddonHost::Private::resetCatalog(const QList<Found>& found)
@@ -283,7 +276,12 @@ void AddonHost::start()
 
 void AddonHost::reload()
 {
-    // 모든 플러그인을 멈추고 기록을 쓴 뒤 폴더를 다시 읽어요. 새 엔진이라 앞의 형 캐시가 남지 않아요.
+    // 흐름:
+    // 1. 모든 플러그인 stop(…, Reload) — 멈출 때마다 지우며 돈 QML이 큐에 넣은 console·요청·가로채기 보고를 엔진 객체를 지우기 전에 받아
+    //    앞 불러오기의 문제로 남겨요.
+    // 2. 문제·자기 설정 flush, 멈춤 표시 지우기, 일꾼이 끝난 붙잡은 엔진 지우기(releaseParked).
+    // 3. readFolder — 플러그인마다 "오류"를 0부터 세요(문제 기록은 남아요). 그 목록으로 resetCatalog.
+    // 4. startParts — 새 엔진이라 앞의 형 캐시가 남지 않아요.
     for (const QString& name : d_->engines.keys()) stop(name, StopReason::Reload);
     d_->problems->flush();
     d_->settings->flush();
@@ -352,10 +350,14 @@ void AddonHost::shutdown()
 {
     if (d_->shutDown) return;
     d_->shutDown = true;
-    // 1: 고리를 먼저 풀어요(탭 → 남은 요약 → 프로세스 값 → 창 지킴 → 단축키). LogSink는 main 끝까지 살아요.
+    // 1: 고리를 먼저 풀어요(탭 → 남은 요약 → 프로세스 값 → 창 지킴의 거르개·초점 → 단축키). LogSink는 main 끝까지 살아요.
     d_->removeGuards();
+    // 2: 플러그인을 모두 멈추고 붙잡은 엔진을 놓은 뒤에야 창 지킴을 지워 file·qrc 처리기를 떼요(소멸자가 먼저 떼요). 멈추며 도는
+    // onDestruction의 Qt.openUrlExternally도 막은 주소·폴더 안 파일을 플랫폼(xdg-open, Windows는 셸)에 넘기지 않게요.
     for (const QString& name : d_->engines.keys()) stop(name, StopReason::Exit);
     d_->releaseParked(true);
+    delete d_->windowGuard;
+    d_->windowGuard = nullptr;
     d_->problems->flush();
     d_->settings->flush();
     delete d_->watchdog;

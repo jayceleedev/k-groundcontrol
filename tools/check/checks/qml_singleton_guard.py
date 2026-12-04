@@ -1,3 +1,4 @@
+# [0.8.0 T27] specs/features/0.8.0-addon.md
 # [0.8.0 1.7] specs/features/0.8.0-addon-code.md
 """앱의 형 있는 QML 싱글턴과 만들 수 있는 C++ QML 형이 플러그인 엔진에 새지 않게 확인해요."""
 import re
@@ -100,8 +101,9 @@ def singleton_findings(path, name, body, codes):
     실패: 없음.
     """
     if path.startswith('src/platform/ui/'):
-        if re.search(r'\b(?:WRITE|Q_INVOKABLE|slots|Q_SLOTS|Q_SLOT)\b', body):
-            return ['platform/ui 싱글턴은 읽기 전용(WRITE·Q_INVOKABLE·slots 금지): ' + name]
+        # MEMBER와 RESET도 QML에서 그 속성을 쓰거나 되돌릴 수 있게 해요.
+        if re.search(r'\b(?:WRITE|MEMBER|RESET|Q_INVOKABLE|slots|Q_SLOTS|Q_SLOT)\b', body):
+            return ['platform/ui 싱글턴은 읽기 전용(WRITE·MEMBER·RESET·Q_INVOKABLE·slots 금지): ' + name]
         return []
     found = []
     if not re.search(r'\bstatic\s+' + name + r'\s*\*\s*create\s*\(\s*QQmlEngine\s*\*', body):

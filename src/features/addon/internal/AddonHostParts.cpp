@@ -1,3 +1,4 @@
+// [0.8.0 6.7-15 T38] specs/features/0.8.0-addon.md
 // [0.8.0 5.3] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.1 4.5 4.6 4.15 4.17] specs/features/0.8.0-addon-code.md
 // [0.8.0 1.12 4.2 4.8 4.9 4.10 4.11 4.12] specs/features/0.8.0-addon-code.md
@@ -298,13 +299,16 @@ void AddonHost::stop(const QString& name, StopReason reason)
         d_->parked.append(engine);
     } else {
         engine->stop();
-        delete engine;
     }
     if (reason == StopReason::Unresponsive || reason == StopReason::WorkerScript || reason == StopReason::Window)
         d_->stopped.insert(name);
     KGC_LOG_INFO(kCategory, AddonEvent::PluginStopped, "Plugin stopped: %1, %2", name, stopWord(reason));
-    // 다시 읽기는 목록을 통째로 다시 만들고, 앱 끝에는 목록을 다시 그릴 화면이 없어요.
-    if (reason != StopReason::Reload && reason != StopReason::Exit) d_->refreshState(name);
+    // 다시 읽기는 곧이어 "오류"를 0부터 세므로, 지우며 돈 QML(onDestruction)이 큐에 넣은 console·요청·가로채기 보고를 먼저 받아요.
+    // 목록은 다시 읽기가 통째로 다시 만들고 앱 끝에는 다시 그릴 화면이 없어, 그 둘은 상태를 다시 쓰지 않아요.
+    if (reason == StopReason::Reload) QCoreApplication::sendPostedEvents(QCoreApplication::instance(), QEvent::MetaCall);
+    else if (reason != StopReason::Exit) d_->refreshState(name);
+    // 가로채기 보고는 엔진 객체의 다리(relay)를 거쳐 닿고 그 소멸자가 다리를 끊어요. 그래서 엔진 객체는 위에서 보고를 받은 뒤에 지워요.
+    if (reason != StopReason::WorkerScript) delete engine;
 }
 
 void AddonHost::checkEngines()
@@ -327,19 +331,6 @@ QString AddonHost::pluginOf(const QQmlEngine* engine) const
         if (it.value()->engine() == engine) return it.key();
     }
     return {};
-}
-
-void AddonHost::Private::shareFolders()
-{
-    if (!consoleTap || !windowGuard) return;
-    // console 메시지의 파일과 file: 주소가 어느 플러그인 폴더 안인지 보는 표예요(엔진의 폴더와 같은 정규 경로).
-    QHash<QString, QString> folders;
-    for (const Found& one : std::as_const(scanned)) {
-        const QString canonical = QFileInfo(one.folder).canonicalFilePath();
-        if (one.reason == Unusable::None && !canonical.isEmpty()) folders.insert(canonical, one.folderName);
-    }
-    consoleTap->setPluginFolders(folders);
-    windowGuard->setPluginFolders(folders);
 }
 
 void AddonHost::Private::installGuards(AddonHost& host)

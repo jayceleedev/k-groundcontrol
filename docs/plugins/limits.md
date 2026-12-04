@@ -114,7 +114,7 @@ The app tries the plugins one at a time:
 1. first the plugin whose own QML objects or panel window were receiving an event when the app stopped answering — a `Timer`, input, drawing your panel window, an asynchronous `Loader`;
 2. then the plugins the app called most recently (creating a part, delivering a message or a vehicle change).
 
-n is 3026–3050 when your plugin is the first one tried, 3201–3225 when it is the second, and 3376–3400 when it is the third.
+n is 3025–3050 when your plugin is the first one tried, 3200–3225 when it is the second, and 3375–3400 when it is the third.
 
 Code that runs from `Qt.callLater`, a Promise reaction, an `XMLHttpRequest` or `Image` callback or an animation, or after `xhr.send()` in the same handler, carries no such mark.
 Other plugins may be tried before yours, and a loop of yours that ends by itself after about 3 s can get another plugin stopped instead.

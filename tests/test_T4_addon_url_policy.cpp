@@ -1,3 +1,4 @@
+// [0.8.0 T35d] specs/features/0.8.0-addon.md
 // [0.8.0 T4] specs/features/0.8.0-addon-code.md
 #include "UrlPolicy.h"
 #include <kgc/app/net/QmlNetwork.h>
@@ -162,6 +163,8 @@ private slots:
     void test_T4_request_allowed();
     void test_T4_qmldir_names_data();
     void test_T4_qmldir_names();
+    void test_T35d_blocked_redirect_data();
+    void test_T35d_blocked_redirect();
 };
 
 void AddonUrlPolicyTest::test_T4_url_verdict_data()
@@ -317,6 +320,41 @@ void AddonUrlPolicyTest::test_T4_qmldir_names()
     QFETCH(QByteArray, qmldir);
     QFETCH(bool, reserved);
     QCOMPARE(qmldirNamesReserved(qmldir), reserved);
+}
+
+void AddonUrlPolicyTest::test_T35d_blocked_redirect_data()
+{
+    QTest::addColumn<QString>("url");
+    QTest::addColumn<bool>("redirect");
+    QTest::newRow("b1") << "qrc:/kgc-blocked/1" << true;
+    QTest::newRow("b2") << "qrc:/kgc-blocked/15" << true;
+    QTest::newRow("b3") << "qrc:/kgc/icons/folder.svg" << false;
+    QTest::newRow("b4") << "qrc:/kgc-addon/blocked/qmldir" << false;
+    QTest::newRow("b5") << "https://example.org/" << false;
+    QTest::newRow("b6") << "file:///tmp/" << false;
+    QTest::newRow("b7") << "file:///kgc-blocked/1" << false;
+    QTest::newRow("b8") << "qrc:/x/kgc-blocked/1" << false;
+    QTest::newRow("b9") << "qrc:/KGC-BLOCKED/1" << false;
+    QTest::newRow("b10") << "qrc:/kgc-blocked/../kgc/icons/folder.svg" << false;
+    QTest::newRow("b11") << "qrc:/kgc-blocked/1x" << false;
+    QTest::newRow("b12") << "qrc:/kgc-blocked/" << false;
+    QTest::newRow("b13") << "qrc:/kgc-blocked/9" << true;
+    QTest::newRow("b14") << "qrc:/kgc-blocked/10" << true;
+    QTest::newRow("b15") << "qrc:/kgc-blocked/0123456789" << true;
+    QTest::newRow("b16") << "qrc:/kgc-blocked/1/" << false;
+    QTest::newRow("b17") << "qrc:/kgc-blocked/1:" << false;
+}
+
+/** T35d ⑧: blockedRedirect는 가로채기가 막아 돌린 주소(qrc:/kgc-blocked/<n>)만 참이에요. 창 지킴의 qrc: 처리기는 그것만
+ *  버리고, 다른 qrc:·https·file: 주소는 앞처럼 플랫폼에 가요(b1~b6). 모양이 정확해야 해요: scheme이 다르거나(b7), 앞에 경로가
+ *  붙었거나(b8), 대소문자가 다르거나(b9), ../로 다른 자원을 가리키거나(b10), 숫자 뒤에 글이 있거나(b11), 숫자가 없으면(b12) 거짓이에요.
+ *  숫자 범위는 양 끝까지 봐요: '9'·'0'이 든 번호(b13~b15, 가로채기는 엔진마다 1부터 세어 9번째·10번째가 그 끝이에요)는 참이고,
+ *  '0' 바로 앞의 '/'(b16)와 '9' 바로 뒤의 ':'(b17)는 거짓이에요. */
+void AddonUrlPolicyTest::test_T35d_blocked_redirect()
+{
+    QFETCH(QString, url);
+    QFETCH(bool, redirect);
+    QCOMPARE(blockedRedirect(QUrl(url)), redirect);
 }
 
 QTEST_APPLESS_MAIN(AddonUrlPolicyTest)

@@ -1,3 +1,4 @@
+// [0.8.0 T35d] specs/features/0.8.0-addon.md
 // [0.8.0 4.3] specs/features/0.8.0-addon-code.md
 #pragma once
 #include <QByteArray>
@@ -24,6 +25,9 @@ struct UrlFacts {
 QString normalisedPath(const QUrl& url);   // qrc:는 풀어서 정리하고, file:은 로컬 경로로 바꿔 정리하고, 나머지는 빈 문자열이에요
 UrlVerdict urlVerdict(const UrlFacts& facts);
 bool qmldirNamesReserved(const QByteArray& qmldir);   // 이름이 "Qt"나 "Kgc"로 시작하는 "module" 줄이 있는지 봐요(qmldir 낱말 기준)
+// 가로채기가 막은 주소를 돌려 보낸 자리인지 봐요: scheme qrc이고 경로가 정확히 /kgc-blocked/ 뒤에 ASCII 숫자 하나 이상이에요.
+// 창 지킴의 qrc: 처리기가 이 주소를 플랫폼에 넘기지 않고 버려요.
+bool blockedRedirect(const QUrl& url);
 // qmldir 바이트를 CODE §4.3의 "qmldir 낱말" 규칙으로 줄마다 낱말 목록으로 나눠요.
 // UTF-8로 읽고 맨 앞의 BOM 하나는 버려요. 공백(탭 포함)이 낱말을 가르고, 낱말의 처음이 '#'이면 그 줄 끝까지 주석이에요.
 // 낱말의 맨 앞과 맨 뒤의 '"' 하나씩은 벗겨요. Qt의 qmldir 읽기와 같게 나눠서 따옴표·BOM·탭으로 숨긴 줄을 놓치지 않아요.

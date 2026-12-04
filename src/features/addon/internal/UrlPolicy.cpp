@@ -1,3 +1,4 @@
+// [0.8.0 T35d] specs/features/0.8.0-addon.md
 // [0.8.0 4.3] specs/features/0.8.0-addon-code.md
 #include "UrlPolicy.h"
 #include "Constants.h"
@@ -46,6 +47,8 @@ const QString kQrcKgc = QStringLiteral("/qt/qml/Kgc");
 const QString kQrcKgcUi = QStringLiteral("/qt/qml/Kgc/Ui");
 const QString kQrcAddon = QStringLiteral("/qt/qml/Kgc/Addon");
 const QString kQrcAddonUi = QStringLiteral("/qt/qml/Kgc/Addon/ui");
+// 막은 주소를 돌려 보내는 자리예요. 가로채기와 blockedRedirect가 같은 머리를 써요.
+const QString kBlockedPath = QStringLiteral("/kgc-blocked/");
 
 // 드라이브 글자나 UNC로 시작하는 경로는 Windows 경로라 대소문자를 가리지 않고 견줘요.
 bool windowsStylePath(const QString& path)
@@ -176,6 +179,17 @@ UrlVerdict urlVerdict(const UrlFacts& facts)
     return UrlVerdict::BlockScheme;
 }
 
+bool blockedRedirect(const QUrl& url)
+{
+    // 가로채기가 만든 모양(qrc: + /kgc-blocked/ + ASCII 숫자 하나 이상) 그대로일 때만 참이에요. 다른 scheme·앞에 덧붙인 경로·대소문자·
+    // ../·숫자 뒤의 글이 있으면 다른 주소라 창 지킴이 앞처럼 플랫폼에 넘겨요.
+    if (url.scheme() != QLatin1StringView("qrc")) return false;
+    const QString path = url.path();
+    if (!path.startsWith(kBlockedPath) || path.size() == kBlockedPath.size()) return false;
+    return std::ranges::all_of(QStringView(path).sliced(kBlockedPath.size()),
+                               [](QChar c) { return c >= QLatin1Char('0') && c <= QLatin1Char('9'); });
+}
+
 bool qmldirNamesReserved(const QByteArray& qmldir)
 {
     // Qt는 둘째 module 줄이 있는 qmldir을 거절하므로 어느 줄이든 보아도 정직한 플러그인을 더 막지 않아요.
@@ -214,6 +228,6 @@ QUrl AddonUrlInterceptor::intercept(const QUrl& url, DataType type)
     // 없는 자원으로 돌리면 Qt가 이미 등록된 C++ 형으로 import를 마치므로, 막은 모듈은 Qt가 거절하는 qmldir로 돌려요.
     const bool rejectModule = verdict == UrlVerdict::BlockAppModule || verdict == UrlVerdict::BlockQtModule;
     if (facts.qmldir && rejectModule && !workerScript) return QUrl(QStringLiteral("qrc:/kgc-addon/blocked/qmldir"));
-    return QUrl(QStringLiteral("qrc:/kgc-blocked/%1").arg(++redirected_));
+    return QUrl(QStringLiteral("qrc:") + kBlockedPath + QString::number(++redirected_));
 }
 }

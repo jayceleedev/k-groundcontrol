@@ -8,7 +8,11 @@ Your files run in a QML engine of their own.
 It is created when it is first needed and destroyed when your plugin stops.
 
 Its root context is empty: the app's objects are not there.
-The app's singletons are not available in your engine either. Reading one gives `undefined` and a problem.
+Naming one, such as `shellController`, gives a `ReferenceError` (a problem unless you catch it); only `typeof shellController` gives `"undefined"`.
+The singletons of the app's screens are not for plugins either: their `Kgc` modules cannot be imported (`limits.md`, Imports), so naming one gives a `ReferenceError` too.
+Of the app's own singletons, only `AddonController` in `Kgc.Addon` can be named.
+In your engine it is an empty object without app data (`typeof` gives `"object"`, its members are `undefined`).
+Naming it gives the problem `qmlRegisterSingletonType(): "AddonController" is not available because the callback function returns a null pointer.`
 
 ## Panel
 

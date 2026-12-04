@@ -1,8 +1,10 @@
+// [0.8.0 T35d] specs/features/0.8.0-addon.md
 // [0.8.0 4.5] specs/features/0.8.0-addon-code.md
 #include "WindowGuard.h"
 #include "ConsoleTap.h"
 #include "Constants.h"
 #include "Events.h"
+#include "UrlPolicy.h"
 #include "Watchdog.h"
 #include <kgc/addon/ModuleId.h>
 #include <kgc/app/log/Log.h>
@@ -50,14 +52,25 @@ WindowGuard::WindowGuard(PluginOf pluginOf, Report report, StopWindow stopWindow
 {
 }
 
-WindowGuard::~WindowGuard() { uninstall(); }
+WindowGuard::~WindowGuard()
+{
+    // file·qrc 처리기는 uninstall이 아니라 여기서 떼요. 앱 끝에 플러그인이 지워지며 돈 QML(onDestruction)의 Qt.openUrlExternally도
+    // 처리기를 지나야 하므로 AddonHost가 모든 엔진을 멈춘 뒤 이 객체를 지워요. 지운 객체를 가리키지 않게 무엇보다 먼저 떼요.
+    if (urlHandlers_) {
+        QDesktopServices::unsetUrlHandler(QStringLiteral("qrc"));
+        QDesktopServices::unsetUrlHandler(QStringLiteral("file"));
+    }
+    uninstall();
+}
 
 void WindowGuard::install()
 {
     if (installed_) return;
     installed_ = true;
+    urlHandlers_ = true;
     qApp->installEventFilter(this);
     QDesktopServices::setUrlHandler(QStringLiteral("file"), this, "openFileUrl");
+    QDesktopServices::setUrlHandler(QStringLiteral("qrc"), this, "openQrcUrl");
     connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, &WindowGuard::focusChanged);
 }
 
@@ -65,8 +78,8 @@ void WindowGuard::uninstall()
 {
     if (!installed_) return;
     installed_ = false;
+    // 거르개·초점 연결만 install의 거꾸로 떼요. file·qrc 처리기는 소멸자가 떼요(앱 끝에 플러그인이 모두 멈춘 뒤).
     disconnect(qGuiApp, &QGuiApplication::focusWindowChanged, this, nullptr);
-    QDesktopServices::unsetUrlHandler(QStringLiteral("file"));
     qApp->removeEventFilter(this);
 }
 
@@ -103,6 +116,17 @@ void WindowGuard::openFileUrl(const QUrl& url)
     KGC_LOG_WARN(kCategory, AddonEvent::FileOpenRefused, "File open refused: %1", path);
     const QString id = pluginOfFile(url.toString(), folders_);
     if (!id.isEmpty()) report_(id, QStringLiteral("runtime"), QStringLiteral("Opening files is not available to plugins: %1").arg(path));
+}
+
+void WindowGuard::openQrcUrl(const QUrl& url)
+{
+    // G5: 가로채기가 막아 돌린 주소(blockedRedirect)는 버리기만 해요. 그 문제와 로그는 가로채기가 이미 큐에 넣었어요: 엔진 객체가 살아 있는
+    // 동안 GUI 스레드에서 남고, 다시 읽기의 멈춤은 엔진 객체를 지우기 전에 받아요. WorkerScript 멈춤은 엔진 객체를 붙잡아 두므로(park)
+    // 그 보고가 다음 이벤트 고리 차례에 닿아요. 엔진 객체를 곧바로 지우는 멈춤(패널 닫기, 끄기, 응답 없음, 창, 앱 끝)에서는 지우며 돈
+    // QML(onDestruction)이 연 주소의 보고가 닿기 전에 엔진 객체가 지워져 버려져요. 플랫폼에 넘기면 xdg-open(Windows는 셸)이 그 주소로 돌아요.
+    // 플러그인이 그 모양의 주소를 글 그대로 열어도 문제 없이 버려져요(해는 없어요).
+    // 다른 qrc: 주소는 다시 openUrl에 넘겨요: Qt가 처리기 안의 부름은 플랫폼으로 보내므로 처리기가 없을 때와 같아요.
+    if (!blockedRedirect(url)) QDesktopServices::openUrl(url);
 }
 
 bool WindowGuard::eventFilter(QObject* watched, QEvent* event)

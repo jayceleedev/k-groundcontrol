@@ -11,11 +11,12 @@
 - registerUi(UiRegistry&, AddonService&).
 주는 것(QML Kgc.Addon):
 - 플러그인 엔진(플러그인 API 1.0): Addon 싱글턴(이름표 id·version·apiVersion·appApiVersion·folder·language, 기체 vehicles·activeVehicle·vehicle(sysid),
-  자기 설정 setting·setSetting·removeSetting·settingKeys·settingChanged; 앱 엔진에서는 null), AddonVehicle(만들 수 없음: sysid·active·firmware·
-  firmwareVersion·vehicleClass와 상태 여덟 묶음·components, 읽기만), MessageSubscription(만들 수 있음: name·sysid·compid·every·enabled, received;
-  앱 엔진에서는 구독하지 않음).
+  자기 설정 setting·setSetting·removeSetting·settingKeys·settingChanged; 앱 엔진에서는 쓸 수 없음 — Qt의 "… returns a null pointer" 경고),
+  AddonVehicle(만들 수 없음: sysid·active·firmware·firmwareVersion·vehicleClass와 상태 여덟 묶음·components, 읽기만),
+  MessageSubscription(만들 수 있음: name·sysid·compid·every·enabled, received; 앱 엔진에서는 구독하지 않음).
 - 앱 엔진: AddonController(plugins·problems·appApiVersion·pluginsEnabled·pluginsLocked·expandedId·details, openFolder·reload·moveUp·moveDown·setOn·
-  copyProblems·clearProblems, toast; 플러그인 엔진에서는 null), 공개 형 AddonSettingsSection(앱 설정 범주, reveal(id)),
+  copyProblems·clearProblems, toast; 플러그인 엔진에서는 쓸 수 없음 — Qt의 "… returns a null pointer" 경고가 그 플러그인의 문제이고,
+  이름은 앱 값 없는 빈 객체), 공개 형 AddonSettingsSection(앱 설정 범주, reveal(id)),
   내부 형 ui/AddonRow.qml·ui/AddonDetails.qml·ui/AddonPageHeader.qml·ui/AddonPageEmpty.qml.
 - ui/의 모델: AddonListModel(앱 설정 줄, 차례 = 왼쪽 플러그인 쪽, 역할은 RowButtons 칸 이름), ProblemModel(펼친 줄의 문제, line = problemLine).
 주는 것(internal/, 순수 함수 — tests/가 include해요):
@@ -23,7 +24,7 @@
 - Versions: parseApiVersion·apiCompatible·parseVersion·newerVersion.
 - FolderScan: scanFolder·scanOne·hasNativeCode·isNativeLibrary·qmldirHasPlugin(qmldir 낱말은 UrlPolicy.h의 규칙).
 - PluginOrder: order.json 읽기·쓰기, mergeOrder·listed·forget·moveBy·setOff(끈 목록).
-- UrlPolicy: normalisedPath·urlVerdict·qmldirNamesReserved와 QQmlAbstractUrlInterceptor(막은 것은 qrc:/kgc-blocked/로, 막은 모듈의 qmldir는 qrc:/kgc-addon/blocked/qmldir로 돌려요).
+- UrlPolicy: normalisedPath·urlVerdict·qmldirNamesReserved·blockedRedirect와 QQmlAbstractUrlInterceptor(막은 것은 qrc:/kgc-blocked/로, 막은 모듈의 qmldir는 qrc:/kgc-addon/blocked/qmldir로 돌려요).
 - WatchStep: watchStep·probeOrder·BusyMeter(멈춤 감시의 단계 판정).
 - Coalescer: 메시지 구독의 최신 값 묶기(열쇠마다 50 ms)와 every 구독의 초당 한도(플러그인마다 50).
 - VehicleMaps: 상태 묶음 → 플러그인이 보는 맵(키는 표 그대로, 수는 double), componentsList, vehicleClassName.
@@ -40,7 +41,8 @@
   끊어 보고, 표시가 남은 사건에서 끊을 수 없이 멈췄으면 멈춤이 끝난 뒤 그 플러그인을 멈춰요(uninterruptible).
 - WindowGuard: 앱 전체 사건 거르개(플러그인을 켰을 때만). 사건마다 받는 플러그인을 감시에 알리고(G0), 플러그인 엔진의 창은 숨기고 그 플러그인을
   멈추며(G1), 누름 없이 초점을 가져간 패널 창은 셸 창에 돌려주고 그동안 셸 창의 초점 잃음을 삼키고 패널 창에 온 키를 셸 창으로 보내요(G2~G3b).
-  모달은 곧바로 비모달로(G4), file: 처리기는 폴더만 열고 파일은 거부(G5, FileOpenRefused), 초점 없는 플러그인 창으로 가는 단축키는 버려요(G6).
+  모달은 곧바로 비모달로(G4), file: 처리기는 폴더만 열고 파일은 거부(G5, FileOpenRefused), qrc: 처리기는 가로채기가 막아 돌린 주소(blockedRedirect)를
+  플랫폼에 넘기지 않고 버리고 다른 qrc: 주소는 앞처럼 넘겨요(G5), 초점 없는 플러그인 창으로 가는 단축키는 버려요(G6).
 - ShortcutMatch: Qt Quick의 단축키 판정을 감싸 플러그인 단축키는 그 패널 창에 초점이 있고 WindowShortcut일 때만(ensureShortcutMatch·dropShortcutMatch).
 - ConsoleTap: Qt 메시지 탭. 플러그인 파일의 console.warn·error는 문제로, log·info·debug는 DEBUG PluginConsole(10초 20줄), 그 밖 Qt 메시지는 10초 50줄.
 - 프로세스 값 지킴(AddonHost): 앱 이름·판·조직·표시 이름과 쓸 수 있는 스타일 힌트 여섯은 되돌리고(AppIdentityRestored), 응용 글꼴은 지워요(PluginFontRemoved).
@@ -70,9 +72,11 @@
 2. AddonHost::openPanel — 엔진이 없으면 만들고, 숨긴 QQuickWindow를 WindowGuard에 알린 뒤(notePanelWindow) 틀(Control, 플러그인 Theme)과 패널 뿌리를 만들어 돌려줘요.
 3. 닫기 — 셸이 플러그인 창과 컨테이너를 숨기고 window = null로 둔 뒤 release → AddonHost::closePanel이 뿌리·틀 → 창(forgetPanelWindow) → (패널만 있으면) 엔진 차례로 지워요.
 흐름(다시 읽기):
-1. AddonController::reload → AddonHost::reload — 모든 플러그인을 멈추고(열린 패널은 셸이 먼저 떼어 냄) 기록을 써요.
-2. 폴더를 다시 읽고 목록 reset → AddonUiLink가 addon: 항목을 모두 빼고 다시 넣어요(열린 패널은 셸이 닫음).
-3. startParts — 새 엔진으로 다시 시작해요.
+1. AddonController::reload → AddonHost::reload — 모든 플러그인을 stop(Reload)으로 멈춰요(열린 패널은 셸이 먼저 떼어 냄). 멈출 때마다 지우며 돈
+   QML이 큐에 넣은 console·요청·가로채기 보고를 엔진 객체를 지우기 전에 받아 앞 불러오기의 문제로 남겨요.
+2. 문제·자기 설정을 파일에 쓰고, 멈춤 표시를 지우고, 일꾼이 끝난 붙잡은 엔진을 지워요.
+3. 폴더를 다시 읽으며 플러그인마다 "오류"를 0부터 세고(문제 기록은 남음) 목록 reset → AddonUiLink가 addon: 항목을 모두 빼고 다시 넣어요(열린 패널은 셸이 닫음).
+4. startParts — 새 엔진으로 다시 시작해요.
 흐름(앱 설정 → 플러그인):
 1. ▲▼ → AddonController.moveUp·moveDown → AddonHost::move — order.json을 쓰고 목록 기록을 새 차례로 놓아요(AddonUiLink가 등록부 setOrder),
    그다음 AddonListModel::moved. 끄기·켜기 → setOn → AddonHost::setOff — 끈 목록을 쓰고 stop(Off) 또는 reloadOne.
@@ -84,6 +88,8 @@
 2. 기체의 messageReceived·componentMessageReceived → 원하는 id면 decodeMessage 한 번 → every는 admitEvery, 최신 값은 offer·due·take.
 3. 전달은 이벤트 고리로(구독 객체 문맥) → messageValue → received(message); 빠른 흐름은 addonDelivery 틱에서 나가요.
 흐름(끝):
-1. AddonService 소멸 → AddonHost::shutdown — 탭 떼기 → 남은 요약(flush) → 프로세스 값 지킴 풀기 → WindowGuard::uninstall → dropShortcutMatch.
-2. 모든 플러그인을 멈추고(exit), 붙잡은 엔진을 놓고, 문제·자기 설정을 쓰고, Watchdog을 지워요.
+1. AddonService 소멸 → AddonHost::shutdown — 탭 떼기 → 남은 요약(flush) → 프로세스 값 지킴 풀기 → WindowGuard::uninstall(거르개·초점) → dropShortcutMatch.
+2. 모든 플러그인을 멈추고(exit), 붙잡은 엔진을 놓은 뒤 WindowGuard를 지워 file·qrc 처리기를 떼요(소멸자). 그래서 멈추며 돈 onDestruction의
+   Qt.openUrlExternally도 처리기를 지나요(막은 주소는 버리고, 플러그인 폴더 안 파일은 열지 않아요).
+3. 문제·자기 설정을 쓰고, Watchdog을 지워요.
 이름 붙인 예외: internal/ShortcutMatch.cpp(Qt Quick이 내보내는 비공개 함수 둘을 손으로 선언, 검사 qt_private). Qt를 올릴 때마다 그 함수와 판정 자리를 다시 봐요.

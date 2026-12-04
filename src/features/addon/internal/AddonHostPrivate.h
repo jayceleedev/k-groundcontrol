@@ -1,3 +1,4 @@
+// [0.8.0 T35d] specs/features/0.8.0-addon.md
 // [0.8.0 6.1 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.3] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.1 4.5 4.15 4.17] specs/features/0.8.0-addon-code.md
@@ -6,9 +7,12 @@
 #include "AddonHost.h"
 #include "AddonLook.h"
 #include "FolderScan.h"
+#include "PluginCatalog.h"
 #include "PluginOrder.h"
 #include "RecordFile.h"
 #include <kgc/app/net/QmlNetwork.h>
+#include <QDir>
+#include <QFileInfo>
 #include <QHash>
 #include <QList>
 #include <QLockFile>
@@ -17,6 +21,7 @@
 #include <QQuickWindow>
 #include <QSet>
 #include <QString>
+#include <QUrl>
 #include <functional>
 #include <memory>
 namespace kgc::addon {
@@ -41,7 +46,7 @@ struct AddonHost::Private {
     MessageHub* messages = nullptr;
     IconRaster* icons = nullptr;
     Watchdog* watchdog = nullptr;             // 플러그인을 켰을 때만
-    WindowGuard* windowGuard = nullptr;       // 플러그인을 켰을 때만(부모 = AddonHost)
+    WindowGuard* windowGuard = nullptr;       // 플러그인을 켰을 때만(부모 = AddonHost), shutdown이 엔진을 모두 멈춘 뒤 지워요
     // 플러그인을 켰을 때만 있어요. LogSink의 탭도 함께 쥐어, 탭을 뗀 뒤 다른 스레드가 늦게 불러도 살아 있어요.
     std::shared_ptr<ConsoleTap> consoleTap;
     QList<QMetaObject::Connection> processGuards;   // 프로세스 값 지킴의 연결(§4.17), shutdown 처음에 끊어요
@@ -63,16 +68,36 @@ struct AddonHost::Private {
     // AddonHost가 지워지면 거짓이에요: 앱 끝에 남긴(일꾼이 도는) 엔진의 늦은 경고가 지운 기록에 닿지 않게 해요.
     std::shared_ptr<bool> alive = std::make_shared<bool>(true);
 
+    // 정의를 이 헤더에 둔 작은 도우미예요.
+    void refreshState(const QString& name)
+    {
+        if (const PluginRecord* record = catalog->find(name)) catalog->setState(name, stateFor(record->found));
+    }
+    // 플러그인 폴더 안의 파일은 폴더 기준 상대 경로로, 밖의 것은 주소 글 그대로 적어요.
+    QString placeOf(const QString& name, const QString& url) const
+    {
+        if (url.isEmpty()) return {};
+        const QUrl parsed(url);
+        if (!parsed.isLocalFile()) return url;
+        const QString folder = QFileInfo(scanned.value(name).folder).canonicalFilePath();
+        const QString local = QDir::cleanPath(parsed.toLocalFile());
+        if (!folder.isEmpty() && local.startsWith(folder + QLatin1Char('/'))) return local.mid(folder.size() + 1);
+        return url;
+    }
+    // 마지막 폴더 읽기에서 찾은 폴더 이름, 정렬한 차례예요(order.json 합치기·목록 차례의 바탕).
+    QStringList present() const
+    {
+        QStringList names = scanned.keys();
+        names.sort();
+        return names;
+    }
     // AddonHost.cpp
     PluginState stateFor(const Found& found) const;
-    void refreshState(const QString& name);
     void report(const QString& name, const QString& kind, const QString& file, int line, const QString& text);
-    QString placeOf(const QString& name, const QString& url) const;
     QList<Found> readFolder();
     void resetCatalog(const QList<Found>& found);
     void readOrder();
     bool writeOrderFile();                                    // 거짓 = 쓰기 실패(WARN을 남김), 메모리에만·더 새 기록은 참
-    QStringList present() const;
     void startWatchdog(AddonHost& host);                     // 감시 스레드·두 작업과 그 신호 잇기(플러그인을 켰을 때만)
     void shareFolders();                                     // 쓸 수 있는 플러그인의 정규 폴더 → 이름을 console 탭·창 지킴에
     // AddonHostParts.cpp
@@ -81,7 +106,7 @@ struct AddonHost::Private {
     bool stopWorker(AddonHost& host, const QString& name);   // WorkerScript가 있으면 문제·로그와 붙잡는 멈춤, 참
     void releaseParked(bool exiting);
     void installGuards(AddonHost& host);                     // 생성자 끝의 고리 걸기 ①~④(§3.1)
-    void removeGuards();                                     // shutdown 처음의 고리 풀기(§4.8 끝 1)
+    void removeGuards();                                     // shutdown 처음의 고리 풀기(§4.8 끝 1; file·qrc 처리기는 남겨요)
     void guardProcessValues(AddonHost& host);                // 이름·판·스타일 힌트·글꼴(§4.17)
 };
 }

@@ -1,3 +1,4 @@
+// [0.8.0 6.7-1 6.7-15] specs/features/0.8.0-addon.md
 // [0.8.0 6.4] specs/features/0.8.0-addon.md
 // [0.8.0 8.4] specs/features/0.8.0-addon-code.md
 #pragma once
@@ -16,7 +17,8 @@ class ProblemModel;
  * 입력: AddonHost(목록·문제·켰는지·잠금·순서·끄기·다시 읽기)와 Translator(언어 바뀜)예요.
  * 출력: 줄 목록(plugins)·펼친 줄의 문제(problems)·자세히(details), 앱의 플러그인 API 판, ▲▼·켜기/끄기·문제 복사·지우기·폴더·다시 읽기와
  *       앱 설정 토스트(toast)예요.
- * 실패: 플러그인 엔진에서는 null이에요(appEngineOnly). 사용자가 누른 동작의 기록 쓰기 실패는 토스트 "플러그인 기록 저장 안 됨"이에요.
+ * 실패: 플러그인 엔진에서는 쓸 수 없어요(appEngineOnly): Qt가 "… returns a null pointer" 경고를 내고(그 플러그인의 문제예요) 이름은 앱 값이
+ *       없는 빈 객체예요. 사용자가 누른 동작의 기록 쓰기 실패는 토스트 "플러그인 기록 저장 안 됨"이에요.
  */
 class AddonController : public QObject {
     Q_OBJECT
@@ -64,7 +66,12 @@ public:
      * 출력: 없음.
      * 실패: 없음. 불러오기 문제는 그 플러그인의 문제로 남아요.
      * 흐름:
-     * 1. AddonHost::reload — 모든 플러그인을 멈추고 기록을 쓴 뒤 폴더를 다시 읽고 부분을 다시 시작해요.
+     * 1. AddonHost::reload → stop(…, Reload) — 모든 플러그인을 멈춰요(열린 패널은 셸이 먼저 떼어 내요). 멈출 때마다 지우며 돈 QML이
+     *    큐에 넣은 console·요청·가로채기 보고를 엔진 객체를 지우기 전에 받아 앞 불러오기의 문제로 남겨요.
+     * 2. ProblemLog·SettingsStore::flush — 문제·자기 설정을 파일에 쓰고, 멈춤 표시를 지우고, 일꾼이 끝난 붙잡은 엔진을 지워요.
+     * 3. 폴더 읽기(readFolder) — 플러그인마다 "오류"를 0부터 세요(문제 기록은 남아요). 그 목록으로 reset → AddonUiLink가 addon: 항목을
+     *    모두 빼고 다시 넣어요.
+     * 4. startParts — 새 엔진으로 부분을 다시 시작해요.
      */
     Q_INVOKABLE void reload();
     /** 플러그인을 한 칸 위로 옮겨요(왼쪽 플러그인 쪽의 차례도 같이 바뀌어요). 시동 중에도 돼요.

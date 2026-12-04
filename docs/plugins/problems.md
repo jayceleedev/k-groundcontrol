@@ -54,7 +54,9 @@ In `Root must be an Item: %1`, `%1` is the relative path of the part, for exampl
 ## Debugging
 
 - Start the app with `--log-level debug` to see your `console.log` lines (`Plugin console: <id>, <text>`) in the app log, `<data folder>/logs/app/`.
-- Every problem is also a WARN line `Plugin problem: <id>, <file>:<line>, <text>` in the category `kgc.addon`.
+- Each new problem also goes to the app log as a WARN line `Plugin problem: <id>, <file>:<line>, <text>` in the category `kgc.addon`.
+  The suppression summary is the exception: its WARN line is `Plugin problems suppressed: <id>, <n> in 10 s`.
+  A repeat that only raises a line's count (`×n`) is not logged again.
 - The app log window shows the same lines, as plain text.
 - Press "Reload (다시 읽기)" after every change.
 - Test without a vehicle (`Addon.activeVehicle` is `null`) and with one.

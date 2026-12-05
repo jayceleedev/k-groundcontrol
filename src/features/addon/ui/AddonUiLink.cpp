@@ -1,3 +1,4 @@
+// [0.8.0 4.12] specs/features/0.8.0-addon-code.md
 // [0.8.0 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 4.7] specs/features/0.8.0-addon-code.md
 // [0.8.0 8.5 4.9 4.2] specs/features/0.8.0-addon-code.md
@@ -117,6 +118,9 @@ AddonUiLink::AddonUiLink(kgc::ui::UiRegistry& registry, AddonHost& host, kgc::ap
         apis_.insert(engine, api);
     }, Qt::DirectConnection);
     connect(&host_, &AddonHost::engineDestroying, this, [this](QQmlEngine* engine) {
+        // §4.12 4: 엔진을 지우거나 붙잡기 직전에 그 Addon을 닫아요(internal은 표면 헤더를 모르므로 이 신호에서 닫아요).
+        // 그 사이(명령 큐 멈춤·감시에서 빼기)에는 플러그인 JS가 돌지 않아요.
+        if (AddonApi* api = apis_.value(engine)) api->close();
         themes_.detachEngine(*engine);
         apis_.remove(engine);
     }, Qt::DirectConnection);

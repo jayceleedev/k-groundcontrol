@@ -1,3 +1,4 @@
+// [0.8.0 5.2 5.5 5.7] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.2 3.3 5.2] specs/features/0.8.0-addon-code.md
 #include "AddonVehicle.h"
 #include "AddonHost.h"
@@ -42,6 +43,7 @@ AddonVehicle::AddonVehicle(AddonHost& host, const QString& pluginId, kgc::vehicl
         emit firmwareVersionChanged();
         followClass();
     });
+    followParams();
 }
 
 int AddonVehicle::sysid() const { return sysid_; }
@@ -63,13 +65,9 @@ QString AddonVehicle::firmwareVersion() const
 
 QString AddonVehicle::vehicleClass() const
 {
-    using kgc::vehicle::firmware::VehicleClass;
-    if (!vehicle_) return vehicleClassName(VehicleClass::Unknown);
-    // fly·mission과 같은 판정이에요: 형만으로 정할 수 없는 기체는 비행 상태가 올 때까지 모름이에요(5.2-3).
-    const int type = vehicle_->states()->capabilities().vehicleType;
-    const int vtol = vehicle_->states()->flight().vtolState;
-    if (vehicle_->plugin().vtolStateDecidesClass(type) && vtol < 0) return vehicleClassName(VehicleClass::Unknown);
-    return vehicleClassName(kgc::vehicle::firmware::vehicleClassOf(type, vtol));
+    // ModeGate의 모드 목록과 같은 판정이에요(5.2-3).
+    if (!vehicle_) return vehicleClassName(kgc::vehicle::firmware::VehicleClass::Unknown);
+    return vehicleClassName(vehicleClassFor(vehicle_->plugin(), *vehicle_->states()));
 }
 
 QVariantMap AddonVehicle::link() const
@@ -129,5 +127,7 @@ void AddonVehicle::followClass()
     announcedClass_ = now;
     touchPlugin();
     emit vehicleClassChanged();
+    // 모드 목록은 종류에서 와요(5.2-3).
+    emit modesChanged();
 }
 }

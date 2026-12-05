@@ -1,3 +1,4 @@
+// [0.8.0 5.2 5.5] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.2] specs/features/0.8.0-addon-code.md
 #pragma once
 #include <kgc/vehicle/firmware/FirmwarePlugin.h>
@@ -19,4 +20,8 @@ QVariantMap flightMap(const kgc::vehicle::states::FlightBundle& bundle);
 QVariantMap navTargetMap(const kgc::vehicle::states::NavTargetBundle& bundle);
 QVariantList componentsList(const kgc::vehicle::states::ComponentsBundle& bundle);   // [{compid, type}, …] compid 차례
 QString vehicleClassName(kgc::vehicle::firmware::VehicleClass value);
+// 기체의 종류예요(5.2-3, fly·mission과 같은 판정): 형만으로 정할 수 없는 기체는 비행 상태(vtol_state)가 올 때까지 Unknown이에요.
+// AddonVehicle.vehicleClass와 ModeGate(모드 목록, RTL·착륙 확인 모드)가 이 하나를 써요.
+kgc::vehicle::firmware::VehicleClass vehicleClassFor(const kgc::vehicle::firmware::FirmwarePlugin& plugin,
+                                                     const kgc::vehicle::states::VehicleStates& states);
 }

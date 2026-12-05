@@ -1,3 +1,4 @@
+// [0.8.0 3.2 4.12 5.12] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.2 5.12 6.6] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.2 3.3] specs/features/0.8.0-addon-code.md
 #include "AddonApi.h"
@@ -16,21 +17,6 @@
 #include <QFileInfo>
 #include <QJSValue>
 namespace kgc::addon {
-namespace {
-// Addon 표면이 남기는 문제예요. 판은 그 플러그인의 plugin.json, 앱 판은 빌드의 것이에요.
-void addApiProblem(AddonHost& host, const QString& name, const QString& version, const QString& kind, const QString& text)
-{
-    Problem problem;
-    problem.time = QDateTime::currentDateTime();
-    problem.lastTime = problem.time;
-    problem.version = version;
-    problem.app = QStringLiteral(KGC_VERSION);
-    problem.kind = kind;
-    problem.text = text;
-    host.problems().add(name, problem);
-}
-}
-
 AddonApi::AddonApi(AddonHost& host, const QString& pluginId, QQmlEngine* engine) : QObject(engine), host_(host), id_(pluginId)
 {
     // 엔진이 사는 동안 그 플러그인의 plugin.json은 바뀌지 않아요(다시 읽기는 엔진을 먼저 지워요).
@@ -92,7 +78,7 @@ bool AddonApi::setSetting(const QString& key, const QVariant& value)
     const QVariant plain = value.metaType() == QMetaType::fromType<QJSValue>() ? value.value<QJSValue>().toVariant() : value;
     const SettingWrite result = host_.settings().setValue(id_, key, plain);
     if (result == SettingWrite::TooMany || result == SettingWrite::TooLarge) {
-        addApiProblem(host_, id_, version_, QStringLiteral("settings"), QStringLiteral("Settings limit reached: %1").arg(key));
+        addProblem(QStringLiteral("settings"), QStringLiteral("Settings limit reached: %1").arg(key));
     }
     return result == SettingWrite::Written;
 }
@@ -102,6 +88,34 @@ void AddonApi::removeSetting(const QString& key) { host_.settings().remove(id_, 
 QStringList AddonApi::settingKeys() const { return host_.settings().keys(id_); }
 
 AddonHost& AddonApi::host() const { return host_; }
+
+void AddonApi::close()
+{
+    // 붙잡은 엔진(WorkerScript)과 앱 끝에 남긴 엔진은 이 객체와 AddonVehicle이 남으므로, 앱 신호의 다리를 모두 끊어요(§4.12 4).
+    if (closed_) return;
+    closed_ = true;
+    disconnect(&host_.vehicles(), nullptr, this, nullptr);
+    disconnect(&host_.settings(), nullptr, this, nullptr);
+    for (AddonVehicle* vehicle : std::as_const(vehicles_)) vehicle->cutRelays();
+}
+
+bool AddonApi::closed() const { return closed_; }
+
+void AddonApi::addProblem(const QString& kind, const QString& text, const QString& file, int line) const
+{
+    // AddonHost의 report와 같은 꼴로 채워요. 플러그인 폴더 안의 파일은 폴더 기준 상대 경로, 밖은 주소 글 그대로예요.
+    Problem problem;
+    problem.time = QDateTime::currentDateTime();
+    problem.lastTime = problem.time;
+    problem.version = version_;
+    problem.app = QStringLiteral(KGC_VERSION);
+    const QString folder = folder_.toString();
+    problem.file = !folder.isEmpty() && file.startsWith(folder) ? file.mid(folder.size()) : file;
+    problem.line = problem.file.isEmpty() ? 0 : line;
+    problem.kind = kind;
+    problem.text = text;
+    host_.problems().add(id_, problem);
+}
 
 void AddonApi::addVehicle(kgc::vehicle::registry::Vehicle* vehicle)
 {

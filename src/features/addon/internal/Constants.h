@@ -1,3 +1,4 @@
+// [0.8.0 3.7 5.1 5.4 5.5 5.6 5.7] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.1] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.16] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.3 4.5 4.7 4.15 5.3 6.7] specs/features/0.8.0-addon-code.md
@@ -46,7 +47,31 @@ inline constexpr std::chrono::milliseconds kDroppedReportPeriod{10000};
 // 앱이 내놓는 플러그인 API의 주 판이에요.
 inline constexpr int kApiMajor = 1;
 // 앱이 내놓는 플러그인 API의 부 판이에요.
-inline constexpr int kApiMinor = 0;
+inline constexpr int kApiMinor = 1;
+// 플러그인 명령 하나가 ACK를 기다리는 시간이에요.
+inline constexpr std::chrono::milliseconds kPluginCommandTimeout{1200};
+// 플러그인 명령을 ACK 없이 다시 보내는 횟수예요(그래서 많아야 두 번 나가요).
+inline constexpr int kPluginCommandRetries = 1;
+// 플러그인·기체마다 큐에서 끝나지 않은 명령 수의 한도예요.
+inline constexpr int kCommandsWaiting = 8;
+// 기체의 큐에 둘 수 있는 플러그인 쪽 511·512 수예요(모든 플러그인과 스트림 되돌리기를 합쳐요).
+inline constexpr int kAppQueueWaiting = 1;
+// 511 param2(µs)의 하한이에요(−1·0 말고는 이보다 짧은 간격, 곧 10 Hz보다 빠른 스트림을 거절해요).
+inline constexpr int kStreamIntervalFloorUs = 100000;
+// 플러그인·기체마다 바꿀 수 있는 자동조종기 스트림 수예요.
+inline constexpr int kStreamsMax = 16;
+// TUNNEL payload_type이 이 아래면 0(모름)만 받아요(그 사이는 등록된 장치의 통로예요).
+inline constexpr int kTunnelLocalTypeMin = 32768;
+// 앱의 실행이 끝난 뒤 플러그인의 모드 바꾸기를 막는 시간이에요.
+inline constexpr std::chrono::milliseconds kAppModeHoldOff{30000};
+// 플러그인 하나가 1초에 보낼 수 있는 프레임 바이트예요(원시 메시지와 명령을 합쳐요).
+inline constexpr int kRawBytesPerSecond = 2048;
+// 모든 플러그인이 합쳐 1초에 보낼 수 있는 프레임 바이트예요.
+inline constexpr int kRawBytesAllPerSecond = 3072;
+// 같은 플러그인이 같은 기체에 모드 바꾸기를 시작하는 사이의 가장 짧은 간격이에요.
+inline constexpr std::chrono::milliseconds kModePeriod{2000};
+// 플러그인·기체마다 1초 안에 시작할 수 있는 파라미터 쓰기 수예요.
+inline constexpr int kParamWritesPerSecond = 2;
 // plugin.json이 이보다 크면 읽지 않아요(바이트).
 inline constexpr int kManifestMaxBytes = 65536;
 // 플러그인 자기 설정 파일이 이보다 커지는 쓰기는 거절해요(바이트).

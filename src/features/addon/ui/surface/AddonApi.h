@@ -1,3 +1,4 @@
+// [0.8.0 3.2 4.12 5.12] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.2 6.6] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.2 3.3] specs/features/0.8.0-addon-code.md
 #pragma once
@@ -17,7 +18,8 @@ class AddonHost;
  * 출력: id·version·apiVersion(plugin.json 그대로), appApiVersion(앱의 플러그인 API), folder(플러그인 폴더의 file: 주소, /로 끝남),
  *       language(앱 언어 "ko"·"en")와 languageChanged, 기체(vehicles·activeVehicle·vehicle(sysid)),
  *       자기 설정(setting·setSetting·removeSetting·settingKeys·settingChanged)이에요.
- * 실패: 앱 엔진에서는 null이에요. plugin.json을 찾지 못하면 이름표는 빈 글이에요.
+ * 실패: 앱 엔진에서는 쓸 수 없어요(Qt가 "… is not available because the callback function returns a null pointer" 경고를 내요).
+ *       plugin.json을 찾지 못하면 이름표는 빈 글이에요. 그 플러그인이 멈추면(close) 앱 신호를 더 옮기지 않아요.
  */
 class AddonApi : public QObject {
     Q_OBJECT
@@ -41,7 +43,7 @@ public:
     /** Qt가 그 엔진의 Addon을 얻을 때 불러요.
      * 입력: Qt가 넘긴 엔진이에요.
      * 출력: 플러그인 엔진이면 엔진 속성 "kgcAddonApi"의 객체(C++ 소유)예요.
-     * 실패: 앱 엔진이거나 그 속성이 없으면 null이에요.
+     * 실패: 앱 엔진이거나 그 속성이 없으면 nullptr이라 그 엔진의 QML은 Addon을 쓸 수 없어요(Qt의 "… returns a null pointer" 경고).
      */
     static AddonApi* create(QQmlEngine* engine, QJSEngine* scriptEngine);
     QString id() const;
@@ -88,12 +90,30 @@ public:
      * 실패: 없음.
      */
     AddonHost& host() const;
+    /** C++에서만 써요: 그 플러그인이 멈췄어요(§4.12, 엔진을 지우거나 붙잡기 직전).
+     * 입력: 없음.
+     * 출력: 그 뒤 이 엔진의 표면은 보내기(sendCommand·setMode·writeParam)를 하지 않고 sendRaw는 {ok: false, reason: "no link"},
+     *       늦은 done은 부르지 않아요. 등록부·자기 설정·기체 상태의 신호도 끊어, 붙잡은 엔진과 앱 끝에 남긴 엔진에서도 앱 신호로
+     *       플러그인 JS가 돌지 않아요.
+     * 실패: 두 번째 부름은 아무 일도 하지 않아요.
+     */
+    void close();
+    /** C++에서만 써요: close() 뒤면 참이에요.
+     * 입력: 없음.
+     * 출력: 닫혔는지예요.
+     * 실패: 없음.
+     */
+    bool closed() const;
 signals:
     void languageChanged();
     void vehiclesChanged();
     void activeVehicleChanged();
     void settingChanged(const QString& key);
 private:
+    friend class AddonVehicle;          // 보내기 결과의 콜백 오류를 addProblem으로 남겨요
+    friend class MessageSubscription;   // 모르는 이름·구독 한도를 addProblem으로 남겨요
+    // 표면이 남기는 문제 한 줄이에요(판은 plugin.json, 앱 판은 빌드의 것, 파일은 플러그인 폴더 기준).
+    void addProblem(const QString& kind, const QString& text, const QString& file = {}, int line = 0) const;
     void addVehicle(kgc::vehicle::registry::Vehicle* vehicle);
     void removeVehicle(kgc::vehicle::registry::Vehicle* vehicle);
     void followActive();                           // 활성이 바뀌면 옛·새 activeChanged와 activeVehicleChanged
@@ -105,5 +125,6 @@ private:
     QUrl folder_;
     QMap<int, AddonVehicle*> vehicles_;            // sysid → 이 플러그인의 기체(자식)
     int activeSysid_ = 0;                          // activeVehicle로 내놓은 기체, 0 = 없음
+    bool closed_ = false;
 };
 }

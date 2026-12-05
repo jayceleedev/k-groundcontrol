@@ -1,3 +1,4 @@
+// [0.8.0 5.2 5.5] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.2] specs/features/0.8.0-addon-code.md
 #include "VehicleMaps.h"
 #include <algorithm>
@@ -94,5 +95,14 @@ QString vehicleClassName(kgc::vehicle::firmware::VehicleClass value)
     case VehicleClass::Unknown: break;
     }
     return QStringLiteral("unknown");
+}
+
+kgc::vehicle::firmware::VehicleClass vehicleClassFor(const kgc::vehicle::firmware::FirmwarePlugin& plugin,
+                                                     const kgc::vehicle::states::VehicleStates& states)
+{
+    const int type = states.capabilities().vehicleType;
+    const int vtol = states.flight().vtolState;
+    if (plugin.vtolStateDecidesClass(type) && vtol < 0) return kgc::vehicle::firmware::VehicleClass::Unknown;
+    return kgc::vehicle::firmware::vehicleClassOf(type, vtol);
 }
 }

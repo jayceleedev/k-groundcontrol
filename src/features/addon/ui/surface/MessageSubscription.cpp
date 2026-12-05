@@ -1,28 +1,12 @@
+// [0.8.0 3.2 5.12] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.2 3.3 5.3] specs/features/0.8.0-addon-code.md
 #include "MessageSubscription.h"
 #include "AddonApi.h"
 #include "AddonHost.h"
 #include "MessageHub.h"
 #include "MessageJs.h"
-#include "ProblemLog.h"
 #include "Watchdog.h"
-#include <QDateTime>
 namespace kgc::addon {
-namespace {
-// 구독 객체가 남기는 문제(kind runtime)예요. 판은 그 플러그인의 plugin.json, 앱 판은 빌드의 것이에요.
-void addSubscriptionProblem(const AddonApi& api, const QString& text)
-{
-    Problem problem;
-    problem.time = QDateTime::currentDateTime();
-    problem.lastTime = problem.time;
-    problem.version = api.version();
-    problem.app = QStringLiteral(KGC_VERSION);
-    problem.kind = QStringLiteral("runtime");
-    problem.text = text;
-    api.host().problems().add(api.id(), problem);
-}
-}
-
 MessageSubscription::MessageSubscription(QObject* parent) : QObject(parent) {}
 
 MessageSubscription::~MessageSubscription() { dropSubscription(); }
@@ -96,7 +80,7 @@ void MessageSubscription::resubscribe()
     if (!live() || !hub_ || !enabled_ || name_.isEmpty()) return;
     const std::optional<quint32> msgid = messageIdOf(name_);
     if (!msgid) {
-        addSubscriptionProblem(*api_, QStringLiteral("Unknown message: %1").arg(name_));
+        api_->addProblem(QStringLiteral("runtime"), QStringLiteral("Unknown message: %1").arg(name_));
         return;
     }
     const int generation = ++generation_;

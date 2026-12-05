@@ -1,3 +1,4 @@
+// [0.8.0 4.1 5.4 5.5 5.7] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.1 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.3] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1] specs/features/0.8.0-addon-code.md
@@ -10,6 +11,7 @@ class QQmlEngine;
 class QQuickWindow;
 namespace kgc::addon {
 class PluginCatalog; class ProblemLog; class SettingsStore; class MessageHub; class Watchdog; class IconRaster;
+class PluginCommands; class ModeGate; class ParamGate;
 enum class StopReason { PanelClosed, Reload, Unresponsive, WorkerScript, Window, Off, Update, Removal, Exit };   // 로그 낱말은 §4.12
 // 플러그인을 지휘해요: 시작, 첫 맥박의 부분, 다시 읽기, 하나 다시 읽기, 패널, 멈춤, 붙잡기, 끄기·켜기.
 class AddonHost : public QObject {
@@ -40,6 +42,9 @@ public:
     IconRaster& icons() const;                                    // 아이콘 그림(§4.16) — 목록·항목의 icon
     kgc::vehicle::registry::VehicleRegistry& vehicles() const;    // AddonApi·AddonVehicle(§5.2)
     kgc::app::i18n::Translator& translator() const;               // Addon.language
+    PluginCommands& commands() const;                             // 명령·원시 메시지(§5.4·§5.6)
+    ModeGate& modes() const;                                      // 모드(§5.5)
+    ParamGate& params() const;                                    // 파라미터(§5.7)
 signals:
     void engineCreated(QQmlEngine* engine, const QString& name);
     void engineDestroying(QQmlEngine* engine);

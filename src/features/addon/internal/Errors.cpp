@@ -1,3 +1,4 @@
+// [0.8.0 3.1 5.11] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.1] specs/features/0.8.0-addon-code.md
 #include <kgc/addon/Errors.h>
 #include <QCoreApplication>
@@ -18,6 +19,19 @@ const char* addonErrorSource(std::uint16_t code)
     case AddonError::RecordFailed: return QT_TRANSLATE_NOOP("Addon", "플러그인 기록 저장 안 됨");
     case AddonError::Link: return QT_TRANSLATE_NOOP("Addon", "링크 포함");
     case AddonError::WorkerScript: return QT_TRANSLATE_NOOP("Addon", "WorkerScript 사용 불가");
+    case AddonError::CommandDenied: return QT_TRANSLATE_NOOP("Addon", "앱이 거부");
+    case AddonError::VehicleUnknown: return QT_TRANSLATE_NOOP("Addon", "알 수 없는 기체");
+    case AddonError::ComponentUnknown: return QT_TRANSLATE_NOOP("Addon", "알 수 없는 컴포넌트");
+    case AddonError::Armed: return QT_TRANSLATE_NOOP("Addon", "시동 중 사용 불가");
+    case AddonError::Busy: return QT_TRANSLATE_NOOP("Addon", "작업 중");
+    case AddonError::ModeUnknown: return QT_TRANSLATE_NOOP("Addon", "알 수 없는 모드");
+    case AddonError::ModeNotChoosable: return QT_TRANSLATE_NOOP("Addon", "착륙 상태에서만 선택 가능한 모드");
+    case AddonError::MessageNotAllowed: return QT_TRANSLATE_NOOP("Addon", "허용되지 않는 메시지");
+    case AddonError::MessageInvalid: return QT_TRANSLATE_NOOP("Addon", "잘못된 메시지 필드");
+    case AddonError::RateLimited: return QT_TRANSLATE_NOOP("Addon", "요청 횟수 초과");
+    case AddonError::ParamUnknown: return QT_TRANSLATE_NOOP("Addon", "알 수 없는 파라미터");
+    case AddonError::ParamRejected: return QT_TRANSLATE_NOOP("Addon", "파라미터 쓰기 실패");
+    case AddonError::CommandUnknown: return QT_TRANSLATE_NOOP("Addon", "알 수 없는 명령");
     }
     return nullptr;
 }

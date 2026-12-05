@@ -1,3 +1,4 @@
+// [0.8.0 4.1 5.12] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.7-15 T38] specs/features/0.8.0-addon.md
 // [0.8.0 6.1 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.3] specs/features/0.8.0-addon-code.md
@@ -236,6 +237,7 @@ AddonHost::AddonHost(const AddonDeps& deps, QObject* parent) : QObject(parent), 
         d_->report(name, QStringLiteral("runtime"), {}, 0, text);
     }, this);
     d_->icons = new IconRaster(this);
+    d_->startGates(*this);
     connect(d_->catalog, &PluginCatalog::changed, this, &AddonHost::catalogChanged);
     connect(d_->icons, &IconRaster::refused, this, [this](const QString& name, const QString& file) {
         const QString relative = QDir(d_->pluginsDir + QLatin1Char('/') + name).relativeFilePath(file);
@@ -365,35 +367,25 @@ void AddonHost::shutdown()
 }
 
 bool AddonHost::pluginsEnabled() const { return d_->enabled; }
-
 bool AddonHost::recordsLocked() const { return d_->locked; }
-
 PluginCatalog& AddonHost::catalog() const { return *d_->catalog; }
-
 ProblemLog& AddonHost::problems() const { return *d_->problems; }
-
 SettingsStore& AddonHost::settings() const { return *d_->settings; }
-
 MessageHub& AddonHost::messages() const { return *d_->messages; }
-
 Watchdog* AddonHost::watchdog() const { return d_->watchdog; }
-
 IconRaster& AddonHost::icons() const { return *d_->icons; }
-
 kgc::vehicle::registry::VehicleRegistry& AddonHost::vehicles() const { return d_->deps.vehicles; }
-
 kgc::app::i18n::Translator& AddonHost::translator() const { return d_->deps.translator; }
+PluginCommands& AddonHost::commands() const { return *d_->commands; }
+ModeGate& AddonHost::modes() const { return *d_->modes; }
+ParamGate& AddonHost::params() const { return *d_->params; }
 
 AddonService::AddonService(const AddonDeps& deps, QObject* parent)
     : QObject(parent), d_(std::make_unique<AddonHost>(deps, nullptr))
 {
 }
-
 AddonService::~AddonService() { d_->shutdown(); }
-
 void AddonService::start() { d_->start(); }
-
 AddonHost& AddonService::host() const { return *d_; }
-
 kgc::app::i18n::Translator& AddonService::translator() const { return d_->translator(); }
 }

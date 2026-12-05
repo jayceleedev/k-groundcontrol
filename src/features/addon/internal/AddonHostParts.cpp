@@ -1,3 +1,4 @@
+// [0.8.0 4.12 5.4.6] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.7-15 T38] specs/features/0.8.0-addon.md
 // [0.8.0 5.3] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.1 4.5 4.6 4.15 4.17] specs/features/0.8.0-addon-code.md
@@ -7,6 +8,7 @@
 #include "ConsoleTap.h"
 #include "Events.h"
 #include "MessageHub.h"
+#include "PluginCommands.h"
 #include "PluginCatalog.h"
 #include "ProblemLog.h"
 #include "ShortcutMatch.h"
@@ -288,6 +290,8 @@ void AddonHost::stop(const QString& name, StopReason reason)
     // 3: 백그라운드 뿌리와 남은 구독·묶음(5.3-11), 5: 감시에서 빼기, 6·7: 테마 떼기·색 구성 요청 지우기(destroying에 이음)와 엔진 지우기(WorkerScript면 붙잡기).
     engine->releasePart(Part::Background);
     d_->messages->forget(name);
+    // 4: 명령 큐를 결과 없이 멈추고 바꾼 스트림을 되돌려요(앱 끝이면 곧바로 보내요). Addon 표면은 6의 engineDestroying에서 닫혀요.
+    d_->commands->stop(name, reason == StopReason::Exit);
     if (d_->watchdog) d_->watchdog->remove(name);
     d_->engines.remove(name);
     if (PluginRecord* record = d_->catalog->find(name)) {

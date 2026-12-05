@@ -1,3 +1,4 @@
+// [0.8.0 4.1 5.12] specs/features/0.8.0-addon-code.md
 // [0.8.0 T35d] specs/features/0.8.0-addon.md
 // [0.8.0 6.1 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.3] specs/features/0.8.0-addon-code.md
@@ -7,10 +8,14 @@
 #include "AddonHost.h"
 #include "AddonLook.h"
 #include "FolderScan.h"
+#include "ModeGate.h"
+#include "ParamGate.h"
 #include "PluginCatalog.h"
+#include "PluginCommands.h"
 #include "PluginOrder.h"
 #include "RecordFile.h"
 #include <kgc/app/net/QmlNetwork.h>
+#include <kgc/vehicle/registry/VehicleRegistry.h>
 #include <QDir>
 #include <QFileInfo>
 #include <QHash>
@@ -45,6 +50,9 @@ struct AddonHost::Private {
     SettingsStore* settings = nullptr;
     MessageHub* messages = nullptr;
     IconRaster* icons = nullptr;
+    ModeGate* modes = nullptr;                // 보내기 게이트 셋(§5.4~§5.7)은 플러그인을 켜지 않아도 있어요(부를 엔진이 없을 뿐이에요)
+    PluginCommands* commands = nullptr;
+    ParamGate* params = nullptr;
     Watchdog* watchdog = nullptr;             // 플러그인을 켰을 때만
     WindowGuard* windowGuard = nullptr;       // 플러그인을 켰을 때만(부모 = AddonHost), shutdown이 엔진을 모두 멈춘 뒤 지워요
     // 플러그인을 켰을 때만 있어요. LogSink의 탭도 함께 쥐어, 탭을 뗀 뒤 다른 스레드가 늦게 불러도 살아 있어요.
@@ -90,6 +98,26 @@ struct AddonHost::Private {
         QStringList names = scanned.keys();
         names.sort();
         return names;
+    }
+    // 보내기 게이트 셋을 만들고 기체가 나타나고 사라지는 때에 이어요. 거절은 문제 kind send예요. 기체가 사라지면 허브가 먼저 끊고,
+    // 그다음 게이트가 남은 보내기를 vehicle gone으로 끝내고, 그다음 Addon이 AddonVehicle을 지워요(§5.12; 연결 차례가 그 차례예요).
+    void startGates(AddonHost& host)
+    {
+        const auto sendProblem = [this](const QString& name, const QString& text) { report(name, QStringLiteral("send"), {}, 0, text); };
+        modes = new ModeGate(deps.policy, sendProblem, &host);
+        commands = new PluginCommands(deps.policy, *modes, sendProblem, &host);
+        params = new ParamGate(deps.policy, sendProblem, &host);
+        using kgc::vehicle::registry::Vehicle;
+        using kgc::vehicle::registry::VehicleRegistry;
+        QObject::connect(&deps.vehicles, &VehicleRegistry::vehicleAdded, &host, [this](Vehicle* vehicle) {
+            modes->watch(*vehicle);
+            params->watch(*vehicle);
+        });
+        QObject::connect(&deps.vehicles, &VehicleRegistry::vehicleRemoved, &host, [this](Vehicle* vehicle) {
+            commands->forget(*vehicle);
+            modes->forget(*vehicle);
+            params->forget(*vehicle);
+        });
     }
     // AddonHost.cpp
     PluginState stateFor(const Found& found) const;

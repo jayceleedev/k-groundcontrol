@@ -1,3 +1,4 @@
+# [0.8.0 1.5 2.14 5.6] specs/features/0.8.0-addon-code.md
 # [0.8.0 8.1 8.4 8.10] specs/features/0.8.0-addon-code.md
 # [0.8.0 1.5] specs/features/0.8.0-addon-code.md
 file(GLOB headers CONFIGURE_DEPENDS api/kgc/addon/*.h)
@@ -20,3 +21,5 @@ target_link_libraries(kgc_addon
 target_link_libraries(kgc_addon PRIVATE Qt6::Svg)
 # 문제·복사 글의 앱 판은 플러그인이 바꿀 수 있는 applicationVersion() 대신 빌드의 판을 써요.
 target_compile_definitions(kgc_addon PRIVATE KGC_VERSION="${PROJECT_VERSION}")
+# RawGate.cpp의 RTCM3 CRC-24Q(crc24q)는 app/crc에만 있어요.
+target_link_libraries(kgc_addon PRIVATE kgc_app_crc)

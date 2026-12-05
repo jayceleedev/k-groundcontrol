@@ -29,12 +29,12 @@ button{font:inherit;color:inherit}
 .b.red{color:var(--danger)}
 .b.ghost{background:transparent;border-color:transparent}.b.ghost:hover{background:var(--surfaceAlt)}
 .b.dis,.b.dis:hover,.b.dis:active{background:var(--surfaceAlt);color:var(--inkDisabled);border-color:var(--line)}
-.b.ghost.dis{background:transparent;border-color:transparent}
+.b.ghost.dis,.b.flat.dis,.b.flat.dis:hover{background:var(--surfaceAlt);border-color:transparent}
 .b.icb{width:var(--controlHeight);padding:0;justify-content:center}
 .b.icb.chk{background:var(--accent);color:var(--accentInk)}
 .b.flat{width:var(--flatIconButtonSize);min-width:0;height:var(--flatIconButtonSize);padding:0;justify-content:center;border-color:transparent;background:transparent}
 .b.flat:hover{background:var(--line)}
-.b .pr{position:absolute;left:0;bottom:0;height:var(--holdProgressHeight);width:0;background:var(--danger)}
+.b[data-hold]{overflow:visible}.b .pr{position:absolute;left:-1px;top:-1px;right:-1px;bottom:-1px;border:var(--holdOutlineWidth) solid var(--danger);border-radius:var(--radiusSmall);pointer-events:none;clip-path:inset(0 100% 0 0)}
 .b.app{width:var(--appIconSize);height:var(--appIconSize);padding:0;justify-content:center}.b.app svg{width:100%;height:100%}
 .sep{width:1px;height:var(--frameButtonSize);background:var(--lineStrong);flex:none}
 .disp{height:var(--controlHeight);display:inline-flex;align-items:center;white-space:nowrap;flex:none}
@@ -45,7 +45,7 @@ button{font:inherit;color:inherit}
 .cf.tbf{width:var(--topbarFieldWidth);flex:none}
 .spin{width:var(--iconSize);height:var(--iconSize);border-radius:50%;box-shadow:inset 0 0 0 2px var(--line);position:relative;opacity:0;flex:none}
 .spin.on{opacity:1;animation:sp 1s linear infinite}
-.spin:after{content:"";position:absolute;left:calc(50% - var(--inset)/2);top:0;width:var(--inset);height:var(--holdProgressHeight);border-radius:2px;background:var(--accent)}
+.spin:after{content:"";position:absolute;left:calc(50% - var(--inset)/2);top:0;width:var(--inset);height:var(--spinnerMarkHeight);border-radius:2px;background:var(--accent)}
 @keyframes sp{to{transform:rotate(360deg)}}
 /* ── 창 ── */
 #win{position:absolute;left:0;top:0;background:var(--window);overflow:hidden;color:var(--ink)}
@@ -188,11 +188,11 @@ let ID=1;
 function E(cmd,o){return Object.assign({id:ID++,cmd,frame:cmd===20?2:3,p:cmd===20?[0,0,0,0]:[0,0,0,NaN],lat:NaN,lon:NaN,alt:cmd===21||cmd===85?0:cmd===20?0:NaN,jump:0,own:true,fromVehicle:false,locked:false},o||{});}
 const pick=(t,c,d)=>c in t?t[c]:d;
 const RULES={
- ap:{name:'ArduPilot',plan:3,homeIsItem:true,keepsOld:false,needsTakeoff:c=>c!=='o',launches:c=>c==='fw'||c==='vt',
+ ap:{name:'ArduPilot',plan:3,homeIsItem:true,keepsOld:false,needsTakeoff:c=>c!=='o',needsPitch:c=>c==='fw',launches:c=>c==='fw'||c==='vt',
   takeoff:c=>pick({mc:22,fw:22,vt:84},c,0),ends:c=>pick({mc:[20,21],fw:[20,21],vt:[85,20],o:[20]},c,[]),none:c=>pick({mc:'Hover',fw:'Rtl',vt:'Rtl'},c,'Unknown'),
   place:()=>'Ignored',hold:c=>c==='mc',modes:c=>({mc:['AUTO','AUTO_RTL']}[c]||['AUTO']),afterRtl:c=>c==='fw'||c==='vt'?['RTL','QLAND','QRTL']:[],
   restart:'MIS_RESTART',restartBlocks:c=>c==='vt',landParam:'',landReq:()=>false,steps:c=>c!=='o'},
- px4:{name:'PX4',plan:12,homeIsItem:false,keepsOld:true,needsTakeoff:()=>false,launches:c=>c!=='o',
+ px4:{name:'PX4',plan:12,homeIsItem:false,keepsOld:true,needsTakeoff:()=>false,needsPitch:()=>false,launches:c=>c!=='o',
   takeoff:c=>pick({mc:22,fw:22,vt:84},c,0),ends:c=>pick({mc:[20,21],fw:[21],vt:[85],o:[20]},c,[]),none:c=>pick({mc:'Hover',fw:'Circle',vt:'Circle'},c,'Unknown'),
   place:(c,cmd)=>cmd===84?'Ahead':c==='fw'?'Ahead':'AtHome',hold:c=>c==='mc',modes:()=>['Mission'],afterRtl:()=>['Return'],
   restart:'',restartBlocks:()=>false,landParam:'MIS_TKO_LAND_REQ',landReq:(c,v,t)=>(c==='fw'||c==='vt')&&(v===null||v===2||v===3?true:v===4||v===5?t:false),steps:c=>c!=='o'}};
@@ -256,7 +256,7 @@ function adaptEntries(en,ru,cls,home){const out=[...en],t=ru.takeoff(cls),ends=r
 function rowWarning(en,rows,ru,cls,landing){
  if(en.some(e=>e.locked))return{w:'Pattern',row:0};
  let j=en.findIndex(e=>e.cmd===177&&!en.some(t=>t.id===e.jump));if(j>=0)return{w:'JumpTarget',row:j+1};
- for(let i=0;i<en.length;i++){const e=en[i],k=rows.kinds[i];if((k==='Takeoff'&&e.cmd!==ru.takeoff(cls))||(k==='End'&&!ru.ends(cls).includes(e.cmd))||(k==='Takeoff'&&e.cmd===22&&cls==='fw'&&!(Math.abs(e.p[0])>0)))return{w:'WrongKind',row:i+1};}
+ for(let i=0;i<en.length;i++){const e=en[i],k=rows.kinds[i];if((k==='Takeoff'&&e.cmd!==ru.takeoff(cls))||(k==='End'&&!ru.ends(cls).includes(e.cmd))||(k==='Takeoff'&&e.cmd===22&&ru.needsPitch(cls)&&!(Math.abs(e.p[0])>0)))return{w:'WrongKind',row:i+1};}
  if(en.length&&ru.needsTakeoff(cls)&&!takesOff(en,rows,cls))return{w:'NoTakeoff',row:0};
  if(en.length&&ru.landReq(cls,landing,rows.startsWithTakeoff)&&!rows.hasLanding)return{w:'NoLanding',row:0};
  return{w:'None',row:0};}
@@ -313,7 +313,7 @@ const Q=new URLSearchParams(location.search);
 const U={lang:Q.get('lang')==='en'?'en':'ko',theme:Q.get('theme')==='dark'?'dark':'light',names:false,scene:+(Q.get('scene')||1),v:+(Q.get('v')||0),panel:Q.get('panel')!=='0',freeze:Q.get('freeze')==='1',fold:false,tab:'mission',s:1,mw:0,mh:0};
 const HOME={lat:35.1587,lon:129.1604}, G={min:2,max:121.92};
 let V=null,ED=null,view={lat:HOME.lat,lon:HOME.lon,zoom:17,tilt:0,follow:false},UI={},SIM=null,T={};
-const TOK={topBarHeight:48,leftMenuCollapsedWidth:56,leftMenuWidth:200,rightBarWidth:280,bottomBarHeight:32,instrumentHeight:240,inset:8,panelInset:16,menuGap:3,menuSeparatorSpace:17,menuHeight:36,iconSize:20,appIconSize:40,rightTabHeight:32,scrollBarWidth:8,fontSize:13,titleSize:14,captionSize:11,dialogWidth:720,controlHeight:36,flatIconButtonSize:24,flatIconSize:16,frameButtonSize:28,frameIconSize:18,topbarFieldWidth:150,comboPopupHeight:240,holdProgressHeight:3,confirmDialogWidth:480,instrumentStyleBarHeight:24,mapVehicleSize:28,mapHomeSize:22,mapTrailWidth:3,mapScaleMaxWidth:120,mapScaleTickHeight:6,mapControlGap:6,mapPoleWidth:2,mapPoleMinLength:16,mapLabelGap:4,flyWindowWidth:260,radiusSmall:4,radiusMedium:8,radiusLarge:12,
+const TOK={topBarHeight:48,leftMenuCollapsedWidth:56,leftMenuWidth:200,rightBarWidth:280,bottomBarHeight:32,instrumentHeight:240,inset:8,panelInset:16,menuGap:3,menuSeparatorSpace:17,menuHeight:36,iconSize:20,appIconSize:40,rightTabHeight:32,scrollBarWidth:8,fontSize:13,titleSize:14,captionSize:11,dialogWidth:720,controlHeight:36,flatIconButtonSize:24,flatIconSize:16,frameButtonSize:28,frameIconSize:18,topbarFieldWidth:150,comboPopupHeight:240,holdOutlineWidth:2,spinnerMarkHeight:3,confirmDialogWidth:480,instrumentStyleBarHeight:24,mapVehicleSize:28,mapHomeSize:22,mapTrailWidth:3,mapScaleMaxWidth:120,mapScaleTickHeight:6,mapControlGap:6,mapPoleWidth:2,mapPoleMinLength:16,mapLabelGap:4,flyWindowWidth:260,radiusSmall:4,radiusMedium:8,radiusLarge:12,
  missionMarkSize:24,missionDotSize:8,missionHandleSize:16,missionLineWidth:3,missionArrowSize:7,missionMarkReach:22,missionHandleReach:14,missionHandleMinLength:60,missionRowHeight:34,missionMenuWidth:260,missionTitleWidth:150};
 const HOLD_MS=1500,TOAST_MS=6000,FLOWN=.35;
 const APPTX={'기체 없음':'No vehicle','기체 %1':'Vehicle %1','모드: %1':'Mode: %1','모드: —':'Mode: —','시동':'Arm','시동 끄기':'Disarm','이륙':'Takeoff','착륙':'Land','RTL':'RTL','일시정지':'Pause','비상 정지':'Emergency stop','포트: %1':'Port: %1','속도: %1':'Baud: %1','연결':'Connect','끊기':'Disconnect','알림':'Notifications','AI':'AI','개요':'Status','상세':'Data','메시지':'Msgs','로그':'Logs','점검':'Check','기체 연결':'Connect vehicle','%1 · 시스템 %2':'%1 · System %2','GPS':'GPS','나침반':'Compass','IMU':'IMU','기압계':'Barometer','RC':'RC','TLM':'TLM','배터리':'Battery','트래커':'Tracker','GCS GPS':'GCS GPS','지도 저장':'Saved maps','궤적 지우기':'Clear trails','지도 종류':'Map type','3D 보기':'3D view','기체 따라가기':'Follow vehicle','축소':'Zoom out','확대':'Zoom in','지도 데이터 © Google':'Map data © Google','취소':'Cancel','약 %1초 남음':'About %1 seconds remaining','기체가 거부':'The vehicle refused','기체 응답 없음':'The vehicle did not respond','시동 실패':'Could not arm','일시정지 실패':'Could not pause','%1~%2 사이 값 입력':'Enter a value between %1 and %2','메뉴 접기':'Collapse menu','펌웨어 세팅':'Firmware Setup','시뮬레이션':'Simulation','기체 구성도':'Vehicle Layout','센서 보정':'Sensor Calibration','조종기':'Radio','비행 모드':'Flight Modes','배터리 · 전원':'Battery & Power','안전 · 페일세이프':'Safety & Failsafe','모터 시험':'Motor Test','튜닝':'Tuning','로그 분석':'Log Analysis','ESC 설정':'ESC Setup','ELRS 설정':'ELRS Setup','안테나 트래커':'Antenna Tracker','수동 기체 설정':'Manual Vehicle Setup','참고':'References','앱 설정':'App Settings','UI 부품 목록':'UI Components'};
@@ -586,7 +586,7 @@ function renderFields(m,rel){const i=idx(ED.sel),e=ED.entries[i],box=$('t-fields
  const canApply=alt&&ED.entries.some((x,q)=>m.rows.kinds[q]==='Waypoint'&&x.alt!==e.alt);
  const body=(alt?`<div class="fld"><span class="cap">${esc(L('a1'))}</span>${nb('alt','missionAltitude','m')}${altBad(e)?`<span class="warnln" data-obj="missionAltitudeWarning">${ic('alert-triangle','sm')}<span>${esc(L('a2',num(G.min),num(G.max)))}</span></span>`:''}</div>`:'')+(hold?`<div class="fld"><span class="cap">${esc(L('a3'))}</span>${nb('hold','missionHold','s')}</div>`:'')+(alt?btn('apply',L('a4'),{dis:!canApply,obj:'missionApplyAltitude'}):'')+(detail?`<span class="cap" data-obj="missionDetail">${esc(detail)}</span>`:'')+g;
  const show=edit||!!g;box.hidden=!show;html(box,show?`<div class="fields" data-obj="missionFields"><b>${i+1} ${esc(rowTitle(e,kd))}</b>${body}</div>`:'');refill();}
-function refill(){document.querySelectorAll('input[data-nb]').forEach(n=>{if(n===document.activeElement)return;const e=ED.entries[idx(+n.dataset.for)];if(!e)return;const v=n.dataset.nb==='alt'?num(e.alt):String(Math.round(e.p[0]||0));if(n.value!==v)n.value=v;n.classList.remove('bad');});}
+function refill(){document.querySelectorAll('input[data-nb]').forEach(n=>{if(n===document.activeElement)return;const e=ED.entries[idx(+n.dataset.for)];if(!e)return;const v=n.dataset.nb==='alt'?e.alt.toFixed(1):String(Math.round(e.p[0]||0));if(n.value!==v)n.value=v;n.classList.remove('bad');});}
 function commitField(){const n=document.activeElement;if(n&&n.dataset&&n.dataset.nb)n.blur();}
 function renderOver(m){let o='';
  if(UI.menu){const a=$('selAnchor').getBoundingClientRect(),w=$('win').getBoundingClientRect(),read=readState(),clr=clearState();
@@ -680,9 +680,9 @@ function bind(){const win=$('win'),map=$('map');$('t-mid').addEventListener('scr
  addEventListener('resize',()=>{layout();touch();});}
 let H=null;
 function startHold(el,ev){const what=el.dataset.hold,pr=el.querySelector('.pr'),t0=performance.now(),m=model(),r=startState(m),cap={armed:V&&V.armed,action:r.action,rev:V&&V.svc.rev,row:ED.sel,v:V};
- const stop=()=>{if(!H)return;H=null;if(pr)pr.style.width='0';removeEventListener('pointerup',stop);removeEventListener('pointercancel',stop);el.removeEventListener('pointerleave',stop);};
+ const stop=()=>{if(!H)return;H=null;if(pr)pr.style.clipPath='';removeEventListener('pointerup',stop);removeEventListener('pointercancel',stop);el.removeEventListener('pointerleave',stop);};
  H=el;addEventListener('pointerup',stop);addEventListener('pointercancel',stop);el.addEventListener('pointerleave',stop);
- const tick=t=>{if(H!==el)return;if(!el.isConnected){stop();return;}const p=Math.min(1,(t-t0)/HOLD_MS);pr.style.width=p*100+'%';if(p<1){requestAnimationFrame(tick);return;}stop();
+ const tick=t=>{if(H!==el)return;if(!el.isConnected){stop();return;}const p=Math.min(1,(t-t0)/HOLD_MS);pr.style.clipPath='inset(0 '+(100-p*100)+'% 0 0)';if(p<1){requestAnimationFrame(tick);return;}stop();
   if(!V||cap.v!==V||cap.armed!==V.armed||cap.rev!==V.svc.rev)return;
   if(what==='pause'){V.busy=true;touch();setTimeout(()=>{if(!V)return;V.busy=false;V.mode=V.fw==='px4'?'Hold':V.cls==='mc'?'BRAKE':'LOITER';if(SIM)SIM.on=false;touch();},500);}
   else if(what==='start'){const n=startState(model());if(n.action!==cap.action||n.block!=='None')return;startRun(n.action,n.row);}
@@ -718,7 +718,7 @@ function flying(row,frac){const l=V.svc.list;V.armed=true;V.landed=2;V.mode=RULE
 const SCENES=[
 {name:'기체 없음, 빈 미션',note:'상단바 "미션: —", 미션 시작 흐림(풍선 "기체 없음"), "WP —". 탭은 빈 안내와 기체 종류 고르기. 미션 ▾ → 새 미션으로 시작해 보세요.',load(){view.zoom=15;}},
 {name:'기체 없이 새 미션 + 기체 종류',variants:['막 만듦','AP 멀티콥터','AP 비행기','AP VTOL','AP 기타','PX4 멀티콥터','PX4 비행기','PX4 VTOL'],note:'막 만듦: 이륙 + 끝나면 두 줄뿐이고 홈 자리를 몰라 지도에 아무것도 없고 띠의 거리도 비어 있음 → 지도를 누르면 점이 생기고 홈 H는 첫 점 30 m 북쪽(끌어서 옮길 수 있음). 종류를 바꾸면 이륙 줄·끝나면 줄이 그 종류에 맞게 바뀜(되돌리기 한 걸음).',
- load(v){const K=[['ap','mc'],['ap','mc'],['ap','fw'],['ap','vt'],['ap','o'],['px4','mc'],['px4','fw'],['px4','vt']][v];ED.kind={fw:K[0],cls:K[1]};if(v){ED.plannedHome={...HOME};}newMission(true);if(v){const r=missionRows(ED.entries,0),pts=three();ED.entries.splice(r.lo,0,...pts);ED.sel=pts[1].id;fit();}else view.zoom=16;}},
+ load(v){const K=[['ap','mc'],['ap','mc'],['ap','fw'],['ap','vt'],['ap','o'],['px4','mc'],['px4','fw'],['px4','vt']][v];ED.kind={fw:K[0],cls:K[1]};if(v){ED.plannedHome={...HOME};}newMission();if(v){const r=missionRows(ED.entries,0),pts=three();ED.entries.splice(r.lo,0,...pts);ED.sel=pts[1].id;fit();}else view.zoom=16;}},
 {name:'편집: 점 6개(2D)',note:'지도 누르기 = 고른 점 다음에 추가, 표식 끌기 = 옮기기, 선 가운데 + 누르기·끌기 = 끼워 넣기, Delete = 지우기, Ctrl+Z / Ctrl+Y, Esc = 편집 끝. 목록 줄의 위·아래·삭제, 고도·대기 시간·모든 웨이포인트에 적용, 끝나면 고르기가 모두 동작해요. 이륙 표식 1의 고도 글은 왼쪽이고 번호 원은 홈 자리라 주황 테두리.',load(){ED.plannedHome={...HOME};draft(six(),{edit:true,sel:3,file:SAVED[0][U.lang==='ko'?1:0]});fit();}},
 {name:'편집: 점 6개(3D 45°)',note:'장면 3과 같은 조작. 표식은 고도 기둥 꼭대기에 있고, 누르기·끌기는 땅 점을 옮겨요. 오른쪽 단추로 위아래 끌면 기울기 30~60°.',load(){ED.plannedHome={...HOME};draft(six(),{edit:true,sel:3,file:SAVED[0][U.lang==='ko'?1:0]});fit();view.tilt=45;view.zoom-=.15;}},
 {name:'기체 연결, 목록 받음, 같음',note:'연결하면 기체 미션을 스스로 읽어 초안으로 가져와요(초안이 비었거나 바꾸지 않았을 때). 실선 하나, 탭 줄 "기체와 같음", 미션 시작을 누를 수 있음.',load(){vehicle({},six());adopt();fit();}},
@@ -738,7 +738,7 @@ const SCENES=[
   if(v===7){Object.assign(ED.entries[7],{cmd:85,frame:3,alt:0,own:false});relation();s.state='Reading';s.from='Mixed';s.job={kind:'Download',auto:true,done:3,total:8,step:'j2',eta:2};outcome('Upload','Failed',L('er17',4));}
   if(v===8){fit();model();vehicleGone(L('o6')+'. '+L('er2'));toast(L('o6')+'. '+L('er2'),true);}
   fit();}},
-{name:'시작 준비, 길게 누르기',note:'미션 시작을 1.5초 누르면 시동·이륙하고 미션을 날아요(흉내, 빠르게). 누르는 동안 아래에 진행선, 떼면 취소.',load(){vehicle({},six());adopt();fit();}},
+{name:'시작 준비, 길게 누르기',note:'미션 시작을 1.5초 누르면 시동·이륙하고 미션을 날아요(흉내, 빠르게). 누르는 동안 빨간 외곽선이 왼쪽부터 차고, 떼면 취소.',load(){vehicle({},six());adopt();fit();}},
 {name:'비행 중',note:'"미션 진행 중"(흐림), "WP 4 / 8", 지금 항목 초록, 지난 구간 옅게. 일시정지를 1.5초 누르면 장면 11. 3D 단추도 눌러 보세요.',load(){vehicle({},six());adopt();fit();flying(4,.35);ED.sel=ED.entries[4].id;SIM={on:true};}},
 {name:'일시정지',variants:['이어가기','여기부터','MIS_RESTART(VTOL)','끊겼다 이어져 받는 중'],note:'상단바 이어가기(길게 누름). 목록에서 줄을 고르면 "길게 눌러 여기부터". VTOL이고 MIS_RESTART가 1이면 이어가기가 흐림. 끊겼다 이어져 받는 중: 초안을 바꿔 이어가기가 흐려도, 받기가 끝나기 전에 미션 ▾ → 기체에서 받기를 누르면 곧바로 이어가기가 됨.',load(v){vehicle({},six());adopt();fit();flying(4,.6);V.mode='BRAKE';ED.sel=v?ED.entries[5].id:0;SIM={on:false};
   if(v===2){V.cls='vt';V.mode='LOITER';V.params.MIS_RESTART=1;const l=V.svc.list;l[0].cmd=84;l[7]=Object.assign(endEntry(85,'vt',HOME),{fromVehicle:true});adopt();ED.sel=0;UI.forceTip='#startAnchor';}

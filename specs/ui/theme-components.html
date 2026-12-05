@@ -91,8 +91,8 @@ h2.sec{font-size:15px;margin:28px 0 8px;color:#111827}
 .btn[disabled]{background:var(--surfaceAlt);color:var(--inkDisabled);border-color:var(--line);cursor:not-allowed}
 .btn.focus{outline:2px solid var(--focus);outline-offset:2px}
 .ibtn{width:30px;height:30px;border-radius:var(--radiusMedium);display:inline-grid;place-items:center;border:1px solid var(--line);background:var(--surfaceAlt);color:var(--ink)}
-.hold{position:relative;overflow:hidden;width:180px;text-align:center;border-radius:var(--radiusMedium);padding:7px;background:var(--dangerSoft);color:var(--danger);border:1px solid var(--danger);font-weight:600}
-.hold i{position:absolute;left:0;top:0;bottom:0;width:58%;background:var(--danger);opacity:.25}
+.hold{position:relative;width:180px;text-align:center;border-radius:var(--radiusMedium);padding:7px;background:var(--dangerSoft);color:var(--danger);border:1px solid var(--line);font-weight:600}
+.hold i{position:absolute;left:-1px;top:-1px;right:-1px;bottom:-1px;border:2px solid var(--danger);border-radius:var(--radiusMedium);clip-path:inset(0 42% 0 0)}
 .pill{border-radius:999px;padding:4px 12px;border:1px solid var(--lineStrong);color:var(--ink);background:transparent}
 .pill.on{background:var(--accent);border-color:var(--accent);color:var(--accentInk)}
 .pg{display:inline-flex;border:1px solid var(--lineStrong);border-radius:999px;overflow:hidden}

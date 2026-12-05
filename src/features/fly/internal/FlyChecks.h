@@ -1,3 +1,4 @@
+// [0.8.0 2.9] specs/features/0.8.0-addon-code.md
 // [0.7.0 3.10] specs/features/0.7.0-mission-code.md
 // [0.7.0 2.5 B1] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.11.3 T9] specs/features/0.6.0-fly.md
@@ -30,12 +31,6 @@ struct FlyInputs {
  * 실패: 없어요.
  */
 FlyReadiness readinessOf(const FlyInputs& in);
-/** 모드 창에서 그 모드를 고를 수 있는지 정해요(결정 5).
- * 입력: 모드 mode와 착륙 상태 landedState예요.
- * 출력: 스틱을 따르는 모드가 아니거나 땅(1)이면 참이에요. 모름은 공중처럼 봐요.
- * 실패: 없어요.
- */
-bool modeChoosable(const kgc::vehicle::firmware::FlightMode& mode, int landedState);
 /** 단계 실행기의 오류를 비행 오류로 바꿔요.
  * 입력: 단계 오류 error예요.
  * 출력: 같은 이름의 FlyError예요(열 이름을 하나씩).

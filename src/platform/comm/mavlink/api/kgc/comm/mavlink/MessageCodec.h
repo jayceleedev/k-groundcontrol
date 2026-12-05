@@ -5,7 +5,9 @@
 #include <QByteArrayView>
 #include <QList>
 #include <QVariantMap>
+#include <array>
 #include <cstdint>
+#include <expected>
 namespace kgc::comm::mavlink {
 /** 메시지 필드 하나의 선 위 형이에요. 차례는 MAVLink의 형 번호와 같아요.
  * 입력: 없어요.
@@ -62,4 +64,51 @@ const MessageInfo* messageInfo(QByteArrayView name);    // 이름이 정확히 �
  * 실패: 없어요.
  */
 QVariantMap decodeMessage(const MessageInfo& info, const mavlink_message_t& message);
+/** 앱이 넘긴 값을 페이로드에 쓰지 못한 까닭이에요(이름이 …Error가 아닌 것은 오류 열거가 Errors.h에만 있어서예요).
+ * 입력: 없어요.
+ * 출력: 모르는 필드 UnknownField, 수로 읽히지 않음 NotANumber, 정수 칸의 소수·NaN·무한대 NotInteger, 형의 범위 밖 OutOfRange,
+ *       char 배열보다 긴 글 TooLong, 칸 수보다 많은 배열 TooManyItems예요.
+ * 실패: 없어요.
+ */
+enum class EncodeFault : std::uint8_t { UnknownField, NotANumber, NotInteger, OutOfRange, TooLong, TooManyItems };
+/** 싸기가 처음 실패한 자리예요.
+ * 입력: 없어요. encodePayload가 채워요.
+ * 출력: 까닭 fault와 그 필드 이름 field(배열 칸이면 "data[2]", 모르는 필드면 받은 열쇠 그대로)예요.
+ * 실패: 없어요.
+ */
+struct EncodeFailure {
+    EncodeFault fault = EncodeFault::UnknownField;
+    QByteArray field;   // 필드 이름, 배열 칸이면 "data[2]"
+};
+/** 선 위 차례로 쓴 페이로드예요. 쓰지 않은 바이트는 0이에요.
+ * 입력: 없어요. encodePayload가 채우고 setTargets가 대상 칸을 고쳐요.
+ * 출력: 가장 긴 MAVLink 페이로드만큼의 바이트 bytes예요.
+ * 실패: 없어요.
+ */
+struct Payload {
+    std::array<std::uint8_t, MAVLINK_MAX_PAYLOAD_LEN> bytes{};
+};
+/** 필드 이름 → 값을 고정 방언의 페이로드로 싸요.
+ * 입력: 메시지 정보 info와 필드 이름 → 값 fields예요. 값은 JS가 넘기는 꼴(int·double·QString·qlonglong·qulonglong·QByteArray·QVariantList)이에요.
+ * 출력: 모두 0인 페이로드에 받은 필드만 쓴 것이에요. 빠진 필드(확장 포함)는 0이에요. 8~32비트 정수는 숫자 글("176")도 받고,
+ *       64비트 정수는 정수 형과 10진 글을 정확히 읽어요. float는 NaN·무한대를 그대로 쓰고, char 배열은 UTF-8 바이트(꽉 차면 NUL 없음)예요.
+ * 실패: 열쇠를 이름의 사전 순으로 보고 첫 실패를 EncodeFailure로 돌려줘요. 숫자가 아니면 NotANumber, 정수 칸에 소수·NaN·무한대면
+ *       NotInteger, 형의 범위 밖(float는 유한한 FLT_MAX 넘음, 64비트 정수의 수는 절댓값 2^53 넘음)이면 OutOfRange,
+ *       char 배열보다 긴 UTF-8이면 TooLong, 칸 수보다 많은 배열이면 TooManyItems예요. 배열이 아닌 값을 숫자 배열에 주면 NotANumber예요.
+ */
+std::expected<Payload, EncodeFailure> encodePayload(const MessageInfo& info, const QVariantMap& fields);
+/** 페이로드의 대상 시스템·컴포넌트 칸을 채워요.
+ * 입력: 메시지 정보 info, 고칠 payload, 대상 시스템 system과 컴포넌트 component예요.
+ * 출력: target_system·target_component 칸이 있는 것만 써요.
+ * 실패: 없어요. 그 칸이 없는 메시지는 건너뛰어요.
+ */
+void setTargets(const MessageInfo& info, Payload& payload, std::uint8_t system, std::uint8_t component);   // 없는 필드는 건너뜀
+/** 페이로드를 보낼 수 있는 MAVLink 2 메시지로 마무리해요.
+ * 입력: 메시지 정보 info, 페이로드 payload, 보내는 쪽 sourceSystem·sourceComponent와 채널 channel이에요.
+ * 출력: out을 비우고 maxLength바이트와 번호를 둔 뒤 mavlink_finalize_message_chan으로 끝의 0을 잘라(적어도 1바이트) 그 채널의 순번과
+ *       CRC를 넣어요. 같은 순번이면 생성 함수 mavlink_msg_*_pack_chan이 만든 프레임과 바이트까지 같아요.
+ * 실패: 없어요.
+ */
+void finalizeMessage(const MessageInfo& info, const Payload& payload, std::uint8_t sourceSystem,
+                     std::uint8_t sourceComponent, std::uint8_t channel, mavlink_message_t& out);   // mavlink_finalize_message_chan
 }

@@ -1,3 +1,4 @@
+// [0.8.0 2.11] specs/features/0.8.0-addon-code.md
 // [0.3.0 5.5 6.8-1] specs/features/0.3.0-params.md
 #pragma once
 #include <kgc/app/errors/Result.h>
@@ -9,6 +10,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QStringList>
+#include <functional>
 namespace kgc::app::net { class Http; }
 namespace kgc::vehicle::command { struct CommandResult; }
 namespace kgc::app::scheduler { class Timeout; }
@@ -53,7 +55,7 @@ public:
                  kgc::app::net::Http& http, ParamRebootReconnect& reconnect, QObject* parent);
 /** 진행 중인 작업을 끝내고 사라져요.
  * 입력: 없어요.
- * 출력: 살아 있는 Job을 Timeout으로 끝내 finished를 한 번 내요. 다시 받기 예약은 지워요.
+ * 출력: 살아 있는 Job(패널의 것과 한 개 쓰기의 것)을 Timeout으로 끝내 finished를 한 번 내요. 다시 받기와 미룬 쓰기 예약은 지워요.
  * 실패: 없어요. 부모 Vehicle은 이미 정리 중이라 건드리지 않아요.
  */
     ~ParamService() override;
@@ -134,13 +136,30 @@ public:
     kgc::vehicle::safety::Decision writeDecision() const;
 /** 대기값을 FC에 써요.
  * 입력: 없어요.
- * 출력: 끝나면 writeFinished를 내요.
+ * 출력: 끝나면 writeFinished를 내요. 플러그인의 한 개 쓰기가 도는 동안은 시작하지 않고 미뤄요(여러 번 불러도 한 번, 그동안
+ *       writeFinished 없음). 그것이 끝나면(그때 내려받기가 돌면 그 내려받기가 끝나면) writeDecision()을 다시 봐서 Allow면 시작하고,
+ *       아니면 시작하지 않고 writeFinished(0, 대기값이 있는 이름들)을 내요(대기값은 남아요).
  * 실패: 백업 실패와 시동 중단은 Job 실패로, 줄 실패는 writeFinished의 failed로 알려요.
  * 흐름:
  * 1. 전체 값을 paramsBackups에 백업해요.
  * 2. ParamWrite::start — 이름순으로 PARAM_SET을 보내고 돌아온 값을 확인해요.
  */
     void writePending();
+/** 플러그인의 파라미터 한 개를 패널의 쓰기와 따로 FC에 써요.
+ * 입력: 이름 name, 값 value, done을 부를 문맥 context, 끝 done이에요. 시동 판정(ParamSingle이 Allow일 때만)은 부르는 쪽이 해요.
+ * 출력: 끝에 done을 이벤트 고리로 한 번 불러요(돌아온 값이 맞으면 성공). 패널의 Job·대기값·백업과 따로이고, 같은 값이어도 보내며,
+ *       writeFinished를 내지 않아요. 재부팅이 필요한 값이면 rebootNeeded를 켜요.
+ * 실패: 거절이면 아무것도 보내지 않고 done(그 오류) — 패널 Job·재부팅(명령을 보낸 때부터 거절 답이나 링크 복귀까지)·다른 한 개 쓰기·
+ *       그 이름의 대기값이면 Busy, 그다음 NotFound·ReadOnly·NotANumber·NotInteger·TypeLimit이에요(singleWriteRefusal).
+ *       돌아온 값이 맞지 않거나 응답이 없거나 기체 송신이 사라지면 Timeout이에요.
+ *       context가 지워졌으면 done을 부르지 않아요.
+ * 흐름:
+ * 1. singleWriteRefusal — 패널 작업·대기값·이름·읽기 전용·값을 봐요.
+ * 2. 비공개 Job(ParamSingle)을 만들고 ParamWrite::start(둘째 쓰기) — PARAM_SET을 보내고 돌아온 값을 확인해요.
+ * 3. ParamWrite::ended — done을 부르고, 그동안 미룬 패널의 쓰기가 있으면 writeDecision()을 다시 봐요(그때 내려받기가 돌면 그 끝에).
+ */
+    void writeSingle(const QString& name, double value, QObject* context,
+                     std::function<void(kgc::app::errors::Result<void> result)> done);   // [0.8.1]
 /** FC 값을 파일로 저장해요.
  * 입력: 저장할 경로 path예요.
  * 출력: 성공 결과예요.
@@ -162,7 +181,8 @@ public:
 /** FC를 재부팅해요.
  * 입력: 없어요.
  * 출력: rebootFinished를 내요.
- * 실패: Job이 있으면 Busy, 시동 중이면 Armed, 거부 ACK나 링크 없음이면 RebootRefused예요.
+ * 실패: Job이 있거나 플러그인의 한 개 쓰기가 돌거나 앞 재부팅이 끝나지 않았으면(답을 기다리거나, 보낸 뒤 링크가 끊겼다 돌아오기 전)
+ *       Busy, 시동 중이면 Armed, 거부 ACK나 링크 없음이면 RebootRefused예요.
  */
     void reboot();
 signals:
@@ -195,6 +215,7 @@ private:
     void startMetadata();
     void linkUpdated();
     void rebootAnswered(const kgc::vehicle::command::CommandResult& result);
+    void resumeDeferredWrite();
     void setDownloadState(DownloadState state);
     void setMetadataState(MetadataState state);
     void setRebootNeeded(bool value);
@@ -204,6 +225,9 @@ private:
     Params* params_;
     ParamDownload* download_;
     ParamWrite* write_;
+    ParamWrite* single_;   // [0.8.1] writeSingle의 둘째 ParamWrite(패널의 write_와 따로)
+    QPointer<kgc::app::job::Job> singleJob_;   // [0.8.1] 도는 한 개 쓰기의 비공개 Job, 없으면 빔
+    bool writeDeferred_ = false;               // [0.8.1] 한 개 쓰기 동안 writePending이 불림(규칙 7)
     ParamMetadataLoader* metadata_;
     ParamRebootReconnect& reconnect_;
     kgc::app::scheduler::Timeout* regroupTimer_;
@@ -212,6 +236,7 @@ private:
     MetadataState metadataState_ = MetadataState::None;
     bool rebootNeeded_ = false;
     bool rebootSent_ = false;
+    bool rebootBusy_ = false;   // 재부팅 명령을 보낸 때부터 참, 거절·사라진 답이나 링크 복귀 때 거짓(한 개 쓰기의 panelJob, reboot의 Busy)
     bool refreshDeferred_ = false;
     bool regroupPending_ = false;
     bool metadataStarted_ = false;

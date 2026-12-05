@@ -1,3 +1,4 @@
+// [0.8.0 2.12] specs/features/0.8.0-addon-code.md
 // [0.7.0 2.4 T1] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.11.5] specs/features/0.6.0-fly.md
 #include <kgc/vehicle/command/StepRunner.h>
@@ -28,6 +29,8 @@ struct StepRunner::Private {
     Timeout* graceTimer;
     int run = 0;
     bool active = false;
+    // 플러그인의 모드 바꾸기처럼 앱의 실행에 지는 실행이에요. busy를 켜지 않아요.
+    bool yielding = false;
     // busyChanged로 마지막에 알린 값이에요.
     bool announced = false;
     QList<CommandStep> steps = {};
@@ -44,8 +47,9 @@ struct StepRunner::Private {
 
     void announce()
     {
-        if (active == announced) return;
-        announced = active;
+        const bool now = active && !yielding;
+        if (now == announced) return;
+        announced = now;
         emit owner->busyChanged();
     }
     void sendStep()
@@ -54,6 +58,8 @@ struct StepRunner::Private {
         CommandOptions options;
         options.kind = outboundKindOf(step);
         options.preempt = preempt && index == 0;
+        // 밀린 양보 단계가 앱의 첫 단계를 붙잡는 시간을 한 번의 ACK 대기(1.2초)로 줄여요.
+        if (yielding) options.retries = 0;
         // 끝난 실행의 늦은 응답은 실행 번호가 달라 버려요.
         auto answered = [this, current = run](CommandResult result) { if (current == run && active) receive(result); };
         // 문맥은 늘 이 실행기예요. 끼어들기는 같은 문맥으로 줄 선 명령만 지워요(0.6.0 §5.3).
@@ -155,11 +161,16 @@ StepRunner::StepRunner(CommandQueue& queue, VehicleStates& states, QObject* pare
     connect(d_->graceTimer, &Timeout::expired, this, [this] { d_->listening = false; });
 }
 StepRunner::~StepRunner() = default;
-bool StepRunner::busy() const { return d_->active; }
-void StepRunner::start(QList<CommandStep> steps, bool preempt, QObject* context, Done done, Late late)
+bool StepRunner::busy() const { return d_->active && !d_->yielding; }
+bool StepRunner::running() const { return d_->active; }
+void StepRunner::start(QList<CommandStep> steps, bool preempt, QObject* context, Done done, Late late, bool yielding)
 {
+    const bool wasYielding = d_->active && d_->yielding;
     // 남은 실행은 밀린 것으로 먼저 끝내요(시동 끄기·비상 정지가 이렇게 불러요).
     if (d_->active) d_->end(std::unexpected(make(StepError::Preempted)));
+    // 밀린 양보 실행의 단계가 아직 줄에 있으면 빼요. 앱의 동작이 시작된 뒤에 플러그인의 모드 명령이 나가지 않게요.
+    if (wasYielding) d_->queue.withdraw(this);
+    d_->yielding = yielding;
     d_->listening = false;
     d_->graceTimer->stop();
     ++d_->run;

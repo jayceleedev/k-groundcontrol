@@ -1,3 +1,4 @@
+// [0.8.0 2.9 B3] specs/features/0.8.0-addon-code.md
 // [0.7.0 3.10] specs/features/0.7.0-mission-code.md
 // [0.7.0 7.1.3 B1] specs/features/0.7.0-mission-code.md
 // [0.6.0 T9] specs/features/0.6.0-fly.md
@@ -10,6 +11,7 @@
 using namespace kgc::fly;
 using kgc::vehicle::firmware::FirmwarePluginFactory;
 using kgc::vehicle::firmware::FlightMode;
+using kgc::vehicle::firmware::modeChoosable;
 using kgc::vehicle::firmware::TakeoffKind;
 using kgc::vehicle::firmware::VehicleClass;
 using kgc::vehicle::states::VehicleMessage;

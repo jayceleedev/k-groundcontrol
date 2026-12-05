@@ -1,3 +1,4 @@
+// [0.8.0 2.9] specs/features/0.8.0-addon-code.md
 // [0.1.0] specs/features/0.1.0-link.md
 // [0.7.0 3.4 3.10 T3] specs/features/0.7.0-mission-code.md
 // [0.7.0 2.4] specs/features/0.7.0-mission-code.md
@@ -112,6 +113,12 @@ struct LoiterCircle { bool show = false; double radiusM = 0.0; bool clockwise = 
  * 실패: 없어요.
  */
 VehicleClass vehicleClassOf(int mavType, int vtolState);
+/** 모드 창에서 그 모드를 고를 수 있는지 정해요(fly에서 옮겨 와 addon의 모드 바꾸기도 같은 규칙을 써요).
+ * 입력: 모드 mode와 착륙 상태 landedState(MAVLink 값, 모름 -1)예요.
+ * 출력: 스틱을 따르는 모드가 아니거나 땅(1)이면 참이에요. 모름은 공중처럼 봐요.
+ * 실패: 없어요.
+ */
+bool modeChoosable(const FlightMode& mode, int landedState);   // [0.8.1] fly의 FlyChecks에서 옮김: 스틱을 따르는 모드가 아니거나 땅(1)이면 참
 /** 기체가 지금 나는 모양을 정해요.
  * 입력: 기체 종류 vehicleClass와 vtol_state vtolState예요.
  * 출력: FixedWing은 Forward, Vtol은 vtolState가 4(고정익)나 1(고정익으로 전환 중)이면 Forward 아니면 Hover, 그 밖은 Hover예요.

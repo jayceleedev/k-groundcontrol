@@ -1,3 +1,4 @@
+// [0.8.0 2.12] specs/features/0.8.0-addon-code.md
 // [0.7.0 2.4 T1] specs/features/0.7.0-mission-code.md
 #pragma once
 #include <kgc/app/errors/Result.h>
@@ -42,23 +43,38 @@ public:
  * 실패: 없어요.
  */
     ~StepRunner() override;
-/** 실행 중인지 읽어요. 입력: 없어요. 출력: 끝나지 않은 실행이 있으면 참이에요. 실패: 없어요. */
-    bool busy() const;
+/** 앱의 실행(비행 단추·미션)이 도는지 읽어요.
+ * 입력: 없어요.
+ * 출력: 앱의 실행(양보 실행이 아닌 것)이 끝나지 않았으면 참이고, 플러그인의 양보 실행만 돌 때는 거짓이에요. busyChanged가 따라와요.
+ * 실패: 없어요.
+ */
+    bool busy() const;      // 양보 실행이 아닌, 끝나지 않은 실행이 있음(fly·mission에는 뜻이 같음); busyChanged가 따름
+/** 어떤 실행이든 도는지 읽어요.
+ * 입력: 없어요.
+ * 출력: 양보 실행을 포함해 끝나지 않은 실행이 있으면 참이에요. 이것이 참이면 부르는 쪽은 양보 실행을 시작하지 않아요.
+ * 실패: 없어요.
+ */
+    bool running() const;   // [0.8.1] 어떤 실행이든 끝나지 않은 것이 있음
 /** 단계 목록 실행을 시작해요.
- * 입력: 단계 steps, 첫 단계를 큐에 끼어들어 보낼지 preempt, done과 late를 부를지 정하는 문맥 context, 끝 done, 늦은 이유 late예요.
+ * 입력: 단계 steps, 첫 단계를 큐에 끼어들어 보낼지 preempt, done과 late를 부를지 정하는 문맥 context, 끝 done, 늦은 이유 late,
+ *       양보 실행인지 yielding(플러그인의 모드 바꾸기; 기본 거짓)이에요.
  * 출력: 끝에 done을 한 번 불러요. 목록이 비면 이 함수 안에서 done(성공, 빈 글)이고 아무것도 보내지 않아요.
+ *       양보 실행은 busy()를 켜지 않고 busyChanged를 내지 않으며(running()만 참), 단계를 재시도 없이 한 번 보내요.
  * 실패: 단계 결과는 done의 StepError로 알려요. context가 nullptr이거나 지워졌으면 done도 late도 부르지 않지만 실행은 끝까지 가요.
  * 흐름:
  * 1. 남은 실행이 있으면 이 함수 안에서 먼저 done(Preempted, 빈 글)으로 끝내고, 늦은 이유 듣기도 멈춰요.
- * 2. CommandQueue::send — 단계 하나를 COMMAND_LONG이나 COMMAND_INT로 보내요(첫 단계만 preempt, 큐에 넘기는 문맥은 이 실행기).
+ *    그것이 양보 실행이었으면 CommandQueue::withdraw — 아직 줄에 서 있는 그 단계를 빼서, 앱의 동작이 시작된 뒤에 나가지 않게 해요.
+ * 2. CommandQueue::send — 단계 하나를 COMMAND_LONG이나 COMMAND_INT로 보내요(첫 단계만 preempt, 큐에 넘기는 문맥은 이 실행기;
+ *    양보 실행의 단계는 retries 0).
  * 3. ACK ACCEPTED면 HEARTBEAT 모드·시동 확인을 3초 기다리고, 맞으면 다음 단계로 가요. 다른 ACK는 곧바로 그 오류로 끝나요.
  *    시동 끄기 단계(confirmArmed 거짓)는 거부 ACK에도 확인을 기다리고, 시간이 다 되면 그 ACK의 오류로 끝나요.
- * 4. 마지막 단계가 끝나거나 실패하면 done을 부르고 busyChanged를 내요.
+ * 4. 마지막 단계가 끝나거나 실패하면 done을 부르고 busyChanged를 내요(양보 실행은 내지 않아요).
  * 5. Preempted가 아닌 실패가 빈 이유로 끝났으면 1초 더 듣고, 온 첫 까닭 글을 late로 알려요.
  */
-    void start(QList<kgc::vehicle::firmware::CommandStep> steps, bool preempt, QObject* context, Done done, Late late = {});
+    void start(QList<kgc::vehicle::firmware::CommandStep> steps, bool preempt, QObject* context, Done done, Late late = {},
+               bool yielding = false);   // [0.8.1] yielding: 플러그인의 모드 바꾸기
 signals:
-/** busy()가 바뀌었음을 알려요. 입력: 없어요. 출력: start의 끝(참)과 실행이 끝나 done을 부른 다음(거짓)에 값이 바뀔 때만 와요. 실패: 없어요. */
+/** busy()가 바뀌었음을 알려요. 입력: 없어요. 출력: start의 끝(참)과 실행이 끝나 done을 부른 다음(거짓)에 값이 바뀔 때만 와요(양보 실행은 바꾸지 않아요). 실패: 없어요. */
     void busyChanged();
 private:
     struct Private;

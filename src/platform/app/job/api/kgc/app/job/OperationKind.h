@@ -1,3 +1,4 @@
+// [0.8.0 2.10] specs/features/0.8.0-addon-code.md
 // [0.7.0 2.1 B4] specs/features/0.7.0-mission-code.md
 // [0.5.0 S4] specs/features/0.5.0-map.md
 // [0.2.0 T2 T5] specs/features/0.2.0-fcflash.md
@@ -13,6 +14,7 @@ enum class OperationKind {
     LayoutWrite, MotorTest,
     ParamSingle, Tuning, Autotune,
     TrackerConfig, TrackerCalib, TrackerManual,
-    FlyAction, MissionStartStop, Read, MapDownload, MissionWrite
+    FlyAction, MissionStartStop, Read, MapDownload, MissionWrite,
+    AddonCommand   // [0.8.1] 플러그인의 명령·원시 메시지 — Allow
 };
 }

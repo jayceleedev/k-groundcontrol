@@ -1,3 +1,4 @@
+// [0.8.0 2.11 T23] specs/features/0.8.0-addon-code.md
 // [0.3.0 6.4 6.8 6.8-1 T2] specs/features/0.3.0-params.md
 #include "ParamValue.h"
 #include "Constants.h"
@@ -99,6 +100,16 @@ bool sameValue(double a, double b, std::uint8_t type)
     if (first == second) return true;
     if (std::isnan(first) || std::isnan(second)) return false;
     return std::abs(floatOrder(first) - floatOrder(second)) <= kParamFloatUlps;
+}
+std::optional<ParamError> singleWriteRefusal(const SingleWriteFacts& facts, double value)
+{
+    // 패널의 작업이나 대기값과 겹치면 이름을 보기 전에 거절해요. 두 쓰기가 같은 이름의 메아리에 서로 다시 보내지 않게요.
+    if (facts.panelJob || facts.singleRunning || facts.pending) return ParamError::Busy;
+    if (!facts.known) return ParamError::NotFound;
+    if (facts.readOnly) return ParamError::ReadOnly;
+    if (!std::isfinite(value)) return ParamError::NotANumber;
+    if (const auto checked = validateForType(value, facts.type); !checked) return static_cast<ParamError>(checked.error().code);
+    return std::nullopt;
 }
 int typeBits(std::uint8_t type)
 {

@@ -1,3 +1,4 @@
+// [0.8.0 2.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 2.5.1] specs/features/0.8.0-addon-code.md
 // [0.7.0 2.5] specs/features/0.7.0-mission-code.md
 // [0.6.1 5.12 T8] specs/features/0.6.1-map-tilt.md
@@ -6,12 +7,12 @@
 #include "FlyController.h"
 #include <kgc/ui/EngineGuard.h>
 #include "Constants.h"
-#include "FlyChecks.h"
 #include "FlyText.h"
 #include <kgc/app/geo/Geodesy.h>
 #include <kgc/app/units/Units.h>
 #include <kgc/fly/Errors.h>
 #include <kgc/safety/Settings.h>
+#include <kgc/vehicle/firmware/FirmwarePlugin.h>
 #include <kgc/vehicle/safety/GuidedLimits.h>
 #include <QCoreApplication>
 #include <algorithm>
@@ -157,7 +158,7 @@ QVariantList FlyController::modes() const
     const int landed = service_->vehicle().states()->flight().landedState;
     for (const auto& mode : service_->capabilities().modes)
         result.append(QVariantMap{{"customMode", static_cast<double>(mode.customMode)}, {"name", mode.name},
-                                  {"choosable", modeChoosable(mode, landed)}});
+                                  {"choosable", kgc::vehicle::firmware::modeChoosable(mode, landed)}});
     return result;
 }
 bool FlyController::armed() const { return service_ && service_->vehicle().states()->arming().armed; }

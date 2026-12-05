@@ -1,3 +1,4 @@
+// [0.8.0 2.12] specs/features/0.8.0-addon-code.md
 // [0.6.0 5.3 T1] specs/features/0.6.0-fly.md
 // [0.2.0 T6] specs/features/0.2.0-fcflash.md
 #pragma once
@@ -121,6 +122,18 @@ public:
  * 실패: 없어요.
  */
     void stop();
+/** COMMAND_LONG 하나를 줄 서지 않고 곧바로 한 번 보내요(앱이 끝날 때 플러그인이 바꾼 스트림 간격을 되돌리는 데만 써요).
+ * 입력: 명령 command(confirmation 0으로 나가요)와 송신 종류 kind예요.
+ * 출력: 송신 함수의 결과예요. ACK를 기다리지 않고 done도 없어요. 줄·타이머·기다리던 명령은 그대로예요.
+ * 실패: 큐가 멈췄으면 OutboundError::NoLink, 보낼 링크가 없으면 송신 함수의 오류예요.
+ */
+    kgc::app::errors::Result<void> sendNow(CommandLong command, kgc::vehicle::outbound::OutboundKind kind);   // [0.8.1] 줄 서지 않고 곧바로 한 번(confirmation 0), ACK·done 없음; 송신 결과(멈춘 큐는 NoLink)
+/** 줄에 선(아직 보내지 않은) 그 문맥의 명령을 빼요.
+ * 입력: 문맥 context예요. StepRunner가 앱의 실행에 밀린 양보 실행의 단계를 뺄 때 넘겨요.
+ * 출력: 빠진 명령마다 done에 Preempted를 넘기고, 나머지는 차례대로 남겨요. 보내고 기다리던 명령은 건드리지 않아요.
+ * 실패: 그 문맥의 명령이 없으면 아무 일도 하지 않아요.
+ */
+    void withdraw(QObject* context);   // [0.8.1] 줄에 선(아직 보내지 않은) 그 문맥의 명령을 Preempted로 끝냄
 private:
     struct Private;
     std::unique_ptr<Private> d_;

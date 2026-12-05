@@ -1,8 +1,10 @@
+// [0.8.0 2.12] specs/features/0.8.0-addon-code.md
 // [0.7.0 2.4] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.3 T1] specs/features/0.6.0-fly.md
 // [0.2.0 T6] specs/features/0.2.0-fcflash.md
 #include <kgc/vehicle/command/CommandQueue.h>
 #include <kgc/app/scheduler/Timeout.h>
+#include <kgc/vehicle/outbound/Errors.h>
 #include <QPointer>
 #include <deque>
 #include <variant>
@@ -154,5 +156,20 @@ void CommandQueue::stop()
     auto pending = std::move(d_->pending);
     d_->pending.clear();
     for (const auto& entry : pending) d_->deliver(entry, {{}, CommandFailure::Gone});
+}
+kgc::app::errors::Result<void> CommandQueue::sendNow(CommandLong command, kgc::vehicle::outbound::OutboundKind kind)
+{
+    // 앱이 끝나는 중에는 이벤트 고리가 멈춰 send의 줄이 나가지 않으므로 송신 함수를 곧바로 불러요.
+    if (d_->stopped) return std::unexpected(kgc::vehicle::outbound::make(kgc::vehicle::outbound::OutboundError::NoLink));
+    return d_->send(kind, packer(command, 0, static_cast<std::uint8_t>(d_->sysid)));
+}
+void CommandQueue::withdraw(QObject* context)
+{
+    std::deque<std::shared_ptr<Private::Entry>> kept;
+    for (auto& waiting : d_->pending) {
+        if (waiting->context == context) d_->deliver(waiting, {{}, CommandFailure::Preempted});
+        else kept.push_back(std::move(waiting));
+    }
+    d_->pending = std::move(kept);
 }
 }

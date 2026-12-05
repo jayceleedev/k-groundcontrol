@@ -1,3 +1,4 @@
+// [0.8.0 2.9] specs/features/0.8.0-addon-code.md
 // [0.7.0 2.5 B1] specs/features/0.7.0-mission-code.md
 // [0.6.0 §12 2] specs/features/0.6.0-fly.md
 // [0.6.0 5.11.7] specs/features/0.6.0-fly.md
@@ -136,7 +137,7 @@ void FlyService::setMode(std::uint32_t customMode)
     const auto caps = capabilities();
     const auto found = std::find_if(caps.modes.cbegin(), caps.modes.cend(),
                                     [customMode](const auto& mode) { return mode.customMode == customMode; });
-    if (found == caps.modes.cend() || !modeChoosable(*found, vehicle_.states()->flight().landedState)) {
+    if (found == caps.modes.cend() || !kgc::vehicle::firmware::modeChoosable(*found, vehicle_.states()->flight().landedState)) {
         finishLater(FlyActionKind::SetMode, make(FlyError::NotReady));
         return;
     }

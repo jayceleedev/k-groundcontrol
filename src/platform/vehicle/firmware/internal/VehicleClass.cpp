@@ -1,3 +1,4 @@
+// [0.8.0 2.9] specs/features/0.8.0-addon-code.md
 // [0.7.0 3.4 T3] specs/features/0.7.0-mission-code.md
 // [0.6.0 §12 1] specs/features/0.6.0-fly.md
 // [0.6.0 5.5 T5] specs/features/0.6.0-fly.md
@@ -37,6 +38,10 @@ VehicleClass vehicleClassOf(int mavType, int vtolState)
     if (isMulticopterType(mavType)) return VehicleClass::Multicopter;
     if (mavType <= MAV_TYPE_GENERIC) return VehicleClass::Unknown;
     return VehicleClass::Other;
+}
+bool modeChoosable(const FlightMode& mode, int landedState)
+{
+    return !mode.pilotControlled || landedState == 1;
 }
 int vehicleTypeOf(VehicleClass vehicleClass)
 {

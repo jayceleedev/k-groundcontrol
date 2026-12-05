@@ -1,3 +1,4 @@
+// [0.8.0 2.10] specs/features/0.8.0-addon-code.md
 // [0.7.0 2.1 B4] specs/features/0.7.0-mission-code.md
 // [0.5.0 S4 T11] specs/features/0.5.0-map.md
 // [0.2.0 T5] specs/features/0.2.0-fcflash.md
@@ -30,6 +31,7 @@ Decision decide(kgc::app::job::OperationKind kind, bool armed)
     case OperationKind::MissionStartStop:
     case OperationKind::Read:
     case OperationKind::MissionWrite:
+    case OperationKind::AddonCommand:
     // 기체와 무관한 작업이라 check를 부르지 않지만, 표를 빠짐없이 두려고 허용으로 둬요(BASE §9.2).
     case OperationKind::MapDownload: return Decision::Allow;
     }

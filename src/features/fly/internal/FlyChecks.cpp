@@ -1,3 +1,4 @@
+// [0.8.0 2.9] specs/features/0.8.0-addon-code.md
 // [0.7.0 3.10] specs/features/0.7.0-mission-code.md
 // [0.7.0 2.5 B1] specs/features/0.7.0-mission-code.md
 // [0.6.0 5.11.3 T9] specs/features/0.6.0-fly.md
@@ -26,10 +27,6 @@ FlyReadiness readinessOf(const FlyInputs& in)
     ready.setMode = known && !caps.modes.isEmpty() && !in.busy;
     ready.goTo = known && caps.goTo && in.armed && in.landedState == 2 && in.hasPosition && in.hasHome && !in.busy;
     return ready;
-}
-bool modeChoosable(const kgc::vehicle::firmware::FlightMode& mode, int landedState)
-{
-    return !mode.pilotControlled || landedState == 1;
 }
 FlyError flyErrorOf(kgc::vehicle::command::StepError error)
 {

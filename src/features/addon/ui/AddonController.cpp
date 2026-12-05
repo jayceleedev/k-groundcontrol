@@ -1,3 +1,4 @@
+// [0.8.0 5.8 5.9 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.4] specs/features/0.8.0-addon.md
 // [0.8.0 8.4] specs/features/0.8.0-addon-code.md
 #include "AddonController.h"
@@ -5,20 +6,27 @@
 #include "AddonListModel.h"
 #include "AddonLook.h"
 #include "Constants.h"
+#include "Events.h"
+#include "IconRaster.h"
 #include "Manifest.h"
 #include "PluginCatalog.h"
 #include "ProblemLog.h"
 #include "ProblemModel.h"
 #include <kgc/addon/Errors.h>
 #include <kgc/app/i18n/Translator.h>
+#include <kgc/app/log/Log.h>
 #include <kgc/app/paths/Paths.h>
+#include <kgc/app/scheduler/Timeout.h>
 #include <kgc/ui/EngineGuard.h>
 #include <QClipboard>
 #include <QCoreApplication>
 #include <QDesktopServices>
+#include <QDateTime>
 #include <QDir>
+#include <QGeoCoordinate>
 #include <QGuiApplication>
 #include <QUrl>
+#include <utility>
 namespace kgc::addon {
 namespace {
 constexpr ApiVersion kControllerApi{kApiMajor, kApiMinor};
@@ -51,6 +59,21 @@ AddonController::AddonController(AddonHost& host, kgc::app::i18n::Translator& tr
         emit detailsChanged();
         problems_->refresh();
     });
+    // 알림: 이름은 지금 언어의 제목이고 이름·글을 한 번에 채워요. 뜬 알림마다 로그 한 줄이에요(화면 컨트롤러의 유일한 로그).
+    connect(&host_, &AddonHost::notified, this, [this](const QString& name, const QString& text, const QString& level) {
+        const PluginRecord* record = host_.catalog().find(name);
+        const QString title = record && record->found.manifest ? textIn(record->found.manifest->name, translator_.language()) : QString();
+        emit pluginToast(pluginToastText(title.isEmpty() ? name : title, text), level);
+        KGC_LOG_INFO(kCategory, AddonEvent::PluginNotified, "Plugin notification: %1, %2, %3", name, level, text);
+    });
+    // 도형: 바뀐 플러그인을 적어 두고 100 ms 뒤 한 번 다시 만들어요. 차례가 바뀌면(▲▼) 읽지 않고 다시 늘어놓기만 해요.
+    shapesTimeout_ = new kgc::app::scheduler::Timeout(QStringLiteral("addonShapes"), this);
+    connect(shapesTimeout_, &kgc::app::scheduler::Timeout::expired, this, &AddonController::rebuildShapes);
+    connect(&host_, &AddonHost::shapesChanged, this, [this](const QString& name) {
+        shapesDirty_.insert(name);
+        shapesTouched(name);
+    });
+    connect(&host_, &AddonHost::catalogChanged, this, &AddonController::shapesTouched);
 }
 
 AddonController* AddonController::create(QQmlEngine* engine, QJSEngine*)
@@ -78,6 +101,14 @@ void AddonController::setExpandedId(const QString& id)
     emit expandedChanged();
     emit detailsChanged();
 }
+
+QVariantList AddonController::mapCircles() const { return circles_; }
+
+QVariantList AddonController::mapLines() const { return lines_; }
+
+QVariantList AddonController::mapPolygons() const { return polygons_; }
+
+QVariantList AddonController::mapMarkers() const { return markers_; }
 
 QVariantMap AddonController::details() const
 {
@@ -137,5 +168,76 @@ void AddonController::clearProblems(const QString& id) { recordWritten(host_.pro
 void AddonController::recordWritten(bool written)
 {
     if (!written) emit toast(errorText(make(AddonError::RecordFailed)));
+}
+
+void AddonController::shapesTouched(const QString&)
+{
+    if (shapesPending_) return;
+    shapesPending_ = true;
+    shapesTimeout_->start(kShapesPeriod);
+}
+
+void AddonController::rebuildShapes()
+{
+    shapesPending_ = false;
+    // 바뀐 플러그인만 다시 검사해요: 다른 플러그인이 바뀔 때마다 같은 문제를 다시 남기지 않게요. 문제는 한 번 읽기에 첫 하나예요.
+    for (const QString& name : std::exchange(shapesDirty_, {})) {
+        const QVariantList raw = host_.shapesOf(name);
+        const PluginRecord* record = host_.catalog().find(name);
+        if (raw.isEmpty() || !record) {
+            shapesKept_.remove(name);
+            continue;
+        }
+        // 폴더는 AddonHost가 그림 거부의 상대 경로를 셀 때와 같은 꼴(링크를 풀지 않은 절대 경로)로 줘요.
+        const ShapeSet set = parseShapes(raw, record->found.folder);
+        shapesKept_.insert(name, set.shapes);
+        for (const QString& text : set.problems) {
+            Problem problem;
+            problem.time = QDateTime::currentDateTime();
+            problem.lastTime = problem.time;
+            problem.version = record->found.manifest ? record->found.manifest->version : QString();
+            problem.app = QStringLiteral(KGC_VERSION);
+            problem.kind = QStringLiteral("runtime");
+            problem.text = text;
+            host_.problems().add(name, problem);
+        }
+    }
+    QVariantList circles, lines, polygons, markers;
+    for (const PluginRecord& record : host_.catalog().records()) {   // order.json 차례, 플러그인 안에서는 항목 차례
+        const QString name = record.found.folderName;
+        for (const Shape& shape : shapesKept_.value(name)) {
+            QVariantList& list = shape.kind == QLatin1StringView("circle")    ? circles
+                                 : shape.kind == QLatin1StringView("line")    ? lines
+                                 : shape.kind == QLatin1StringView("polygon") ? polygons
+                                                                              : markers;
+            list.append(shapeValue(name, shape));
+        }
+    }
+    circles_ = circles;
+    lines_ = lines;
+    polygons_ = polygons;
+    markers_ = markers;
+    emit mapShapesChanged();
+}
+
+QVariantMap AddonController::shapeValue(const QString& name, const Shape& shape)
+{
+    if (shape.kind == QLatin1StringView("marker")) {
+        // 플러그인의 SVG는 앱 UI 스레드에서 그리지 않아요: 일꾼이 그린 그림 주소이고, 아직 없거나 거부면 빈 주소(글만)예요.
+        const QUrl icon = shape.icon.isEmpty() ? QUrl() : host_.icons().markerUrl(name, shape.icon.toLocalFile());
+        return {{QStringLiteral("at"), QVariant::fromValue(shape.points.value(0))}, {QStringLiteral("icon"), icon},
+                {QStringLiteral("text"), shape.text}, {QStringLiteral("color"), shape.color}};
+    }
+    QVariantMap value{{QStringLiteral("color"), shape.color}, {QStringLiteral("width"), shape.width}};
+    if (shape.kind == QLatin1StringView("circle")) {
+        value.insert(QStringLiteral("center"), QVariant::fromValue(shape.points.value(0)));
+        value.insert(QStringLiteral("radiusM"), shape.radiusM);
+    } else {
+        QVariantList path;
+        for (const QGeoCoordinate& point : shape.points) path.append(QVariant::fromValue(point));
+        value.insert(QStringLiteral("path"), path);
+    }
+    if (shape.kind != QLatin1StringView("line")) value.insert(QStringLiteral("fill"), shape.fill);
+    return value;
 }
 }

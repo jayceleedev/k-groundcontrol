@@ -10,18 +10,19 @@
   Paths::plugins·pluginRecords, Timeout(app/scheduler), writeWhole(app/util), createQmlNetworkFactory(app/net), 로그(app/log, Qt 메시지 탭 LogSink::setQtMessageTap).
 주는 것(api/):
 - AddonError(1~11, 보내기 거절 20~32)·make·errorText(error, detail), ModuleId 116.
-- AddonDeps·AddonService(start·host·translator; 소멸자가 AddonHost::shutdown).
-- registerUi(UiRegistry&, AddonService&).
+- AddonDeps·AddonService(start·host·translator; 소멸자가 AddonHost::shutdown), registerUi(UiRegistry&, AddonService&).
 주는 것(QML Kgc.Addon):
 - 플러그인 엔진(플러그인 API 1.1): Addon 싱글턴(이름표 id·version·apiVersion·appApiVersion·folder·language, 기체 vehicles·activeVehicle·vehicle(sysid),
   자기 설정 setting·setSetting·removeSetting·settingKeys·settingChanged; 앱 엔진에서는 쓸 수 없음 — Qt의 "… returns a null pointer" 경고; C++만 close·closed),
   AddonVehicle(만들 수 없음: sysid·active·firmware·firmwareVersion·vehicleClass와 상태 여덟 묶음·components; [1.1] modes·paramsReady·param·paramChanged,
   보내기 setMode·sendCommand·sendRaw·writeParam — 결과 done은 늘 이벤트 고리에서, 멈춘 플러그인에는 부르지 않음),
-  MessageSubscription(만들 수 있음: name·sysid·compid·every·enabled, received; 앱 엔진에서는 구독하지 않음).
+  MessageSubscription(만들 수 있음: name·sysid·compid·every·enabled, received; 앱 엔진에서는 구독하지 않음), [1.1] Addon.notify(text, level — 플러그인마다 2초에 하나),
+  MapShapes(만들 수 있음, mapLayer 뿌리: shapes·shapesChanged; 앱 엔진에서는 아무도 읽지 않음).
 - 앱 엔진: AddonController(plugins·problems·appApiVersion·pluginsEnabled·pluginsLocked·expandedId·details, openFolder·reload·moveUp·moveDown·setOn·
-  copyProblems·clearProblems, toast; 플러그인 엔진에서는 쓸 수 없음 — Qt의 "… returns a null pointer" 경고가 그 플러그인의 문제이고,
+  copyProblems·clearProblems, toast, 지도의 mapCircles·mapLines·mapPolygons·mapMarkers(≤ 10 Hz)·mapShapesChanged·pluginToast(이름까지 채운 글, 수준);
+  플러그인 엔진에서는 쓸 수 없음 — Qt의 "… returns a null pointer" 경고가 그 플러그인의 문제이고,
   이름은 앱 값 없는 빈 객체), 공개 형 AddonSettingsSection(앱 설정 범주, reveal(id)),
-  내부 형 ui/AddonRow.qml·ui/AddonDetails.qml·ui/AddonPageHeader.qml·ui/AddonPageEmpty.qml.
+  내부 형 ui/AddonRow.qml·ui/AddonDetails.qml·ui/AddonPageHeader.qml·ui/AddonPageEmpty.qml·ui/AddonToastLayer.qml·ui/AddonShapesLayer.qml.
 - ui/의 모델: AddonListModel(앱 설정 줄, 차례 = 왼쪽 플러그인 쪽, 역할은 RowButtons 칸 이름), ProblemModel(펼친 줄의 문제, line = problemLine).
 주는 것(internal/, 순수 함수 — tests/가 include해요):
 - Manifest: parseManifest·relativePathAllowed·missingFile·textIn·manifestDetail(plugin.json 규칙, specs/formats/plugin.md). Versions: parseApiVersion·apiCompatible·parseVersion·newerVersion.
@@ -29,34 +30,32 @@
 - UrlPolicy: normalisedPath·urlVerdict·qmldirNamesReserved·blockedRedirect와 QQmlAbstractUrlInterceptor(막은 것은 qrc:/kgc-blocked/로, 막은 모듈의 qmldir는 qrc:/kgc-addon/blocked/qmldir로 돌려요).
 - WatchStep: watchStep·probeOrder·BusyMeter(멈춤 감시의 단계 판정). Coalescer: 메시지 구독의 최신 값 묶기(열쇠마다 50 ms)와 every 구독의 초당 한도(플러그인마다 50).
 - VehicleMaps: 상태 묶음 → 플러그인이 보는 맵(키는 표 그대로, 수는 double), componentsList, vehicleClassName, vehicleClassFor(종류 판정 5.2-3 하나, AddonVehicle·ModeGate가 씀). MessageJs: 푼 메시지 → JS 객체 {name, sysid, compid, time, fields}(수 배열은 진짜 JS 배열).
-- ProblemLimiter·ProblemLog: 10초 창 20개 제한, problems.json(200개), 문제 복사 글. SettingsStore: 플러그인 자기 설정 settings.json(256 열쇠, 64 KiB, 깊이 32).
-  RecordFile: 기록 파일의 판 읽기와 못 읽는 파일을 .unreadable로 비켜 두고 쓰기.
+- ProblemLimiter·ProblemLog: 10초 창 20개 제한, problems.json(200개), 문제 복사 글. SettingsStore: 플러그인 자기 설정 settings.json(256 열쇠, 64 KiB, 깊이 32). RecordFile: 기록 파일의 판 읽기와 못 읽는 파일을 .unreadable로 비켜 두고 쓰기.
 - WindowGuard(panelGuardAction), ShortcutMatch(shortcutDecision), ConsoleTap(pluginOfFile·LineLimiter)의 순수 판정.
-- AddonLook: entryLook·rowLook·rowButtons·reasonText·apiText·compatibilityText·problemLine(번역 문맥 "Addon"). PluginCatalog: 플러그인 기록 목록과 상태(changed·wasReset).
+- AddonLook: entryLook·rowLook·rowButtons·reasonText·apiText·compatibilityText·problemLine·pluginToastText(번역 문맥 "Addon"). PluginCatalog: 플러그인 기록 목록과 상태(changed·wasReset).
+- Shapes: parseShapes·shapeColourOk(지도 도형 넷 검사 — 플러그인마다 200개·5000점, 반지름 100 000 m·굵기 10 px, 색은 약속한 Theme 이름·#rrggbb·#aarrggbb, 표식 그림은 폴더 안 SVG, 빈 fill·icon은 없는 것과 같음; 문제는 한 번에 첫 하나).
 - CommandGate(parseCommand·commandVerdict·commandReason·commandRoute·commandKind·commandFrameBytes·commandStatus·ackMatches·sendRefusal; 고정 방언 MAV_CMD 201개,
-  거부 63개, 511 칸), RawGate(rawRule 14개·rawTarget·tunnelRefusal·rtcmFramesOk·RtcmAssembler·rawFrameBytes·encodeReason·ByteBudget),
-  ModeGate(modeRefusal·modeStatus), ParamGate(paramRefusal·paramStatus).
+  거부 63개, 511 칸), RawGate(rawRule 14개·rawTarget·tunnelRefusal·rtcmFramesOk·RtcmAssembler·rawFrameBytes·encodeReason·ByteBudget), ModeGate(modeRefusal·modeStatus), ParamGate(paramRefusal·paramStatus).
 엔진과 지휘(internal/):
 - AddonEngine: 플러그인마다 QQmlEngine 하나(import 경로, URL 가로채기, https만 통과하는 네트워크 공장, 부분 만들기·지우기, WorkerScript 찾기, 멈춤·붙잡기).
-- Watchdog: 감시 스레드와 두 작업(addonPulse 100 ms GUI, addonWatchdog 25 ms 감시 스레드). 사건 표시(noteDelivery)의 플러그인부터, 그다음 touch 차례로
-  끊어 보고, 표시가 남은 사건에서 끊을 수 없이 멈췄으면 멈춤이 끝난 뒤 그 플러그인을 멈춰요(uninterruptible).
+- Watchdog: 감시 스레드와 두 작업(addonPulse 100 ms GUI, addonWatchdog 25 ms 감시 스레드). 사건 표시(noteDelivery)의 플러그인부터, 그다음 touch 차례로 끊어 보고, 표시가 남은 사건에서 끊을 수 없이 멈췄으면 멈춤이 끝난 뒤 그 플러그인을 멈춰요(uninterruptible).
 - WindowGuard: 앱 전체 사건 거르개(플러그인을 켰을 때만). 사건마다 받는 플러그인을 감시에 알리고(G0), 플러그인 엔진의 창은 숨기고 그 플러그인을
   멈추며(G1), 누름 없이 초점을 가져간 패널 창은 셸 창에 돌려주고 그동안 셸 창의 초점 잃음을 삼키고 패널 창에 온 키를 셸 창으로 보내요(G2~G3b).
   모달은 곧바로 비모달로(G4), file: 처리기는 폴더만 열고 파일은 거부(G5, FileOpenRefused), qrc: 처리기는 가로채기가 막아 돌린 주소(blockedRedirect)를
   플랫폼에 넘기지 않고 버리고 다른 qrc: 주소는 앞처럼 넘겨요(G5), 초점 없는 플러그인 창으로 가는 단축키는 버려요(G6).
 - ShortcutMatch: Qt Quick의 단축키 판정을 감싸 플러그인 단축키는 그 패널 창에 초점이 있고 WindowShortcut일 때만(ensureShortcutMatch·dropShortcutMatch). ConsoleTap: Qt 메시지 탭. 플러그인 파일의 console.warn·error는 문제로, log·info·debug는 DEBUG PluginConsole(10초 20줄), 그 밖 Qt 메시지는 10초 50줄.
 - 프로세스 값 지킴(AddonHost): 앱 이름·판·조직·표시 이름과 쓸 수 있는 스타일 힌트 여섯은 되돌리고(AppIdentityRestored), 응용 글꼴은 지워요(PluginFontRemoved).
-- IconRaster: plugin.json icon SVG를 일꾼 스레드에서 48×48 그림으로(64 KiB, 200 ms 한도), 앱 엔진의 그림 공급자 addonIcon.
-- AddonHost: 기록 폴더 잠금(plugin-records/.lock), 시작·첫 맥박의 부분·다시 읽기·하나 다시 읽기·패널 열기·닫기·멈춤·붙잡기·끄기·켜기·끝.
-- MessageHub: 플러그인의 구독(플러그인마다 64개), 원하는 id만 한 번 풀기, 플러그인마다 Coalescer, 전달 작업 addonDelivery(50 ms GUI),
-  10초마다 버린 메시지 문제; 플러그인이 멈추면 forget.
+- IconRaster: plugin.json icon SVG와 [0.8.1] 도형 표식 SVG(markerUrl, 처음 쓸 때 일꾼, 다 그리면 markerReady)를 일꾼 스레드에서 48×48 그림으로(64 KiB, 200 ms 한도), 앱 엔진의 그림 공급자 addonIcon.
+- AddonHost: 기록 폴더 잠금(plugin-records/.lock), 시작·첫 맥박의 부분(background·mapLayer)·다시 읽기·하나 다시 읽기·패널 열기·닫기·멈춤·붙잡기·끄기·켜기·끝;
+  지도 레이어 뿌리 MapShapes의 shapesChanged → shapesChanged(이름)·shapesOf(AddonHostShapes.cpp), notify → notified.
+- MessageHub: 플러그인의 구독(플러그인마다 64개), 원하는 id만 한 번 풀기, 플러그인마다 Coalescer, 전달 작업 addonDelivery(50 ms GUI), 10초마다 버린 메시지 문제; 플러그인이 멈추면 forget.
 - PluginCommands: 플러그인·기체마다 CommandQueue(1200 ms·재시도 1·8개), 자동조종기로 가는 511·512는 기체의 큐(모두 합쳐 하나), ACK 거르기, 앱 실행이
   시작되면 큐를 멈춤(cancelled/app action), 바이트 몫(2048·3072 B/s), 원시 메시지·RTCM 조각, 바꾼 스트림을 멈출 때 되돌림(앱 끝은 sendNow).
 - ModeGate: 모드 바꾸기를 StepRunner의 양보 실행으로, 앱 실행이 끝난 뒤 30초와 사용자의 RTL·착륙 모드 동안 막음. ParamGate: 읽기·값 바뀜 알림·writeSingle.
 기여: 좌 메뉴 둘째 쪽 "플러그인"(RuntimePanelRegistry.setPage, 머리줄·빈 쪽), 목록의 플러그인마다 항목 "addon:<폴더 이름>"(--no-plugins면 없음),
-  가운데 패널 창의 PanelProvider(AddonPanels), 플러그인 엔진마다 ThemeSwitcher.attachEngine,
+  가운데 패널 창의 PanelProvider(AddonPanels), 플러그인 엔진마다 ThemeSwitcher.attachEngine, 지도 레이어 addonShapes(28, 미션 27 위·기체 30 아래)·addonToast(85),
   앱 설정 범주 "플러그인"(AddonSettingsSection, appSettings가 import; 항목의 자세히는 Navigator로 "appSettings", "addons/<폴더 이름>").
-의존: app/errors, ui, vehicle/registry, vehicle/safety, Qt Qml·Quick(공개); app/log, app/paths, app/scheduler, app/i18n, app/job, app/net, app/util, app/constants, app/crc, comm/mavlink, vehicle/command, vehicle/outbound, vehicle/states, vehicle/firmware, params, Qt Svg(비공개).
+의존: app/errors, ui, vehicle/registry, vehicle/safety, Qt Qml·Quick(공개); app/log, app/paths, app/scheduler, app/i18n, app/job, app/net, app/util, app/constants, app/crc, comm/mavlink, vehicle/command, vehicle/outbound, vehicle/states, vehicle/firmware, params, Qt Svg·Positioning(비공개), QML QtLocation(레이어 둘).
 안 하는 것: C++(네이티브) 코드가 든 플러그인은 불러오지 않아요(.so·.dll·.dylib·.qmlc·.jsc·.mjsc, qmldir의 plugin 줄). 플러그인 마켓·목록 서버·검색·자동 업데이트, http(암호화 없음)·소켓·프로그램 실행·자기 폴더와 자기 설정 밖의 파일 API, WorkerScript, 플러그인끼리의 통신, 같은 플러그인 둘 동시 실행, Notify(벨·음성)와 플러그인 알림의 기록은 하지 않아요(기능 스펙 §3).
   플러그인 번역 파일(.qm), 플러그인이 띄우는 창·팝업 창(늘 거부)과 앱 팝업의 Popup.Window, 앱이 여는 플러그인 창(plugin.json에 선언)과 세컨드 패널 칸(0.8.3에서, 결정 15),
   플러그인을 따로 프로세스로 돌리기, 앱이 초점을 가진 동안의 플러그인 단축키, 플러그인의 시동·시동 끄기·이륙·착륙·RTL·일시정지·비상 정지·길게 누르기 동작, 미션 편집·전송,
@@ -68,7 +67,7 @@
 1. AddonService 생성 — AddonHost가 기록 폴더 잠금을 잡고, 플러그인을 켰으면 ConsoleTap(탭)·WindowGuard(설치)·Watchdog(스레드와 두 작업)·프로세스 값 지킴을 차례로 둬요.
 2. registerUi — AddonUiLink(항목·공급자·테마·번역), 그림 공급자 addonIcon, 둘째 쪽, 공급자, AddonController를 둬요.
 3. AddonService::start — 폴더 읽기, 아이콘 그림, order.json 합치기, 문제·자기 설정 읽기, 목록 reset → 둘째 쪽 항목이에요. QML은 아직 돌지 않아요.
-4. 첫 addonPulse — Watchdog::started → AddonHost::startParts가 background가 있는 플러그인마다 엔진(Addon·Theme 먼저, 단축키 판정 감싸기 E9)과 부분을 만들어요.
+4. 첫 addonPulse — Watchdog::started → AddonHost::startParts가 background나 mapLayer가 있는 플러그인마다 엔진(Addon·Theme 먼저, 단축키 판정 감싸기 E9)과 부분을 만들어요. 감시가 백그라운드를 끊은 플러그인은 레이어·시작 줄 없이 건너뛰고(멈춤은 큐의 blamed) 다음 플러그인으로 가요.
 흐름(패널 열기):
 1. 셸이 항목을 누름 → RuntimePanelRegistry::window("addon:<이름>") → AddonPanels::panelWindow.
 2. AddonHost::openPanel — 엔진이 없으면 만들고, 숨긴 QQuickWindow를 WindowGuard에 알린 뒤(notePanelWindow) 틀(Control, 플러그인 Theme)과 패널 뿌리를 만들어 돌려줘요.
@@ -88,11 +87,12 @@
 2. 기체의 messageReceived·componentMessageReceived → 원하는 id면 decodeMessage 한 번 → every는 admitEvery, 최신 값은 offer·due·take.
 3. 전달은 이벤트 고리로(구독 객체 문맥) → messageValue → received(message); 빠른 흐름은 addonDelivery 틱에서 나가요.
 흐름(보내기):
-1. AddonVehicle.sendCommand → PluginCommands::send — parseCommand, sendRefusal(판정·컴포넌트·시동·움직임·기다림·스트림 수), 바이트 몫 → 기체의 큐(511·512) 또는
-   플러그인 큐 → ACK(messageReceived·componentMessageReceived, ackMatches) → commandStatus → done. sendRaw는 같은 몫으로 VehicleSender::send(255/190).
+1. AddonVehicle.sendCommand → PluginCommands::send — parseCommand, sendRefusal(판정·컴포넌트·시동·움직임·기다림·스트림 수), 바이트 몫 → 기체의 큐(511·512) 또는 플러그인 큐 → ACK(messageReceived·componentMessageReceived, ackMatches) → commandStatus → done. sendRaw는 같은 몫으로 VehicleSender::send(255/190).
 2. setMode → ModeGate::setMode — modeRefusal → StepRunner::start(…, yielding); 앱의 실행이 밀면 cancelled/app action(앱의 start가 끝난 뒤 이벤트 고리에서 받음, 큐가 비었으면 앱의 첫 송신 뒤). writeParam → ParamGate::write → writeSingle.
-3. 플러그인이 멈추면 AddonHost::stop의 4에서 PluginCommands::stop(큐 멈춤·스트림 되돌림), engineDestroying에서 Addon::close(늦은 done·앱 신호 끊음).
-   기체가 사라지면 PluginCommands·ModeGate·ParamGate::forget이 남은 보내기를 failed/vehicle gone으로 끝낸 뒤 AddonVehicle이 지워져요.
+3. 플러그인이 멈추면 AddonHost::stop의 4에서 PluginCommands::stop(큐 멈춤·스트림 되돌림), engineDestroying에서 Addon::close(늦은 done·앱 신호 끊음). 기체가 사라지면 PluginCommands·ModeGate·ParamGate::forget이 남은 보내기를 failed/vehicle gone으로 끝낸 뒤 AddonVehicle이 지워져요.
+흐름(알림·도형):
+1. Addon.notify — 글 고치기(Cc·Cf·Zl·Zp → 빈칸)·수준·2초 한도 → AddonHost::notify → notified → AddonController가 pluginToast와 로그 Plugin notification → AddonToastLayer(6초).
+2. MapShapes.shapesChanged(만든 직후·지운 직후에도) → AddonHost::shapesChanged → AddonController가 100 ms 뒤 바뀐 플러그인만 parseShapes(문제 하나) → 네 목록 → AddonShapesLayer.
 흐름(끝):
 1. AddonService 소멸 → AddonHost::shutdown — 탭 떼기 → 남은 요약(flush) → 프로세스 값 지킴 풀기 → WindowGuard::uninstall(거르개·초점) → dropShortcutMatch.
 2. 모든 플러그인을 멈추고(exit), 붙잡은 엔진을 놓은 뒤 WindowGuard를 지워 file·qrc 처리기를 떼요(소멸자). 그래서 멈추며 돈 onDestruction의 Qt.openUrlExternally도 처리기를 지나요(막은 주소는 버리고, 플러그인 폴더 안 파일은 열지 않아요).

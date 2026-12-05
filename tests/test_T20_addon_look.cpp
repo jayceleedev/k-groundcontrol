@@ -1,4 +1,5 @@
 // [0.8.0 T20] specs/features/0.8.0-addon-code.md
+// [0.8.0 T20] specs/features/0.8.0-addon-code.md
 #include "AddonLook.h"
 #include <QtTest>
 using namespace kgc::addon;
@@ -40,6 +41,8 @@ private slots:
     void test_T20_compatibility_text();
     void test_T20_problem_line_data();
     void test_T20_problem_line();
+    void test_T20_plugin_toast_text_data();
+    void test_T20_plugin_toast_text();
 };
 
 void AddonLookTest::test_T20_entry_look_data()
@@ -259,6 +262,27 @@ void AddonLookTest::test_T20_problem_line()
     QCOMPARE(problemLine(QDateTime::fromString(time, Qt::ISODate), place, text, count, version, QStringLiteral("1.1.0"),
                          QDate::fromString(today, Qt::ISODate)),
              result);
+}
+
+void AddonLookTest::test_T20_plugin_toast_text_data()
+{
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<QString>("text");
+    QTest::addColumn<QString>("result");
+    QTest::newRow("V178") << "Vehicle probe" << "hello" << "Vehicle probe: hello";
+    QTest::newRow("V179") << "Probe %1" << "hello" << "Probe %1: hello";
+    QTest::newRow("V180") << "Rate" << "%1 %2 done" << "Rate: %1 %2 done";
+    QTest::newRow("V183") << " Probe " << " hello " << " Probe :  hello ";
+}
+
+/** T20 [0.8.1]: 플러그인 알림 글은 "<이름>: <글>"이고 한 번에 채워요 — 이름이나 글에 든 %1·%2가 서로를 먹지 않고
+ *  그대로 남고, 앞뒤 빈칸도 받은 그대로예요(줄이거나 다듬지 않음; V178~V180, V183, 번역기 없이 원문 "%1: %2"). */
+void AddonLookTest::test_T20_plugin_toast_text()
+{
+    QFETCH(QString, name);
+    QFETCH(QString, text);
+    QFETCH(QString, result);
+    QCOMPARE(pluginToastText(name, text), result);
 }
 
 QTEST_APPLESS_MAIN(AddonLookTest)

@@ -1,4 +1,5 @@
 // [0.8.0 7.4] specs/features/0.8.0-addon.md
+// [0.8.0 7.4] specs/features/0.8.0-addon.md
 // [0.8.0 3.1] specs/features/0.8.0-addon-code.md
 #pragma once
 #include <cstdint>
@@ -9,8 +10,8 @@ enum class AddonEvent : std::uint16_t {
     PluginRequest, PluginRequestRefused, PluginsReloaded, PluginsDisabled, OrderChanged, RecordFailed,
     PluginWindowRefused = 60, PluginWorkerRefused, PluginEngineLeaked, FileOpenRefused, ProblemsSuppressed,
     QtMessagesSuppressed, GuiBusy, PluginUninterruptible, PluginIconRefused, AppIdentityRestored, PluginFontRemoved,
-    // 수는 기능 스펙 §7.4의 차례예요. 28은 Addon.notify의 사건이 들어올 자리라 PluginStreamRestored는 29로 적어요.
+    // 수는 기능 스펙 §7.4의 차례예요(20~29).
     PluginCommand = 20, PluginCommandRefused, PluginCommandFinished, PluginMode, PluginSend, PluginSendRefused, PluginParamWritten,
-    PluginParamRefused, PluginStreamRestored = 29
+    PluginParamRefused, PluginNotified = 28, PluginStreamRestored = 29
 };
 }

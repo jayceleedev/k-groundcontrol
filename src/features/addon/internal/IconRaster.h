@@ -1,3 +1,4 @@
+// [0.8.0 4.16 5.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.16] specs/features/0.8.0-addon-code.md
 #pragma once
 #include <QHash>
@@ -24,9 +25,11 @@ public:
     ~IconRaster() override;
     void renderIcons(const QList<std::pair<QString, QString>>& nameAndSvg);   // GUI 스레드, 폴더 읽기 끝; (이름, 절대 경로 또는 빈 글)
     QUrl iconUrl(const QString& name) const;          // 그린 그림 image://addonIcon/<name>/<n>, 없거나 거부면 qrc:/kgc/icons/puzzle.svg
+    QUrl markerUrl(const QString& name, const QString& svgPath);   // 그렸으면 그 주소, 아니면 일꾼을 띄우고(처음일 때) 빈 주소
     std::shared_ptr<const IconImages> images() const;
 signals:
-    void refused(const QString& name, const QString& file);   // GUI 스레드; file은 renderIcons가 받은 경로예요
+    void refused(const QString& name, const QString& file);   // GUI 스레드; file은 renderIcons·markerUrl이 받은 경로예요
+    void markerReady(const QString& name);                    // 새 표식 그림이 생김(그 플러그인의 도형을 다시 읽어요)
 private:
     struct Private;
     std::unique_ptr<Private> d_;

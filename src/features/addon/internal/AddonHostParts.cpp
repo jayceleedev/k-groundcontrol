@@ -1,3 +1,4 @@
+// [0.8.0 4.8 4.10 4.12] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.12 5.4.6] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.7-15 T38] specs/features/0.8.0-addon.md
 // [0.8.0 5.3] specs/features/0.8.0-addon-code.md
@@ -148,6 +149,7 @@ AddonEngine* AddonHost::Private::createEngine(AddonHost& host, const QString& na
     setup.folder = QFileInfo(found.folder).canonicalFilePath();
     setup.panel = found.manifest ? found.manifest->panel : QString();
     setup.background = found.manifest ? found.manifest->background : QString();
+    setup.mapLayer = found.manifest ? found.manifest->mapLayer : QString();
     setup.qtQmlDir = qtQmlDir;
     setup.storageDir = recordsDir.isEmpty() ? QString() : recordsDir + QLatin1Char('/') + name + QStringLiteral("/storage");
     // 앱 끝에 남긴 엔진(일꾼이 돎)은 AddonHost보다 오래 살 수 있어 그 뒤의 경고는 버려요.
@@ -175,17 +177,19 @@ AddonEngine* AddonHost::Private::createEngine(AddonHost& host, const QString& na
 
 bool AddonHost::Private::startOne(AddonHost& host, const QString& name)
 {
+    // background나 mapLayer가 있는 플러그인만 여기서 시작해요(패널만 있으면 누를 때예요).
     const PluginRecord* record = catalog->find(name);
-    if (!enabled || !record || !record->found.manifest || record->found.manifest->background.isEmpty()) return false;
-    if (stateFor(record->found) != PluginState::Ready) return false;
-    const QString version = record->found.manifest->version;
-    AddonEngine* engine = engines.value(name);
-    if (!engine) engine = createEngine(host, name);
-    const bool created = engine->createPart(Part::Background) != nullptr;
+    if (!enabled || !record || !record->found.manifest || stateFor(record->found) != PluginState::Ready) return false;
+    const Manifest manifest = *record->found.manifest;
+    if (manifest.background.isEmpty() && manifest.mapLayer.isEmpty()) return false;
+    AddonEngine* engine = engines.contains(name) ? engines.value(name) : createEngine(host, name);
+    const bool background = engine->createPart(Part::Background) != nullptr;
+    if (engine->engine()->isInterrupted()) return false;   // 감시가 끊은 시작(응답 없음으로 멈출 것)이면 다른 부분·시작 줄 없이 다음 플러그인으로 가요(§4.8 ④)
+    const bool layer = startLayer(host, name, *engine);
     if (stopWorker(host, name)) return false;
     refreshState(name);
-    if (created) KGC_LOG_INFO(kCategory, AddonEvent::PluginStarted, "Plugin started: %1 %2", name, version);
-    return created;
+    if (background || layer) KGC_LOG_INFO(kCategory, AddonEvent::PluginStarted, "Plugin started: %1 %2", name, manifest.version);
+    return background || layer;
 }
 
 bool AddonHost::Private::stopWorker(AddonHost& host, const QString& name)
@@ -269,8 +273,9 @@ void AddonHost::closePanel(const QString& name)
     delete window.data();
     PluginRecord* record = d_->catalog->find(name);
     if (record) record->panelOpen = false;
-    const bool background = record && record->found.manifest && !record->found.manifest->background.isEmpty();
-    if (engine && !background) stop(name, StopReason::PanelClosed);
+    const bool keep = record && record->found.manifest   // 백그라운드나 지도 레이어가 있으면 엔진은 계속 돌아요
+                      && (!record->found.manifest->background.isEmpty() || !record->found.manifest->mapLayer.isEmpty());
+    if (engine && !keep) stop(name, StopReason::PanelClosed);
 }
 
 void AddonHost::stop(const QString& name, StopReason reason)
@@ -287,7 +292,8 @@ void AddonHost::stop(const QString& name, StopReason reason)
         if (d_->windowGuard) d_->windowGuard->forgetPanelWindow(window);
         delete window.data();
     }
-    // 3: 백그라운드 뿌리와 남은 구독·묶음(5.3-11), 5: 감시에서 빼기, 6·7: 테마 떼기·색 구성 요청 지우기(destroying에 이음)와 엔진 지우기(WorkerScript면 붙잡기).
+    // 3: 지도 레이어·백그라운드 뿌리와 남은 구독·묶음(5.3-11), 5: 감시에서 빼기, 6·7: 테마 떼기·색 구성 요청 지우기(destroying에 이음)와 엔진 지우기(WorkerScript면 붙잡기).
+    d_->releaseLayer(*this, name, *engine);
     engine->releasePart(Part::Background);
     d_->messages->forget(name);
     // 4: 명령 큐를 결과 없이 멈추고 바꾼 스트림을 되돌려요(앱 끝이면 곧바로 보내요). Addon 표면은 6의 engineDestroying에서 닫혀요.

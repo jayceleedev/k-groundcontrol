@@ -1,4 +1,5 @@
 // [0.8.0 8.3 T20] specs/features/0.8.0-addon-code.md
+// [0.8.0 8.3 T20] specs/features/0.8.0-addon-code.md
 #include "AddonLook.h"
 #include <QCoreApplication>
 #include <QStringList>
@@ -169,5 +170,11 @@ QString problemLine(const QDateTime& time, const QString& place, const QString& 
     // 다른 버전 때 생긴 문제는 지금 버전의 문제가 아닐 수 있으니 그 버전을 붙여요.
     if (!version.isEmpty() && version != currentVersion) line += QStringLiteral("  (v%1)").arg(version);
     return line;
+}
+
+QString pluginToastText(const QString& name, const QString& text)
+{
+    // 한 번에 채워요: 차례로 채우면 이름에 든 %1이 글을 먹어요("Probe %1" + "hello" → "Probe hello: %2"). 줄이거나 다듬지 않아요(토스트가 자름).
+    return addonText(QT_TRANSLATE_NOOP("Addon", "%1: %2")).arg(name, text);
 }
 }

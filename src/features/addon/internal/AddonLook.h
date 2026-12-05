@@ -1,4 +1,5 @@
 // [0.8.0 8.3 T20] specs/features/0.8.0-addon-code.md
+// [0.8.0 8.3 T20] specs/features/0.8.0-addon-code.md
 #pragma once
 #include "FolderScan.h"
 #include "ProblemLog.h"
@@ -48,4 +49,5 @@ QString compatibilityText(const QString& needApi, ApiVersion app);    // needApi
 // problemPlace(file, line)은 ProblemLog.h의 것을 써요: 같은 이름을 두 .cpp에 정의하면 링크 오류가 나요.
 QString problemLine(const QDateTime& time, const QString& place, const QString& text, int count, const QString& version,
                     const QString& currentVersion, const QDate& today);
+QString pluginToastText(const QString& name, const QString& text);    // addon.pluginToast("%1: %2")를 한 번에 채움
 }

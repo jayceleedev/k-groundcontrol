@@ -1,3 +1,4 @@
+// [0.8.0 5.1 5.8 5.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.7 5.1 5.4 5.5 5.6 5.7] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.1] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.16] specs/features/0.8.0-addon-code.md
@@ -72,6 +73,22 @@ inline constexpr int kRawBytesAllPerSecond = 3072;
 inline constexpr std::chrono::milliseconds kModePeriod{2000};
 // 플러그인·기체마다 1초 안에 시작할 수 있는 파라미터 쓰기 수예요.
 inline constexpr int kParamWritesPerSecond = 2;
+// 한 플러그인의 알림이 보인 뒤 다음 알림을 받기까지의 가장 짧은 간격이에요.
+inline constexpr std::chrono::milliseconds kNotifyPeriod{2000};
+// 플러그인 도형 레이어의 지도 쌓기 차례예요(미션 27 위, 기체 30 아래).
+inline constexpr int kShapesLayerOrder = 28;
+// 플러그인 토스트 레이어의 지도 쌓기 차례예요(미션 도구 80 위, 여기로 가기 창 90 아래).
+inline constexpr int kToastLayerOrder = 85;
+// 플러그인 하나가 그릴 수 있는 도형 수예요.
+inline constexpr int kShapesMax = 200;
+// 플러그인 하나의 도형이 함께 가질 수 있는 점 수예요(원·표식은 한 점으로 세요).
+inline constexpr int kShapePointsMax = 5000;
+// 도형을 다시 읽는 사이의 가장 짧은 간격이에요(그래서 초당 10번까지예요).
+inline constexpr std::chrono::milliseconds kShapesPeriod{100};
+// 원 반지름의 한도예요(m).
+inline constexpr double kShapeRadiusMaxM = 100000;
+// 도형 선 굵기의 한도예요(px).
+inline constexpr int kShapeWidthMax = 10;
 // plugin.json이 이보다 크면 읽지 않아요(바이트).
 inline constexpr int kManifestMaxBytes = 65536;
 // 플러그인 자기 설정 파일이 이보다 커지는 쓰기는 거절해요(바이트).

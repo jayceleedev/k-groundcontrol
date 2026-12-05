@@ -1,3 +1,4 @@
+// [0.8.0 4.1 5.8 5.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 5.12] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.7-15 T38] specs/features/0.8.0-addon.md
 // [0.8.0 6.1 8.4] specs/features/0.8.0-addon-code.md
@@ -62,7 +63,7 @@ PluginState AddonHost::Private::stateFor(const Found& found) const
     if (!enabled) return PluginState::NotLoaded;
     if (stopped.contains(found.folderName)) return PluginState::Stopped;
     const AddonEngine* engine = engines.value(found.folderName);
-    if (engine && engine->part(Part::Background)) return PluginState::Running;
+    if (engine && (engine->part(Part::Background) || engine->part(Part::Layer))) return PluginState::Running;
     return PluginState::Ready;
 }
 
@@ -237,6 +238,7 @@ AddonHost::AddonHost(const AddonDeps& deps, QObject* parent) : QObject(parent), 
         d_->report(name, QStringLiteral("runtime"), {}, 0, text);
     }, this);
     d_->icons = new IconRaster(this);
+    connect(d_->icons, &IconRaster::markerReady, this, &AddonHost::shapesChanged);   // 표식 그림이 생기면 그 도형을 다시 읽어요(§4.16)
     d_->startGates(*this);
     connect(d_->catalog, &PluginCatalog::changed, this, &AddonHost::catalogChanged);
     connect(d_->icons, &IconRaster::refused, this, [this](const QString& name, const QString& file) {
@@ -379,6 +381,7 @@ kgc::app::i18n::Translator& AddonHost::translator() const { return d_->deps.tran
 PluginCommands& AddonHost::commands() const { return *d_->commands; }
 ModeGate& AddonHost::modes() const { return *d_->modes; }
 ParamGate& AddonHost::params() const { return *d_->params; }
+void AddonHost::notify(const QString& name, const QString& text, const QString& level) { emit notified(name, text, level); }
 
 AddonService::AddonService(const AddonDeps& deps, QObject* parent)
     : QObject(parent), d_(std::make_unique<AddonHost>(deps, nullptr))

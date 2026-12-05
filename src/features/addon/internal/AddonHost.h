@@ -1,3 +1,4 @@
+// [0.8.0 4.1 4.10 5.8 5.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 5.4 5.5 5.7] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.1 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.3] specs/features/0.8.0-addon-code.md
@@ -6,6 +7,7 @@
 #include <kgc/addon/AddonService.h>
 #include <QObject>
 #include <QString>
+#include <QVariantList>
 #include <memory>
 class QQmlEngine;
 class QQuickWindow;
@@ -39,17 +41,23 @@ public:
     SettingsStore& settings() const;                              // 자기 설정(§6.6) — AddonApi의 setting·setSetting·removeSetting·settingKeys
     MessageHub& messages() const;                                 // 받기(§5.3) — MessageSubscription의 subscribe·unsubscribe
     Watchdog* watchdog() const;                                   // --no-plugins면 null — 표면이 플러그인 JS를 부르기 직전 touch(§4.7)
-    IconRaster& icons() const;                                    // 아이콘 그림(§4.16) — 목록·항목의 icon
+    IconRaster& icons() const;                                    // 아이콘 그림(§4.16) — 목록·항목의 icon, 표식
     kgc::vehicle::registry::VehicleRegistry& vehicles() const;    // AddonApi·AddonVehicle(§5.2)
     kgc::app::i18n::Translator& translator() const;               // Addon.language
     PluginCommands& commands() const;                             // 명령·원시 메시지(§5.4·§5.6)
     ModeGate& modes() const;                                      // 모드(§5.5)
     ParamGate& params() const;                                    // 파라미터(§5.7)
+    void notify(const QString& name, const QString& text, const QString& level);   // notified를 낸다(2초 한도는 AddonApi, §5.8-1)
+    QVariantList shapesOf(const QString& name) const;             // 그 플러그인 MapShapes 뿌리의 shapes(없으면 빈 목록)
 signals:
     void engineCreated(QQmlEngine* engine, const QString& name);
     void engineDestroying(QQmlEngine* engine);
     void panelReleasing(const QString& name);
     void catalogChanged(const QString& name);
+    void notified(const QString& name, const QString& text, const QString& level);   // §5.8-1
+    void shapesChanged(const QString& name);                                          // §5.9-1
+private slots:
+    void layerShapesChanged();   // 지도 레이어 뿌리(MapShapes)의 shapesChanged → 그 플러그인의 shapesChanged(sender로 찾아요)
 private:
     struct Private;
     std::unique_ptr<Private> d_;

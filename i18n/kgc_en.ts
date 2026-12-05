@@ -4332,5 +4332,10 @@
         <source>문제 복사 완료</source>
         <translation>Problems copied</translation>
     </message>
+    <message>
+        <location filename="../src/features/addon/internal/AddonLook.cpp" line="178"/>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
 </context>
 </TS>

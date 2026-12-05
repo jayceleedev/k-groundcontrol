@@ -1,3 +1,4 @@
+// [0.8.0 3.5 4.10] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.2 4.3 4.4 4.11 4.12] specs/features/0.8.0-addon-code.md
 #include "AddonEngine.h"
 #include "UrlPolicy.h"
@@ -61,8 +62,9 @@ struct AddonEngine::Private {
         switch (part) {
         case Part::Panel: return setup.panel;
         case Part::Background: return setup.background;
-        default: return {};
+        case Part::Layer: return setup.mapLayer;
         }
+        return {};
     }
 
     void reportErrors(const QQmlComponent& component) const
@@ -87,11 +89,14 @@ struct AddonEngine::Private {
             return nullptr;
         }
         auto* item = qobject_cast<QQuickItem*>(root);
-        if (part == Part::Panel && !item) {
+        // 지도 레이어의 뿌리는 MapShapes여야 해요. internal/은 그 형(ui/surface/)을 include하지 않으므로 이름으로 봐요.
+        const bool wrongRoot = (part == Part::Panel && !item) || (part == Part::Layer && !root->inherits("kgc::addon::MapShapes"));
+        if (wrongRoot) {
             component.completeCreate();
             delete root;
             delete context;
-            setup.report(QStringLiteral("load"), {}, 0, QStringLiteral("Root must be an Item: %1").arg(file));
+            const QString text = part == Part::Panel ? QStringLiteral("Root must be an Item: %1") : QStringLiteral("Root must be a MapShapes: %1");
+            setup.report(QStringLiteral("load"), {}, 0, text.arg(file));
             return nullptr;
         }
         // QQuickControl은 비공개 형이라 틀의 contentItem 속성으로 둬요(틀의 자식으로만 두면 크기가 맞지 않아요).

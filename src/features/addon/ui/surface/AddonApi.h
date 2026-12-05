@@ -1,8 +1,10 @@
+// [0.8.0 3.2 3.3 5.8] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.2 4.12 5.12] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.2 6.6] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.2 3.3] specs/features/0.8.0-addon-code.md
 #pragma once
 #include "AddonVehicle.h"
+#include <QElapsedTimer>
 #include <QList>
 #include <QMap>
 #include <QObject>
@@ -13,7 +15,7 @@
 #include <QVariant>
 namespace kgc::addon {
 class AddonHost;
-/** 플러그인 엔진마다 하나씩 있는 Addon 싱글턴이에요(플러그인 API 1.0).
+/** 플러그인 엔진마다 하나씩 있는 Addon 싱글턴이에요(플러그인 API 1.0, notify는 1.1).
  * 입력: AddonUiLink가 그 엔진의 QML이 돌기 전에 만들어 엔진 속성 "kgcAddonApi"에 둬요(부모 = 그 플러그인 엔진).
  * 출력: id·version·apiVersion(plugin.json 그대로), appApiVersion(앱의 플러그인 API), folder(플러그인 폴더의 file: 주소, /로 끝남),
  *       language(앱 언어 "ko"·"en")와 languageChanged, 기체(vehicles·activeVehicle·vehicle(sysid)),
@@ -84,6 +86,18 @@ public:
      * 실패: 없어요.
      */
     Q_INVOKABLE QStringList settingKeys() const;
+    /** 지도 위 띠에 "<플러그인 이름>: <글>" 토스트를 6초 띄워요(API 1.1).
+     * 입력: 글과 수준("info" 기본, "warning"은 글 앞에 주황 점)이에요. 글의 제어·서식 문자와 줄·문단 구분(Cc·Cf·Zl·Zp)은 하나마다
+     *       빈칸으로 바꾸고 앞뒤 빈칸을 떼요(줄바꿈으로 이름 없는 둘째 줄을 만들지 못하게).
+     * 출력: 띄우면 참이에요(로그 Plugin notification: <id>, <수준>, <글>). 떠 있는 토스트는 새 알림이 바꿔요.
+     * 실패: 모르는 수준이나 바꾼 뒤 빈 글은 거짓(문제 없음)이에요. 이 플러그인이 마지막으로 띄운 뒤 2초가 안 됐으면 거짓과
+     *       문제 runtime "Notification dropped: more than one per 2 s"(같은 것은 합쳐요)예요. 멈춘 플러그인(close 뒤)은 늘 거짓이에요.
+     * 흐름:
+     * 1. 글 고치기·수준·빈 글·2초 한도를 봐요.
+     * 2. AddonHost::notify — notified를 내요.
+     * 3. AddonController가 지금 언어의 플러그인 이름으로 pluginToast를 내고 로그를 남겨요(그리기는 AddonToastLayer).
+     */
+    Q_INVOKABLE bool notify(const QString& text, const QString& level = QStringLiteral("info"));
     /** C++에서만 써요: 표면 객체가 이 플러그인의 호스트에 닿는 길이에요.
      * 입력: 없음.
      * 출력: 호스트예요.
@@ -126,5 +140,6 @@ private:
     QMap<int, AddonVehicle*> vehicles_;            // sysid → 이 플러그인의 기체(자식)
     int activeSysid_ = 0;                          // activeVehicle로 내놓은 기체, 0 = 없음
     bool closed_ = false;
+    QElapsedTimer notifiedAt_;                     // 마지막으로 띄운 알림(2초 한도), 아직 없으면 시작하지 않은 시계
 };
 }

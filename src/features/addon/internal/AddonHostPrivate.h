@@ -1,3 +1,4 @@
+// [0.8.0 4.10 5.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 5.12] specs/features/0.8.0-addon-code.md
 // [0.8.0 T35d] specs/features/0.8.0-addon.md
 // [0.8.0 6.1 8.4] specs/features/0.8.0-addon-code.md
@@ -136,5 +137,8 @@ struct AddonHost::Private {
     void installGuards(AddonHost& host);                     // 생성자 끝의 고리 걸기 ①~④(§3.1)
     void removeGuards();                                     // shutdown 처음의 고리 풀기(§4.8 끝 1; file·qrc 처리기는 남겨요)
     void guardProcessValues(AddonHost& host);                // 이름·판·스타일 힌트·글꼴(§4.17)
+    // AddonHostShapes.cpp
+    bool startLayer(AddonHost& host, const QString& name, AddonEngine& engine);     // 지도 레이어 부분(뿌리 MapShapes)을 만들고 잇기
+    void releaseLayer(AddonHost& host, const QString& name, AddonEngine& engine);   // 그 뿌리를 지우고, 있었으면 shapesChanged
 };
 }

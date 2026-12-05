@@ -1,3 +1,4 @@
+// [0.8.0 3.5 4.2 4.10] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.2] specs/features/0.8.0-addon-code.md
 #pragma once
 #include <kgc/app/net/QmlNetwork.h>
@@ -16,6 +17,7 @@ struct EngineSetup {
     QString folder;                 // canonical
     QString panel;                  // plugin.json의 상대 경로, 없으면 빈 글
     QString background;
+    QString mapLayer;               // 지도 도형 부분(뿌리 MapShapes), 없으면 빈 글
     QString qtQmlDir;               // canonical QLibraryInfo::QmlImportsPath
     QString storageDir;             // <plugin-records>/<id>/storage
     std::function<void(const QString& kind, const QString& file, int line, const QString& text)> report;   // GUI 스레드

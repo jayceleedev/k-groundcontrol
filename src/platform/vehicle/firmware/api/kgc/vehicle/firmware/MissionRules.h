@@ -1,3 +1,4 @@
+// [0.7.0 6.1-52] specs/features/0.7.0-mission.md
 // [0.7.0 3.3 T3] specs/features/0.7.0-mission-code.md
 #pragma once
 #include <kgc/vehicle/firmware/FirmwarePlugin.h>
@@ -106,6 +107,12 @@ public:
  * 실패: 이륙 줄이 없는 종류는 0이에요.
  */
     virtual std::uint16_t takeoffCommand(VehicleClass vehicleClass) const = 0;
+/** 이 종류의 이륙 22가 param1(최소 피치)을 가져야 하는지 알려요.
+ * 입력: 기체 종류 vehicleClass예요.
+ * 출력: 참이면 param1이 0이거나 NaN인 22를 다른 종류용 줄로 봐요(ArduPilot 고정익).
+ * 실패: 모르는 종류는 거짓이에요. PX4와 범용은 늘 거짓이에요(PX4는 22의 param1을 0으로 저장해요).
+ */
+    virtual bool takeoffNeedsPitch(VehicleClass vehicleClass) const = 0;
 /** 고를 수 있는 끝 명령을 돌려줘요.
  * 입력: 기체 종류 vehicleClass예요.
  * 출력: MAV_CMD 번호 목록이고 첫째가 기본이에요.

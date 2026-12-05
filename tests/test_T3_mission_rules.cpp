@@ -1,3 +1,4 @@
+// [0.7.0 6.1-52] specs/features/0.7.0-mission.md
 // [0.7.0 7.3.2 7.3.3 T3] specs/features/0.7.0-mission-code.md
 #include "test_T3_mission_rules.h"
 using kgc::vehicle::firmware::CommandStep;
@@ -46,6 +47,7 @@ const Cell kModesAfterRtl = [](const FirmwarePlugin& p, VehicleClass c) { return
 const Cell kLaunchesOnGround = [](const FirmwarePlugin& p, VehicleClass c) { return yes(p.missionRules().launchesOnGround(c)); };
 const Cell kNeedsTakeoff = [](const FirmwarePlugin& p, VehicleClass c) { return yes(p.missionRules().needsTakeoff(c)); };
 const Cell kTakeoffCommand = [](const FirmwarePlugin& p, VehicleClass c) { return QString::number(p.missionRules().takeoffCommand(c)); };
+const Cell kTakeoffNeedsPitch = [](const FirmwarePlugin& p, VehicleClass c) { return yes(p.missionRules().takeoffNeedsPitch(c)); };
 const Cell kEndCommands = [](const FirmwarePlugin& p, VehicleClass c) { return list(p.missionRules().endCommands(c)); };
 const Cell kEndWithoutItem = [](const FirmwarePlugin& p, VehicleClass c) { return name(p.missionRules().endWithoutItem(c)); };
 const Cell kTakeoffPlace22 = [](const FirmwarePlugin& p, VehicleClass c) { return name(p.missionRules().takeoffPlace(c, 22)); };
@@ -61,6 +63,7 @@ const ClassRow kClassRows[] = {
     {"AP launchesOnGround", kAp, kLaunchesOnGround, {"no", "yes", "yes", "no", "no"}},
     {"AP needsTakeoff", kAp, kNeedsTakeoff, {"yes", "yes", "yes", "no", "no"}},
     {"AP takeoffCommand", kAp, kTakeoffCommand, {"22", "22", "84", "0", "0"}},
+    {"AP takeoffNeedsPitch", kAp, kTakeoffNeedsPitch, {"no", "yes", "no", "no", "no"}},
     {"AP endCommands", kAp, kEndCommands, {"20 21", "20 21", "85 20", "20", ""}},
     {"AP endWithoutItem", kAp, kEndWithoutItem, {"Hover", "Rtl", "Rtl", "Unknown", "Unknown"}},
     {"AP takeoffPlace 22", kAp, kTakeoffPlace22, {"Ignored", "Ignored", "Ignored", "Ignored", "Ignored"}},
@@ -73,6 +76,7 @@ const ClassRow kClassRows[] = {
     {"PX4 launchesOnGround", kPx4, kLaunchesOnGround, {"yes", "yes", "yes", "no", "no"}},
     {"PX4 needsTakeoff", kPx4, kNeedsTakeoff, {"no", "no", "no", "no", "no"}},
     {"PX4 takeoffCommand", kPx4, kTakeoffCommand, {"22", "22", "84", "0", "0"}},
+    {"PX4 takeoffNeedsPitch", kPx4, kTakeoffNeedsPitch, {"no", "no", "no", "no", "no"}},
     {"PX4 endCommands", kPx4, kEndCommands, {"20 21", "21", "85", "20", ""}},
     {"PX4 endWithoutItem", kPx4, kEndWithoutItem, {"Hover", "Circle", "Circle", "Unknown", "Unknown"}},
     {"PX4 takeoffPlace 22", kPx4, kTakeoffPlace22, {"AtHome", "Ahead", "AtHome", "AtHome", "AtHome"}},
@@ -85,6 +89,7 @@ const ClassRow kClassRows[] = {
     {"generic launchesOnGround", kGeneric, kLaunchesOnGround, {"no", "no", "no", "no", "no"}},
     {"generic needsTakeoff", kGeneric, kNeedsTakeoff, {"no", "no", "no", "no", "no"}},
     {"generic takeoffCommand", kGeneric, kTakeoffCommand, {"22", "22", "84", "0", "0"}},
+    {"generic takeoffNeedsPitch", kGeneric, kTakeoffNeedsPitch, {"no", "no", "no", "no", "no"}},
     {"generic endCommands", kGeneric, kEndCommands, {"20 21", "21", "85", "20", ""}},
     {"generic endWithoutItem", kGeneric, kEndWithoutItem, {"Unknown", "Unknown", "Unknown", "Unknown", "Unknown"}},
     {"generic takeoffPlace 22", kGeneric, kTakeoffPlace22, {"AtHome", "AtHome", "AtHome", "AtHome", "AtHome"}},

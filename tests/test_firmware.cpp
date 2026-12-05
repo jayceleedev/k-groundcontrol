@@ -1,3 +1,4 @@
+// [0.1.0] specs/features/0.1.0-link.md
 // [0.6.0 5.5 T4] specs/features/0.6.0-fly.md
 // [0.1.0 T4 T5] specs/features/0.1.0-link.md
 #include <kgc/vehicle/firmware/FirmwarePluginFactory.h>
@@ -51,13 +52,15 @@ private slots:
         QCOMPARE(plugin->modeName(0, MAV_TYPE_FIXED_WING), QString("MANUAL"));
         QVERIFY(plugin->modeName(0, MAV_TYPE_GROUND_ROVER).isEmpty());
         const auto streams = plugin->streamRequests();
-        QCOMPARE(streams.size(), 3);
+        QCOMPARE(streams.size(), 4);
         QCOMPARE(streams[0].streamId, int(MAV_DATA_STREAM_EXTENDED_STATUS));
         QCOMPARE(streams[0].rateHz, 2);
         QCOMPARE(streams[1].streamId, int(MAV_DATA_STREAM_POSITION));
         QCOMPARE(streams[1].rateHz, 4);
         QCOMPARE(streams[2].streamId, int(MAV_DATA_STREAM_EXTRA1));
         QCOMPARE(streams[2].rateHz, 10);
+        QCOMPARE(streams[3].streamId, int(MAV_DATA_STREAM_EXTRA2));
+        QCOMPARE(streams[3].rateHz, 4);
     }
 };
 QTEST_GUILESS_MAIN(FirmwareTest)

@@ -1,3 +1,4 @@
+// [0.7.0 6.1-52] specs/features/0.7.0-mission.md
 // [0.7.0 3.1 3.5 T3] specs/features/0.7.0-mission-code.md
 #pragma once
 #include <kgc/vehicle/firmware/MissionRules.h>
@@ -14,6 +15,7 @@ public:
     bool launchesOnGround(VehicleClass vehicleClass) const override;
     bool needsTakeoff(VehicleClass vehicleClass) const override;
     std::uint16_t takeoffCommand(VehicleClass vehicleClass) const override;
+    bool takeoffNeedsPitch(VehicleClass vehicleClass) const override;
     QList<std::uint16_t> endCommands(VehicleClass vehicleClass) const override;
     EndWithoutItem endWithoutItem(VehicleClass vehicleClass) const override;
     TakeoffPlace takeoffPlace(VehicleClass vehicleClass, std::uint16_t command) const override;

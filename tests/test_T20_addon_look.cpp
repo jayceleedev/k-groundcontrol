@@ -236,10 +236,15 @@ void AddonLookTest::test_T20_problem_line_data()
                          << "2026-12-03" << "2026-12-01 09:00:02  main.qml  Not responding: stopped after 3148 ms  (v1.0.0)";
     QTest::newRow("V82") << "2026-12-03T23:59:59" << "" << 0 << "Request refused: http://example.com/a" << 2 << "1.1.0"
                          << "2026-12-04" << QStringLiteral(u"2026-12-03 23:59:59  Request refused: http://example.com/a  ×2");
+    QTest::newRow("place Panel%2") << "2026-12-03T14:05:11" << "Panel%2.qml" << 5 << "TypeError: Cannot read property 'speed' of null"
+                                   << 1 << "1.1.0" << "2026-12-03" << "14:05:11  Panel%2.qml:5  TypeError: Cannot read property 'speed' of null";
+    QTest::newRow("place a%1b") << "2026-12-03T14:05:11" << "a%1b.qml" << 12 << "Unable to assign [undefined] to double" << 1
+                                << "1.1.0" << "2026-12-03" << "14:05:11  a%1b.qml:12  Unable to assign [undefined] to double";
 }
 
 /** T20: 문제 한 줄은 오늘이면 시각만, 다른 날이면 날짜까지 쓰고, 자리(file:line)·글 사이는 빈칸 둘이며, 두 번 이상이면 ×n,
- *  지금 버전과 다른 버전에서 생겼으면 (v…)를 붙여요(V79~V82, 지금 버전 1.1.0, 지역 시각). */
+ *  지금 버전과 다른 버전에서 생겼으면 (v…)를 붙여요(V79~V82, 지금 버전 1.1.0, 지역 시각).
+ *  파일 이름 안의 %1·%2는 줄 번호로 바뀌지 않고 쓴 그대로 남아요(place 행 둘). */
 void AddonLookTest::test_T20_problem_line()
 {
     QFETCH(QString, time);

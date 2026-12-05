@@ -122,7 +122,8 @@ QByteArray writeProblems(const QList<Problem>& problems)
 QString problemPlace(const QString& file, int line)
 {
     if (file.isEmpty()) return {};
-    return line > 0 ? QStringLiteral("%1:%2").arg(file).arg(line) : file;
+    // 한 번에 넣어야 파일 이름 안의 %1·%2가 뒤 값으로 바뀌지 않고 쓴 그대로 남아요.
+    return line > 0 ? QStringLiteral("%1:%2").arg(file, QString::number(line)) : file;
 }
 
 Problem clipProblem(Problem problem)

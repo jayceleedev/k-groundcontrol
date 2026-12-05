@@ -1,3 +1,4 @@
+// [0.7.0 6.1-52] specs/features/0.7.0-mission.md
 // [0.7.0 7.6.6 7.6.7 T6] specs/features/0.7.0-mission-code.md
 #include "test_T4_mission_rows.h"
 #include "MissionEdits.h"
@@ -49,6 +50,8 @@ const WarningCase kWarnings[] = {
     {"W28", kAp, kVt, std::nullopt, "178 22 16 85", W::None, 0},
     {"W29", kAp, kFw, std::nullopt, "84 16 20", W::WrongKind, 1},
     {"W30", kAp, kFw, std::nullopt, "93 84 16 20", W::NoTakeoff, 0},
+    {"W31", kPx4, kFw, std::nullopt, "22p0 16 21", W::None, 0},
+    {"W32", kPx4, kFw, std::nullopt, "22pnan 16 21", W::None, 0},
     // 표에 없는 경계(§4.7 규칙): 패턴이 점프보다 먼저, 점프가 종류보다 먼저예요.
     {"4.7 pattern before jump", kAp, kMc, std::nullopt, "177 C", W::Pattern, 2},
     {"4.7 jump before kind", kAp, kMc, std::nullopt, "84 177 20", W::JumpTarget, 2},

@@ -1,3 +1,4 @@
+// [0.7.0 6.1-52] specs/features/0.7.0-mission.md
 // [0.7.0 5.4] specs/features/0.7.0-mission-code.md
 // [0.7.0 4.7 T6] specs/features/0.7.0-mission-code.md
 #include "MissionEdits.h"
@@ -77,12 +78,12 @@ void adaptTakeoff(QList<MissionEntry>& entries, const MissionRules& rules, Vehic
     if (!keepPitch) item.param1 = newItem(takeoff, vehicleClass, kFirstAltitudeM).param1;
     entries.first().fromVehicle = false;
 }
-// ③ 종류가 다른 줄: 이륙 명령이 다르거나, 고정익 22의 피치가 없거나, 내지 않는 끝인 줄이에요.
+// ③ 종류가 다른 줄: 이륙 명령이 다르거나, 피치가 있어야 하는 종류의 22에 피치가 없거나, 내지 않는 끝인 줄이에요.
 int wrongKindRow(const QList<MissionEntry>& entries, const MissionRows& rows, const MissionRules& rules, VehicleClass vehicleClass)
 {
     if (rows.kinds.first() == RowKind::Takeoff) {
         const MissionItem& item = entries.first().item;
-        const bool noPitch = vehicleClass == VehicleClass::FixedWing && item.command == MAV_CMD_NAV_TAKEOFF
+        const bool noPitch = rules.takeoffNeedsPitch(vehicleClass) && item.command == MAV_CMD_NAV_TAKEOFF
             && (item.param1 == 0 || std::isnan(item.param1));
         if (item.command != rules.takeoffCommand(vehicleClass) || noPitch) return 1;
     }
@@ -101,7 +102,7 @@ MissionItem newItem(std::uint16_t command, VehicleClass vehicleClass, double alt
         item.frame = MAV_FRAME_GLOBAL_RELATIVE_ALT;
         item.param4 = std::numeric_limits<double>::quiet_NaN();
         item.param7 = landingEnd(command) ? 0.0 : altitudeM;
-        // 고정익 22의 param1은 이륙 피치(°)예요. 0이거나 모르면 다른 종류 경고가 나서(기능 스펙 6.1-52) 새 줄은 15를 써요.
+        // 고정익 22의 param1은 이륙 피치(°)예요. 피치가 있어야 하는 펌웨어(takeoffNeedsPitch)에서는 0이거나 모르면 다른 종류 경고가 나서(기능 스펙 6.1-52) 새 줄은 15를 써요.
         if (command == MAV_CMD_NAV_TAKEOFF && vehicleClass == VehicleClass::FixedWing) item.param1 = 15;
         break;
     default:

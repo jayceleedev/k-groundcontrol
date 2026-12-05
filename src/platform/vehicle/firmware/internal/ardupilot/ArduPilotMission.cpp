@@ -1,3 +1,4 @@
+// [0.7.0 6.1-52] specs/features/0.7.0-mission.md
 // [0.7.0 3.5–3.9 T3] specs/features/0.7.0-mission-code.md
 #include "ArduPilotMission.h"
 #include "Constants.h"
@@ -134,6 +135,8 @@ std::uint16_t ArduPilotMission::takeoffCommand(VehicleClass vehicleClass) const
     if (vehicleClass == VehicleClass::Vtol) return MAV_CMD_NAV_VTOL_TAKEOFF;
     return flies(vehicleClass) ? std::uint16_t(MAV_CMD_NAV_TAKEOFF) : std::uint16_t(0);
 }
+// 고정익의 22는 param1이 이륙 최소 피치(°)라 0이나 모름이면 다른 종류에서 온 줄로 봐요.
+bool ArduPilotMission::takeoffNeedsPitch(VehicleClass vehicleClass) const { return vehicleClass == VehicleClass::FixedWing; }
 QList<std::uint16_t> ArduPilotMission::endCommands(VehicleClass vehicleClass) const
 {
     switch (vehicleClass) {

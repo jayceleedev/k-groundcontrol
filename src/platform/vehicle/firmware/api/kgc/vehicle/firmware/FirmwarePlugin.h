@@ -1,3 +1,4 @@
+// [0.1.0] specs/features/0.1.0-link.md
 // [0.7.0 3.4 3.10 T3] specs/features/0.7.0-mission-code.md
 // [0.7.0 2.4] specs/features/0.7.0-mission-code.md
 // [0.6.0 §12 1] specs/features/0.6.0-fly.md
@@ -151,7 +152,7 @@ public:
     virtual QString modeName(std::uint32_t customMode, std::uint8_t mavType) const = 0;
 /** 연결할 때 요청할 스트림 목록을 돌려줘요.
  * 입력: 없어요.
- * 출력: ArduPilot의 상태·위치·자세 요청 목록이며, PX4와 범용 플러그인은 빈 목록이에요.
+ * 출력: ArduPilot의 상태·위치·자세·VFR_HUD(EXTRA2) 요청 목록이며, PX4와 범용 플러그인은 빈 목록이에요.
  * 실패: 없어요.
  */
     virtual QList<StreamRequest> streamRequests() const = 0;

@@ -1,3 +1,4 @@
+// [0.7.0 6.1-52] specs/features/0.7.0-mission.md
 // [0.7.0 3.5–3.9 T3] specs/features/0.7.0-mission-code.md
 #include "Px4Mission.h"
 #include "Constants.h"
@@ -89,6 +90,8 @@ std::uint16_t Px4Mission::takeoffCommand(VehicleClass vehicleClass) const
     if (vehicleClass == VehicleClass::Vtol) return MAV_CMD_NAV_VTOL_TAKEOFF;
     return flies(vehicleClass) ? std::uint16_t(MAV_CMD_NAV_TAKEOFF) : std::uint16_t(0);
 }
+// PX4는 22의 param1을 0으로 저장해서 피치로 종류를 가리지 않아요. 범용도 이것을 이어받아요.
+bool Px4Mission::takeoffNeedsPitch(VehicleClass) const { return false; }
 QList<std::uint16_t> Px4Mission::endCommands(VehicleClass vehicleClass) const
 {
     switch (vehicleClass) {

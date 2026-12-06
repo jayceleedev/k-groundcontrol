@@ -47,5 +47,12 @@
     "license": "Zlib",
     "url": "https://github.com/madler/zlib",
     "platform": "all"
+  },
+  {
+    "name": "miniz",
+    "version": "3.1.2",
+    "license": "MIT",
+    "url": "https://github.com/richgel999/miniz",
+    "platform": "all"
   }
 ]

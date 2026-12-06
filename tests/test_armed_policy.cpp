@@ -1,3 +1,4 @@
+// [0.8.0 B10 10.B] specs/features/0.8.0-addon-code.md
 // [0.8.0 B10] specs/features/0.8.0-addon-code.md
 // [0.7.0 7.1.3 B4] specs/features/0.7.0-mission-code.md
 // [0.5.0 T11] specs/features/0.5.0-map.md
@@ -10,13 +11,13 @@ using kgc::vehicle::safety::decide;
 class ArmedPolicyTest : public QObject {
     Q_OBJECT
 private slots:
-    /** T5: BASE §9.2 표의 Deny 행은 시동 중에 전부 거부해요. */
+    /** T5: BASE §9.2 표의 Deny 행은 시동 중에 전부 거부해요. [0.8.0 B10] 플러그인 설치·업데이트·되돌리기·지우기(AddonInstall)도요. */
     void test_T5_deny_rows()
     {
         for (const auto kind : {OperationKind::SetupPage, OperationKind::FcFlash, OperationKind::EscFlash,
                                 OperationKind::ElrsFlash, OperationKind::TrackerFlash, OperationKind::EscConfig,
                                 OperationKind::ElrsConfig, OperationKind::AiWrite, OperationKind::ParamBulk,
-                                OperationKind::LayoutWrite, OperationKind::MotorTest})
+                                OperationKind::LayoutWrite, OperationKind::MotorTest, OperationKind::AddonInstall})
             QCOMPARE(decide(kind, true), Decision::Deny);
     }
     /** T5: BASE §9.2 표의 경고 행은 시동 중에 길게 눌러 확인이에요. */
@@ -44,7 +45,7 @@ private slots:
                                 OperationKind::Tuning, OperationKind::Autotune, OperationKind::TrackerConfig,
                                 OperationKind::TrackerCalib, OperationKind::TrackerManual, OperationKind::FlyAction,
                                 OperationKind::MissionStartStop, OperationKind::Read, OperationKind::MapDownload,
-                                OperationKind::MissionWrite, OperationKind::AddonCommand})
+                                OperationKind::MissionWrite, OperationKind::AddonCommand, OperationKind::AddonInstall})
             QCOMPARE(decide(kind, false), Decision::Allow);
         QVERIFY(decide(OperationKind::FcFlash, true) != decide(OperationKind::FcFlash, false));
     }

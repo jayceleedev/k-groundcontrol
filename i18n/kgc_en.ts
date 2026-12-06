@@ -305,8 +305,16 @@
         <translation>Tile server address (for testing)</translation>
     </message>
     <message>
-        <source>타일 서버 인증서 PEM 파일(시험용, 이번 실행의 모든 HTTPS 요청에서 신뢰)</source>
-        <translation>Tile server certificate PEM file (for testing; every HTTPS request in this run trusts it)</translation>
+        <source>시험 서버 인증서 PEM 파일(시험용, 이번 실행의 모든 HTTPS 요청에서 신뢰)</source>
+        <translation>Test server certificate PEM file (for testing; every HTTPS request in this run trusts it)</translation>
+    </message>
+    <message>
+        <source>GitHub 대체 서버 주소(시험용)</source>
+        <translation>GitHub stand-in address (test)</translation>
+    </message>
+    <message>
+        <source>GitHub 주소는 https://호스트[:포트] 형식 필요: %1</source>
+        <translation>GitHub address needs the form https://host[:port]: %1</translation>
     </message>
     <message>
         <source>타일 주소는 https://호스트[:포트] 형식 필요: %1</source>

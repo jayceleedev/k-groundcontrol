@@ -1,3 +1,4 @@
+// [0.8.0 T26] specs/features/0.8.0-addon-code.md
 // [0.5.0 T9] specs/features/0.5.0-map.md
 // [0.2.0 T3] specs/features/0.2.0-fcflash.md
 #include <kgc/app/net/Http.h>
@@ -13,6 +14,7 @@ using kgc::app::net::HttpRequest;
 using kgc::app::net::gunzip;
 using kgc::app::net::make;
 using kgc::app::net::redirectAllowed;
+using kgc::app::net::retryAllowed;
 namespace {
 const QByteArray kHelloGzip = QByteArray::fromHex("1f8b08000000000002ffcb48cdc9c95748afca2ce00200397c63560b000000");
 const QByteArray kManyLettersGzip = QByteArray::fromHex(
@@ -110,6 +112,21 @@ private slots:
     {
         QVERIFY(!kgc::app::net::errorText(make(HttpError::HttpStatus)).isEmpty());
         QVERIFY(!kgc::app::net::errorText(make(HttpError::BadCertificate)).isEmpty());
+    }
+    void test_T26_retry_allowed_data()
+    {
+        QTest::addColumn<int>("status");
+        QTest::addColumn<bool>("allowed");
+        for (const int status : {0, 1, 200, 301, 399}) QTest::addRow("%d", status) << status << true;
+        for (const int status : {400, 401, 403, 404, 410, 429, 499}) QTest::addRow("%d", status) << status << false;
+        for (const int status : {500, 502, 503, 599}) QTest::addRow("%d", status) << status << true;
+    }
+    /** T26: 4xx(400~499)는 다시 보내도 같은 답이라 다시 보내지 않고, 상태 없음(0)·그 밖의 상태·5xx는 retries만큼 다시 보내요. */
+    void test_T26_retry_allowed()
+    {
+        QFETCH(int, status);
+        QFETCH(bool, allowed);
+        QCOMPARE(retryAllowed(status), allowed);
     }
 };
 QTEST_GUILESS_MAIN(HttpTest)

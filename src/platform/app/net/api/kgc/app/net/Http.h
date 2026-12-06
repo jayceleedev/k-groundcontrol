@@ -1,3 +1,4 @@
+// [0.8.0 2.3b T26] specs/features/0.8.0-addon-code.md
 // [0.5.0 S2 T9] specs/features/0.5.0-map.md
 // [0.2.0 T3] specs/features/0.2.0-fcflash.md
 #pragma once
@@ -13,15 +14,17 @@
 #include <chrono>
 #include <memory>
 namespace kgc::app::net {
-/** 요청 하나의 시간·재시도·머리글을 정해요.
- * 입력: 무응답 시간 timeout, 재시도 횟수 retries, 더할 머리글 headers예요.
- * 출력: 기본값 30초, 2회, 머리글 없음이에요.
- * 실패: 없어요.
+/** 요청 하나의 시간·재시도·머리글·받을 크기를 정해요.
+ * 입력: 무응답 시간 timeout, 재시도 횟수 retries, 더할 머리글 headers, 받을 수 있는 최대 바이트 maxBytes예요.
+ *       retries는 4xx가 아닌 실패(네트워크 실패·시간 초과·5xx)에만 써요. 4xx는 다시 보내도 같은 답이라 한 번에 끝나요(retryAllowed).
+ * 출력: 기본값 30초, 2회, 머리글 없음, 크기 한도 없음(-1)이에요.
+ * 실패: maxBytes가 0보다 크고 최종 응답의 Content-Length나 받은 바이트가 그보다 크면 요청이 TooLarge로 끝나요.
  */
 struct HttpOptions {
     std::chrono::milliseconds timeout = kHttpDefaultTimeout;
     int retries = kHttpDefaultRetries;
     QHash<QByteArray, QByteArray> headers;
+    qint64 maxBytes = -1;   // [0.8.2] 0보다 크면 Content-Length나 받은 바이트가 넘을 때 TooLarge로 끝냄(.part 지움)
 };
 /** 진행 중인 요청 하나를 나타내요.
  * 입력: Http가 만들어 넘겨요.
@@ -43,6 +46,19 @@ public:
  * 실패: 이미 끝났으면 아무 일도 하지 않아요.
  */
     void abort();
+/** 마지막 응답의 HTTP 상태를 알려요.
+ * 입력: 없어요.
+ * 출력: 넘겨주기를 따라간 뒤 마지막 응답의 상태 번호예요. 머리글 뒤 본문 중에 끊기거나 시간이 넘어도 그 머리글의 상태예요.
+ *       finished 안에서 읽어요.
+ * 실패: 머리글을 받기 전에 끝난 시도(연결 실패, 머리글 전 시간 초과, 넘겨준 뒤 새 주소가 머리글 없이 끝남 따위)면 0이에요.
+ */
+    int status() const;
+/** 마지막 응답의 머리글 하나를 알려요.
+ * 입력: 머리글 이름 name이며, 대소문자를 보지 않아요.
+ * 출력: 넘겨주기를 따라간 뒤 마지막 응답의 그 머리글 값이에요. finished 안에서 읽어요.
+ * 실패: 그 머리글이 없거나 머리글을 받기 전이면 빈 값이에요.
+ */
+    QByteArray responseHeader(const QByteArray& name) const;
 signals:
 /** 받은 양을 알려요.
  * 입력: 받은 바이트 received와 전체 바이트 total이며, 전체를 모르면 total은 -1이에요.
@@ -96,7 +112,7 @@ public:
     HttpRequest* download(const QUrl& url, const QString& path, const HttpOptions& options = {});
 signals:
 /** 서버에 닿는지가 바뀌었음을 알려요.
- * 입력: 마지막 요청이 성공했거나 서버가 HTTP 상태로 거절했으면(HttpStatus) 참인 online이에요.
+ * 입력: 마지막 요청이 성공했거나 서버가 HTTP 상태로 거절했거나(HttpStatus) 받을 크기를 넘었으면(TooLarge) 참인 online이에요.
  * 출력: 값이 바뀔 때 나와요. 취소(Aborted)로 끝난 요청은 판정을 바꾸지 않아요.
  * 실패: 없어요.
  */
@@ -111,6 +127,13 @@ private:
  * 실패: 없어요.
  */
 bool redirectAllowed(const QUrl& from, const QUrl& to);
+/** 실패한 응답을 다시 보내도 되는지 판정해요.
+ * 입력: 마지막 응답의 HTTP 상태 status예요. 머리글을 받기 전에 끝나 상태가 없으면 0이에요.
+ * 출력: status가 kHttpErrorStatusMin(400)보다 작거나 kHttpClientErrorMax(499)보다 크면 참이에요.
+ *       4xx는 다시 보내도 같은 답이라 거짓이고, 모든 호출에서 retries보다 먼저 봐요.
+ * 실패: 없어요.
+ */
+bool retryAllowed(int status);
 /** 마지막 실패의 HTTP 오류를 정해요.
  * 입력: 응답의 네트워크 오류 error와 응답 상태 속성 httpStatus(없으면 빈 QVariant)예요.
  * 출력: httpStatus가 유효한 수이고 kHttpErrorStatusMin(400) 이상이면 HttpStatus, 아니고 error가 TimeoutError면 TimedOut,

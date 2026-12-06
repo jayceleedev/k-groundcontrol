@@ -11,7 +11,7 @@ namespace kgc::app::i18n { class Translator; }
 namespace kgc::addon {
 class AddonHost;
 /** 플러그인 서비스가 앱에서 받아 쓰는 것을 한데 묶어요.
- * 입력: Composition이 만든 등록부·시동 정책·HTTP·작업 예약·번역기와 --no-plugins 여부예요.
+ * 입력: Composition이 만든 등록부·시동 정책·HTTP·작업 예약·번역기와 --no-plugins 여부, --github-host 주소(시험용, 비면 진짜 GitHub)예요.
  * 출력: AddonService가 생성자에서 AddonHost에 그대로 넘겨요.
  * 실패: 없어요. 참조는 서비스보다 오래 살아야 해요(Composition의 지우는 차례가 지켜요).
  */
@@ -22,6 +22,7 @@ struct AddonDeps {
     kgc::app::scheduler::Scheduler& scheduler;
     kgc::app::i18n::Translator& translator;
     bool pluginsEnabled = true;   // false: --no-plugins
+    QString githubHost;           // [0.8.2] empty = real GitHub
 };
 /** 사용자가 데이터 폴더의 plugins/에 넣은 플러그인을 읽고 돌리는 전역 서비스예요.
  * 입력: AddonDeps예요. 생성자는 AddonHost만 만들고(기록 폴더 잠금, 감시), 플러그인 코드는 돌리지 않아요.

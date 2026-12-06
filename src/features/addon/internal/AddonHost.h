@@ -1,3 +1,4 @@
+// [0.8.0 4.1 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 4.10 5.8 5.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 5.4 5.5 5.7] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.1 8.4] specs/features/0.8.0-addon-code.md
@@ -33,6 +34,7 @@ public:
     QString pluginOf(const QQmlEngine* engine) const;            // 그 엔진의 플러그인 이름, 앱 엔진·모르는 엔진은 ""
     bool pluginsEnabled() const;                                  // --no-plugins가 아니고 기록 폴더 잠금을 잡음(§6.1)
     bool recordsLocked() const;                                   // --no-plugins 없이 시작했는데 기록 폴더 잠금을 못 잡음(§6.1)
+    bool isOff(const QString& name) const;                        // 끈 목록(order.off)에 있음 — 앱 설정 줄의 스위치(on)가 읽음
     void shutdown();
     bool move(const QString& name, int delta);                    // ▲▼: moveBy → order.json → 등록부 차례; 거짓 = order.json 쓰기 실패
     bool setOff(const QString& name, bool off);                   // 끄기·켜기; 거짓 = order.json 쓰기 실패

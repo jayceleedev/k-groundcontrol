@@ -15,6 +15,7 @@ enum class OperationKind {
     ParamSingle, Tuning, Autotune,
     TrackerConfig, TrackerCalib, TrackerManual,
     FlyAction, MissionStartStop, Read, MapDownload, MissionWrite,
-    AddonCommand   // [0.8.1] 플러그인의 명령·원시 메시지 — Allow
+    AddonCommand,   // [0.8.1] 플러그인의 명령·원시 메시지 — Allow
+    AddonInstall    // [0.8.2] 플러그인 설치·업데이트·되돌리기·지우기 — Deny
 };
 }

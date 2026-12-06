@@ -1,3 +1,4 @@
+# [0.8.0 1.5 1.9] specs/features/0.8.0-addon-code.md
 # [0.8.0 1.5 8.1] specs/features/0.8.0-addon-code.md
 # [0.8.0 1.5 2.14 5.6] specs/features/0.8.0-addon-code.md
 # [0.8.0 8.1 8.4 8.10] specs/features/0.8.0-addon-code.md
@@ -24,3 +25,11 @@ target_link_libraries(kgc_addon PRIVATE Qt6::Svg)
 target_compile_definitions(kgc_addon PRIVATE KGC_VERSION="${PROJECT_VERSION}")
 # Shapes.h의 QGeoCoordinate는 Qt Positioning, RawGate.cpp의 RTCM3 CRC-24Q(crc24q)는 app/crc에만 있어요.
 target_link_libraries(kgc_addon PRIVATE Qt6::Positioning kgc_app_crc)
+# zip 형식은 이 모듈 하나가 읽어요(BASE §7). miniz는 C라서 뿌리 project()가 C도 켜요.
+CPMAddPackage(NAME miniz VERSION 3.1.2 DOWNLOAD_ONLY YES
+    URL "https://github.com/richgel999/miniz/releases/download/3.1.2/miniz-3.1.2.zip"
+    URL_HASH SHA256=f0446d863f9c19926ad9483c523fdc42e42b8d4a6a431d27e09d49c79a140d9a)
+add_library(miniz_read STATIC "${miniz_SOURCE_DIR}/miniz.c")
+target_include_directories(miniz_read SYSTEM PUBLIC "${miniz_SOURCE_DIR}")
+target_compile_definitions(miniz_read PUBLIC MINIZ_NO_ZLIB_COMPATIBLE_NAMES MINIZ_NO_DEFLATE_APIS MINIZ_NO_STDIO MINIZ_NO_TIME)
+target_link_libraries(kgc_addon PRIVATE miniz_read)

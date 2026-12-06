@@ -6,7 +6,7 @@
   capabilities·flight·navTarget·components와 그 …Changed), appReadMessageIds(vehicle/states), messageInfo·decodeMessage·encodePayload·setTargets·finalizeMessage
   (comm/mavlink), CommandQueue(send·receiveAck·stop·sendNow)·StepRunner(busy·running·start 양보 실행·busyChanged), modeChoosable(vehicle/firmware),
   ParamService(of·params·job·downloadState·writeSingle; Params의 dataChanged·rowsInserted·rowsRemoved), crc24q(app/crc),
-  ArmedPolicy(AddonCommand·FlyAction·ParamSingle), Http, Scheduler(addonPulse·addonWatchdog·addonDelivery), Translator(language·languageChanged), BootOptions.noPlugins(Composition이 AddonDeps로 넘김),
+  ArmedPolicy(AddonCommand·FlyAction·ParamSingle), Http, Scheduler(addonPulse·addonWatchdog·addonDelivery), Translator(language·languageChanged), BootOptions.noPlugins·githubHost(Composition이 AddonDeps로 넘김),
   Paths::plugins·pluginRecords, Timeout(app/scheduler), writeWhole(app/util), createQmlNetworkFactory(app/net), 로그(app/log, Qt 메시지 탭 LogSink::setQtMessageTap).
 주는 것(api/):
 - AddonError(1~11, 보내기 거절 20~32)·make·errorText(error, detail), ModuleId 116.
@@ -23,7 +23,7 @@
   플러그인 엔진에서는 쓸 수 없음 — Qt의 "… returns a null pointer" 경고가 그 플러그인의 문제이고,
   이름은 앱 값 없는 빈 객체), 공개 형 AddonSettingsSection(앱 설정 범주, reveal(id)),
   내부 형 ui/AddonRow.qml·ui/AddonDetails.qml·ui/AddonPageHeader.qml·ui/AddonPageEmpty.qml·ui/AddonToastLayer.qml·ui/AddonShapesLayer.qml.
-- ui/의 모델: AddonListModel(앱 설정 줄, 차례 = 왼쪽 플러그인 쪽, 역할은 RowButtons 칸 이름), ProblemModel(펼친 줄의 문제, line = problemLine).
+- ui/의 모델: AddonListModel(앱 설정 줄, 차례 = 왼쪽 플러그인 쪽, 역할은 RowButtons 칸 이름, on은 상태가 아니라 AddonHost::isOff(끈 목록 order.off)), ProblemModel(펼친 줄의 문제, line = problemLine).
 주는 것(internal/, 순수 함수 — tests/가 include해요):
 - Manifest: parseManifest·relativePathAllowed·missingFile·textIn·manifestDetail(plugin.json 규칙, specs/formats/plugin.md). Versions: parseApiVersion·apiCompatible·parseVersion·newerVersion.
 - FolderScan: scanFolder·scanOne·hasNativeCode·isNativeLibrary·qmldirHasPlugin(qmldir 낱말은 UrlPolicy.h의 규칙). PluginOrder: order.json 읽기·쓰기, mergeOrder·listed·forget·moveBy·setOff(끈 목록).
@@ -55,7 +55,7 @@
 기여: 좌 메뉴 둘째 쪽 "플러그인"(RuntimePanelRegistry.setPage, 머리줄·빈 쪽), 목록의 플러그인마다 항목 "addon:<폴더 이름>"(--no-plugins면 없음),
   가운데 패널 창의 PanelProvider(AddonPanels), 플러그인 엔진마다 ThemeSwitcher.attachEngine, 지도 레이어 addonShapes(28, 미션 27 위·기체 30 아래)·addonToast(85),
   앱 설정 범주 "플러그인"(AddonSettingsSection, appSettings가 import; 항목의 자세히는 Navigator로 "appSettings", "addons/<폴더 이름>").
-의존: app/errors, ui, vehicle/registry, vehicle/safety, Qt Qml·Quick(공개); app/log, app/paths, app/scheduler, app/i18n, app/job, app/net, app/util, app/constants, app/crc, comm/mavlink, vehicle/command, vehicle/outbound, vehicle/states, vehicle/firmware, params, Qt Svg·Positioning(비공개), QML QtLocation(레이어 둘).
+의존: app/errors, ui, vehicle/registry, vehicle/safety, Qt Qml·Quick(공개); app/log, app/paths, app/scheduler, app/i18n, app/job, app/net, app/util, app/constants, app/crc, comm/mavlink, vehicle/command, vehicle/outbound, vehicle/states, vehicle/firmware, params, Qt Svg·Positioning(비공개), miniz_read(miniz 3.1.2, zip 읽기, 비공개), QML QtLocation(레이어 둘).
 안 하는 것: C++(네이티브) 코드가 든 플러그인은 불러오지 않아요(.so·.dll·.dylib·.qmlc·.jsc·.mjsc, qmldir의 plugin 줄). 플러그인 마켓·목록 서버·검색·자동 업데이트, http(암호화 없음)·소켓·프로그램 실행·자기 폴더와 자기 설정 밖의 파일 API, WorkerScript, 플러그인끼리의 통신, 같은 플러그인 둘 동시 실행, Notify(벨·음성)와 플러그인 알림의 기록은 하지 않아요(기능 스펙 §3).
   플러그인 번역 파일(.qm), 플러그인이 띄우는 창·팝업 창(늘 거부)과 앱 팝업의 Popup.Window, 앱이 여는 플러그인 창(plugin.json에 선언)과 세컨드 패널 칸(0.8.3에서, 결정 15),
   플러그인을 따로 프로세스로 돌리기, 앱이 초점을 가진 동안의 플러그인 단축키, 플러그인의 시동·시동 끄기·이륙·착륙·RTL·일시정지·비상 정지·길게 누르기 동작, 미션 편집·전송,

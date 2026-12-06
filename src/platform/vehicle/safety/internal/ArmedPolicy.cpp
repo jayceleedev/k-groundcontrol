@@ -20,6 +20,7 @@ Decision decide(kgc::app::job::OperationKind kind, bool armed)
     case OperationKind::AiWrite:
     case OperationKind::ParamBulk:
     case OperationKind::LayoutWrite:
+    case OperationKind::AddonInstall:
     case OperationKind::MotorTest: return Decision::Deny;
     case OperationKind::ParamSingle:
     case OperationKind::Tuning:

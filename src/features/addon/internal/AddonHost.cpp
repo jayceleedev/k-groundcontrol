@@ -1,3 +1,4 @@
+// [0.8.0 4.1 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 5.8 5.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 5.12] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.7-15 T38] specs/features/0.8.0-addon.md
@@ -370,6 +371,7 @@ void AddonHost::shutdown()
 
 bool AddonHost::pluginsEnabled() const { return d_->enabled; }
 bool AddonHost::recordsLocked() const { return d_->locked; }
+bool AddonHost::isOff(const QString& name) const { return d_->order.off.contains(name); }
 PluginCatalog& AddonHost::catalog() const { return *d_->catalog; }
 ProblemLog& AddonHost::problems() const { return *d_->problems; }
 SettingsStore& AddonHost::settings() const { return *d_->settings; }

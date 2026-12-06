@@ -1,3 +1,4 @@
+// [0.8.0 2.2 T18] specs/features/0.8.0-addon-code.md
 // [0.8.0 2.2] specs/features/0.8.0-addon-code.md
 // [0.5.0 S2 T8] specs/features/0.5.0-map.md
 // [0.2.0 S3 S4] specs/features/0.2.0-fcflash.md
@@ -20,8 +21,10 @@ BootOptions BootOptions::parse(const QStringList& args)
     parser.addOption({"data-dir", QT_TRANSLATE_NOOP("BootOptions", "데이터 폴더"), "path"});
     parser.addOption({"extra-serial", QT_TRANSLATE_NOOP("BootOptions", "추가 시리얼 경로"), "path"});
     parser.addOption({"tile-host", QT_TRANSLATE_NOOP("BootOptions", "타일 서버 주소(시험용)"), "url"});
+    // --github-host의 시험 서버도 이 인증서를 쓰므로 타일 서버만이 아니라 시험 서버 전부의 인증서예요.
     parser.addOption({"tile-ca",
-        QT_TRANSLATE_NOOP("BootOptions", "타일 서버 인증서 PEM 파일(시험용, 이번 실행의 모든 HTTPS 요청에서 신뢰)"), "file"});
+        QT_TRANSLATE_NOOP("BootOptions", "시험 서버 인증서 PEM 파일(시험용, 이번 실행의 모든 HTTPS 요청에서 신뢰)"), "file"});
+    parser.addOption({"github-host", QT_TRANSLATE_NOOP("BootOptions", "GitHub 대체 서버 주소(시험용)"), "url"});
     parser.addOption({"no-plugins", QT_TRANSLATE_NOOP("BootOptions", "플러그인 없이 시작")});
     parser.process(args);
     // 앱에서 환경을 만지는 곳은 여기 하나예요. 엔진이 생기기 전이라 플러그인 XHR의 파일 읽기·쓰기가 켜지지 않아요.
@@ -43,6 +46,14 @@ BootOptions BootOptions::parse(const QStringList& args)
         options.tileHost = *host;
     }
     options.tileCa = parser.value("tile-ca");
+    if (parser.isSet("github-host")) {
+        const auto value = parser.value("github-host");
+        const auto host = parseTileHost(value);
+        if (!host)
+            QCommandLineParser::showMessageAndExit(QCommandLineParser::MessageType::Error,
+                QString(QT_TRANSLATE_NOOP("BootOptions", "GitHub 주소는 https://호스트[:포트] 형식 필요: %1")).arg(value), 1);
+        options.githubHost = *host;
+    }
     const auto levelName = parser.isSet("log-level") ? parser.value("log-level")
         : ini.value("log/level", "info").toString();
     const auto level = kgc::app::log::parseLogLevel(levelName);

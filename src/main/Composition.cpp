@@ -199,7 +199,7 @@ void registerAddon(QObject* owner, ui::UiRegistry& registry, vehicle::registry::
                    vehicle::safety::ArmedPolicy* policy, app::net::Http* http, app::scheduler::Scheduler* scheduler,
                    app::i18n::Translator& translator, const app::boot::BootOptions& boot)
 {
-    auto* service = new addon::AddonService({*vehicles, *policy, *http, *scheduler, translator, !boot.noPlugins}, owner);
+    auto* service = new addon::AddonService({*vehicles, *policy, *http, *scheduler, translator, !boot.noPlugins, boot.githubHost}, owner);
     addon::registerUi(registry, *service);
     service->start();
 }

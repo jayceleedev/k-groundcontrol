@@ -1,3 +1,4 @@
+// [0.8.0 2.3b T26] specs/features/0.8.0-addon-code.md
 // [0.5.0 S2 T9] specs/features/0.5.0-map.md
 // [0.2.0 T3] specs/features/0.2.0-fcflash.md
 #include <kgc/app/net/Http.h>
@@ -6,6 +7,7 @@
 #include "Constants.h"
 #include "Events.h"
 #include <QFile>
+#include <algorithm>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -21,10 +23,15 @@ struct HttpRequest::Private {
     QString path;
     QFile file;
     QByteArray body;
+    QList<QNetworkReply::RawHeaderPair> headers;
+    qint64 receivedBytes = 0;
+    int status = 0;
     int retries = 0;
     bool download = false;
     bool completed = false;
     bool partialCreated = false;
+    // 넘겨주기를 따라간 뒤 새 주소의 머리글이 아직 오지 않았어요. Qt는 이때도 앞 응답의 상태 속성(302)을 남겨 둬요.
+    bool awaitingHeaders = false;
 
     void detach()
     {
@@ -52,10 +59,27 @@ struct HttpRequest::Private {
             if (owner) owner->deleteLater();
         }, Qt::QueuedConnection);
     }
+    // 떼어 낸 응답은 상태·머리글을 읽을 수 없어서 먼저 적어 둬요. 머리글 없이 끊기면 상태는 0이에요.
+    void note()
+    {
+        status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        headers = reply->rawHeaderPairs();
+    }
+    bool tooLarge(qint64 bytes) const { return options.maxBytes > 0 && bytes > options.maxBytes; }
+    void failTooLarge()
+    {
+        logFailure(HttpError::TooLarge);
+        finish(std::unexpected(make(HttpError::TooLarge)));
+    }
     bool consume()
     {
         if (!reply || completed) return false;
         const auto bytes = reply->readAll();
+        receivedBytes += bytes.size();
+        if (tooLarge(receivedBytes)) {
+            failTooLarge();
+            return false;
+        }
         if (!download) body += bytes;
         else if (file.write(bytes) != bytes.size()) {
             finish(std::unexpected(make(HttpError::WriteFailed)));
@@ -63,20 +87,35 @@ struct HttpRequest::Private {
         }
         return true;
     }
+    // 최종 응답의 머리글이 오면 Content-Length로 미리 끊어요. 받은 바이트는 consume이 따로 세요.
+    void metaData()
+    {
+        if (!reply || completed) return;
+        awaitingHeaders = false;
+        note();
+        // Qt는 따라갈 넘겨주기 응답(kHttpFollowedRedirectStatuses의 상태와 Location)에도 metaDataChanged를 내요.
+        // 그 Content-Length는 최종 응답의 것이 아니라서 보지 않아요. Qt가 따르지 않는 300·304 같은 3xx와
+        // Location이 붙은 201·200 따위는 최종 응답이라 머리글에서 끊어요.
+        const bool redirectHop = std::ranges::find(kHttpFollowedRedirectStatuses, status) != kHttpFollowedRedirectStatuses.end()
+            && reply->hasRawHeader("Location");
+        if (redirectHop) return;
+        if (tooLarge(reply->header(QNetworkRequest::ContentLengthHeader).toLongLong())) failTooLarge();
+    }
     void received()
     {
         if (!reply || completed) return;
+        // 넘겨준 뒤 새 주소가 머리글 없이 끝났으면 Qt에 남은 앞 응답의 302를 적지 않고 0으로 둬요.
+        if (!awaitingHeaders) note();
         const auto error = reply->error();
         if (error != QNetworkReply::NoError) {
-            // 떼어 낸 응답은 상태를 읽을 수 없어서 먼저 읽어 둬요.
-            const auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute);
-            const auto failure = failureOf(error, status);
+            const auto failure = failureOf(error, reply->attribute(QNetworkRequest::HttpStatusCodeAttribute));
             detach();
             cleanPartial();
-            if (retries++ < options.retries) {
+            // 4xx는 다시 보내도 같은 답이라 retries가 남아도 여기서 끝내요.
+            if (retries++ < options.retries && retryAllowed(status)) {
                 QMetaObject::invokeMethod(request, [this] { start(); }, Qt::QueuedConnection);
             } else {
-                logFailure(failure, status);
+                logFailure(failure);
                 finish(std::unexpected(make(failure)));
             }
             return;
@@ -94,13 +133,15 @@ struct HttpRequest::Private {
         finish(std::move(body));
     }
     // 마지막 실패만 남겨요. 로그는 영어만 쓰므로 오류는 열거 이름이나 HTTP 상태 번호로 적어요.
-    void logFailure(HttpError failure, const QVariant& status)
+    void logFailure(HttpError failure)
     {
         if (failure == HttpError::HttpStatus) {
-            KGC_LOG_WARN(kCategory, NetEvent::RequestFailed, "Request failed: %1, HTTP %2", url.host(), status.toInt());
+            KGC_LOG_WARN(kCategory, NetEvent::RequestFailed, "Request failed: %1, HTTP %2", url.host(), status);
             return;
         }
-        const auto name = failure == HttpError::TimedOut ? QStringLiteral("TimedOut") : QStringLiteral("NetworkFailed");
+        const auto name = failure == HttpError::TimedOut ? QStringLiteral("TimedOut")
+            : failure == HttpError::TooLarge             ? QStringLiteral("TooLarge")
+                                                         : QStringLiteral("NetworkFailed");
         KGC_LOG_WARN(kCategory, NetEvent::RequestFailed, "Request failed: %1, %2", url.host(), name);
     }
     void start()
@@ -111,6 +152,11 @@ struct HttpRequest::Private {
             return;
         }
         body.clear();
+        // 다시 보낼 때도 처음부터 세요. 그러지 않으면 앞 시도에서 받다 끊긴 만큼이 한도에 더해져요.
+        receivedBytes = 0;
+        status = 0;
+        headers.clear();
+        awaitingHeaders = false;
         if (download) {
             file.setFileName(path + QStringLiteral(".part"));
             if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
@@ -129,13 +175,19 @@ struct HttpRequest::Private {
         QObject::connect(reply, &QNetworkReply::downloadProgress, request, &HttpRequest::progress);
         QObject::connect(reply, &QNetworkReply::readyRead, request, [this] { consume(); });
         QObject::connect(reply, &QNetworkReply::finished, request, [this] { received(); });
+        QObject::connect(reply, &QNetworkReply::metaDataChanged, request, [this] { metaData(); });
         QObject::connect(reply, &QNetworkReply::redirected, request, [this](const QUrl& target) {
             if (!redirectAllowed(reply->url(), target)) {
                 finish(std::unexpected(make(HttpError::RedirectRefused)));
                 return;
             }
-            // 중간 응답 본문을 최종 파일이나 메모리 결과에 섞지 않아요.
+            // 중간 응답 본문을 최종 파일이나 메모리 결과에 섞지 않고, 받은 바이트에도 세지 않아요.
+            // 상태·머리글도 비워 둬요. 마지막 응답은 옮겨 간 뒤의 것이고, 새 주소가 머리글을 보내기 전에 끝나면 0이에요.
             body.clear();
+            receivedBytes = 0;
+            status = 0;
+            headers.clear();
+            awaitingHeaders = true;
             if (download && (!file.resize(0) || !file.seek(0))) {
                 finish(std::unexpected(make(HttpError::WriteFailed)));
                 return;
@@ -147,6 +199,13 @@ struct HttpRequest::Private {
 HttpRequest::HttpRequest(QObject* parent) : QObject(parent), d_(std::make_unique<Private>()) { d_->request = this; }
 HttpRequest::~HttpRequest() { d_->detach(); d_->cleanPartial(); }
 void HttpRequest::abort() { d_->finish(std::unexpected(make(HttpError::Aborted))); }
+int HttpRequest::status() const { return d_->status; }
+QByteArray HttpRequest::responseHeader(const QByteArray& name) const
+{
+    for (const auto& [key, value] : d_->headers)
+        if (key.compare(name, Qt::CaseInsensitive) == 0) return value;
+    return {};
+}
 struct Http::Private {
     QNetworkAccessManager manager;
     std::optional<bool> online;
@@ -160,9 +219,10 @@ struct Http::Private {
         data.download = download;
         data.options = options;
         QObject::connect(request, &HttpRequest::finished, http, [this, http](const auto& result) {
-            // 취소는 서버에 닿았는지 알려 주지 않아요. 상태 오류는 서버가 답했으니 온라인이에요.
+            // 취소는 서버에 닿았는지 알려 주지 않아요. 상태 오류와 크기 초과는 서버가 답했으니 온라인이에요.
             if (!result && result.error() == make(HttpError::Aborted)) return;
-            const bool reached = result.has_value() || result.error() == make(HttpError::HttpStatus);
+            const bool reached = result.has_value() || result.error() == make(HttpError::HttpStatus)
+                || result.error() == make(HttpError::TooLarge);
             if (online == reached) return;
             online = reached;
             emit http->onlineChanged(reached);
@@ -184,6 +244,10 @@ HttpRequest* Http::download(const QUrl& url, const QString& path, const HttpOpti
 bool redirectAllowed(const QUrl& from, const QUrl& to)
 {
     return from.scheme() == QStringLiteral("https") && to.scheme() == QStringLiteral("https");
+}
+bool retryAllowed(int status)
+{
+    return status < kHttpErrorStatusMin || status > kHttpClientErrorMax;
 }
 HttpError failureOf(QNetworkReply::NetworkError error, const QVariant& httpStatus)
 {

@@ -1,3 +1,4 @@
+// [0.8.0 2.3b] specs/features/0.8.0-addon-code.md
 // [0.5.0 S2 6] specs/features/0.5.0-map.md
 // [0.2.0 7] specs/features/0.2.0-fcflash.md
 #include <kgc/app/net/Errors.h>
@@ -18,6 +19,7 @@ QString errorText(kgc::app::errors::ErrorCode error)
         return QCoreApplication::translate("Http", QT_TRANSLATE_NOOP("Http", "인증서 파일 읽기 실패"));
     case HttpError::HttpStatus:
         return QCoreApplication::translate("Http", QT_TRANSLATE_NOOP("Http", "서버가 요청 거부"));
+    case HttpError::TooLarge: return QCoreApplication::translate("Http", QT_TRANSLATE_NOOP("Http", "받기 실패"));
     }
     return {};
 }

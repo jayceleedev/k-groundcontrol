@@ -1,3 +1,4 @@
+# [0.8.0 1.2 1.9] specs/features/0.8.0-addon-code.md
 # [0.8.0 1.2] specs/features/0.8.0-addon-code.md
 # [0.7.0 1.2] specs/features/0.7.0-mission-code.md
 # [0.6.2 5.10] specs/features/0.6.2-vehicle-motion.md
@@ -16,7 +17,7 @@
 # [0.0.3 T1 T14] specs/features/0.0.3-windows.md
 # [0.0.1 T1] specs/features/0.0.1-shell.md
 cmake_minimum_required(VERSION 3.28)
-project(KGroundControl VERSION 0.8.1 LANGUAGES CXX
+project(KGroundControl VERSION 0.8.1 LANGUAGES CXX C
     HOMEPAGE_URL "https://github.com/jayceleedev/k-groundcontrol")
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

@@ -1,3 +1,4 @@
+// [0.8.0 8.4 4.1] specs/features/0.8.0-addon-code.md
 // [0.8.0 8.4] specs/features/0.8.0-addon-code.md
 #include "AddonListModel.h"
 #include "AddonHost.h"
@@ -45,8 +46,8 @@ QVariant addonRowValue(AddonListModel::Role role, const PluginRecord& record, co
     case R::ChipLevel: return rowLook(facts).chipLevel;
     case R::UpdateText: return rowLook(facts).updateText;
     case R::ProblemCount: return facts.problemsKept;
-    // 끈 목록에 든 쓸 수 있는 플러그인은 늘 Off예요(§6의 상태 차례). 못 씀·호환 안 됨 줄에는 스위치가 없어요.
-    case R::On: return record.state != PluginState::Off;
+    // 상태가 아니라 끈 목록을 봐요. 업데이트·되돌리기·지우기 중인 상태는 Off보다 앞서도 스위치가 보이기 때문이에요.
+    case R::On: return !host.isOff(record.found.folderName);
     case R::CanMoveUp: return buttons.canMoveUp;
     case R::CanMoveDown: return buttons.canMoveDown;
     case R::ShowSwitch: return buttons.showSwitch;

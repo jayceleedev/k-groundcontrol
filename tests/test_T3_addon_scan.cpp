@@ -1,3 +1,4 @@
+// [0.8.0 10.3.1 9.13] specs/features/0.8.0-addon-code.md
 // [0.8.0 10.3.1] specs/features/0.8.0-addon-code.md
 // [0.8.0 T3] specs/features/0.8.0-addon-code.md
 #include "FolderScan.h"
@@ -70,24 +71,36 @@ const Found* foundNamed(const QList<Found>& list, const QString& name)
         if (found.folderName == name) return &found;
     return nullptr;
 }
-// 예시 1의 plugin.json을 읽은 값이 §9.12의 파일과 같은지 봐요(규칙에서 벗어나면 CI에서 잡혀요).
-void compareGlanceManifest(const QString& folder)
+// 예시의 plugin.json을 읽은 값이 §9.12(예시 1)·§9.13(예시 2)의 파일과 같은지 봐요(규칙에서 벗어나면 CI에서 잡혀요).
+void compareExampleManifest(const QString& folder)
 {
     QFile file(QStringLiteral(KGC_EXAMPLES) + "/" + folder + "/plugin.json");
     QVERIFY(file.open(QIODevice::ReadOnly));
     const auto manifest = parseManifest(file.readAll());
     QVERIFY(manifest.has_value());
-    QCOMPARE(manifest->id, QStringLiteral("vehicle-glance"));
-    QCOMPARE(textIn(manifest->name, "ko"), QStringLiteral("기체 한눈에"));
-    QCOMPARE(textIn(manifest->name, "en"), QStringLiteral("Vehicle glance"));
+    QCOMPARE(manifest->id, folder);
     QCOMPARE(manifest->version, QStringLiteral("1.0.0"));
-    QCOMPARE(manifest->apiVersion, QStringLiteral("1.0"));
     QCOMPARE(manifest->author, QStringLiteral("K-GroundControl"));
-    QCOMPARE(textIn(manifest->description, "en"), QStringLiteral("Mode, altitude, battery and VFR_HUD of the active vehicle"));
-    QCOMPARE(manifest->icon, QStringLiteral("icon.svg"));
     QCOMPARE(manifest->panel, QStringLiteral("Panel.qml"));
-    QCOMPARE(manifest->background, QStringLiteral("Background.qml"));
-    QCOMPARE(manifest->mapLayer, QString());
+    if (folder == QStringLiteral("vehicle-glance")) {
+        QCOMPARE(textIn(manifest->name, "ko"), QStringLiteral("기체 한눈에"));
+        QCOMPARE(textIn(manifest->name, "en"), QStringLiteral("Vehicle glance"));
+        QCOMPARE(manifest->apiVersion, QStringLiteral("1.0"));
+        QCOMPARE(textIn(manifest->description, "en"), QStringLiteral("Mode, altitude, battery and VFR_HUD of the active vehicle"));
+        QCOMPARE(manifest->icon, QStringLiteral("icon.svg"));
+        QCOMPARE(manifest->background, QStringLiteral("Background.qml"));
+        QCOMPARE(manifest->mapLayer, QString());
+        return;
+    }
+    // 예시 2는 이름이 글 하나라 어느 언어로 골라도 같고, 아이콘이 없어 앱의 퍼즐 아이콘을 써요.
+    QCOMPARE(textIn(manifest->name, "ko"), QStringLiteral("SITL tools"));
+    QCOMPARE(textIn(manifest->name, "en"), QStringLiteral("SITL tools"));
+    QCOMPARE(manifest->apiVersion, QStringLiteral("1.1"));
+    QCOMPARE(textIn(manifest->description, "en"),
+             QStringLiteral("Mode, command, parameter and raw message buttons and a circle around home, for ArduCopter SITL"));
+    QCOMPARE(manifest->icon, QString());
+    QCOMPARE(manifest->background, QString());
+    QCOMPARE(manifest->mapLayer, QStringLiteral("Layer.qml"));
 }
 }
 class AddonScanTest : public QObject {
@@ -278,11 +291,13 @@ void AddonScanTest::test_T3_fixtures_data()
     QTest::newRow("good-panel") << "good-panel" << Unusable::None << Unusable::None << "" << false;
     QTest::newRow("good-layer") << "good-layer" << Unusable::Incompatible << Unusable::None << "" << false;
     QTest::newRow("vehicle-glance") << "vehicle-glance" << Unusable::None << Unusable::None << "" << true;
+    QTest::newRow("sitl-tools") << "sitl-tools" << Unusable::Incompatible << Unusable::None << "" << true;
 }
 
 /** T3: 저장소 고정물 tests/fixtures/plugins/를 복사해 broken-link의 링크를 만든 뒤 API 1.0과 1.1로 읽으면
  *  §9.14.1 표와 같고(.hidden은 없고 열 개), 링크를 만들지 못한 곳에서는 broken-link 줄만 건너뛰어요.
- *  예시 줄(examples/plugins/)은 API 1.0과 1.1 모두 쓸 수 있고, plugin.json이 §9.12 파일 그대로 읽혀요. */
+ *  예시 줄(examples/plugins/): vehicle-glance는 API 1.0과 1.1 모두 쓸 수 있고, sitl-tools는 API 1.1이 필요해 1.0 앱에서는
+ *  호환 안 됨이에요. 두 plugin.json이 §9.12·§9.13 파일 그대로 읽혀요(§10.3.1 2·3). */
 void AddonScanTest::test_T3_fixtures()
 {
     QFETCH(QString, folder);
@@ -301,7 +316,7 @@ void AddonScanTest::test_T3_fixtures()
     QCOMPARE(found11->reason, reason11);
     QCOMPARE(found10->detail, detail);
     QCOMPARE(found11->detail, detail);
-    if (example) compareGlanceManifest(folder);
+    if (example) compareExampleManifest(folder);
 }
 
 QTEST_APPLESS_MAIN(AddonScanTest)

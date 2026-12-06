@@ -1,4 +1,4 @@
-Plugin API 1.0
+Plugin API 1.1
 
 # Problems
 
@@ -24,6 +24,7 @@ Problems from an older load or from another version of your plugin are greyed, w
 - Runtime errors and warnings of your engine, also those from `Kgc.Ui` files you use.
 - `console.warn` and `console.error` from your files.
 - Refused imports, files and requests, refused icons, windows and WorkerScript, a stop for not responding, throwing callbacks, settings limits and dropped messages.
+- From API 1.1: refused sends (commands, mode changes, raw messages and parameter writes), dropped notifications and map shapes that were skipped.
 
 A problem's text is cut to 2000 characters and its file to 500 (`limits.md`).
 
@@ -38,6 +39,7 @@ The texts are English and are never translated. `%1` and `%2` stand for the deta
 - `Module not available to plugins: %1`
 - `Native qmldir refused: %1`
 - `Root must be an Item: %1`
+- `Root must be a MapShapes: %1`
 - `Icon refused: %1`
 - `Windows are not available to plugins: stopped`
 - `WorkerScript is not available to plugins: stopped`
@@ -49,7 +51,15 @@ The texts are English and are never translated. `%1` and `%2` stand for the deta
 - `Settings limit reached: %1`
 - `Problems suppressed: %1 in 10 s`
 
-In `Root must be an Item: %1`, `%1` is the relative path of the part, for example `Panel.qml`.
+From API 1.1 (`api.md`, Sending and Results; `limits.md`, Sending limits):
+
+- `Command refused: %1 (%2)`
+- `Message refused: %1 (%2)`
+- `Parameter write refused: %1 (%2)`
+- `Notification dropped: more than one per 2 s`
+- `Map shape %1: %2`
+
+In `Root must be an Item: %1` and `Root must be a MapShapes: %1`, `%1` is the relative path of the part, for example `Panel.qml` or `Layer.qml`.
 
 ## Debugging
 

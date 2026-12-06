@@ -4125,6 +4125,71 @@
         <translation>WorkerScript not available</translation>
     </message>
     <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="22"/>
+        <source>앱이 거부</source>
+        <translation>Refused by the app</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="23"/>
+        <source>알 수 없는 기체</source>
+        <translation>Vehicle unknown</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="24"/>
+        <source>알 수 없는 컴포넌트</source>
+        <translation>Component unknown</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="25"/>
+        <source>시동 중 사용 불가</source>
+        <translation>Not available while armed</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="26"/>
+        <source>작업 중</source>
+        <translation>Busy</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="27"/>
+        <source>알 수 없는 모드</source>
+        <translation>Mode unknown</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="28"/>
+        <source>착륙 상태에서만 선택 가능한 모드</source>
+        <translation>Mode needs a landed vehicle</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="29"/>
+        <source>허용되지 않는 메시지</source>
+        <translation>Message not allowed</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="30"/>
+        <source>잘못된 메시지 필드</source>
+        <translation>Message fields invalid</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="31"/>
+        <source>요청 횟수 초과</source>
+        <translation>Too many requests</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="32"/>
+        <source>알 수 없는 파라미터</source>
+        <translation>Parameter unknown</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="33"/>
+        <source>파라미터 쓰기 실패</source>
+        <translation>Parameter write failed</translation>
+    </message>
+    <message>
+        <location filename="../src/features/addon/internal/Errors.cpp" line="34"/>
+        <source>알 수 없는 명령</source>
+        <translation>Unknown command</translation>
+    </message>
+    <message>
         <location filename="../src/features/addon/internal/AddonLook.cpp" line="29"/>
         <source>꺼짐</source>
         <translation>Off</translation>

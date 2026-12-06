@@ -1,4 +1,4 @@
-Plugin API 1.0
+Plugin API 1.1
 
 # Screens: Qt modules, `Kgc.Ui` and the theme
 
@@ -14,6 +14,7 @@ Every other Qt module is refused.
 That includes `QtGraphs`, `QtLocation`, `QtPositioning`, `QtQuick.Dialogs`, `QtQuick3D`, the other Controls styles, `QtQuick.LocalStorage`, `Qt.labs.folderlistmodel`, `Qt.labs.settings`, `QtCore`, `QtQml.WorkerScript` and any module a later app version ships.
 Every `Kgc.*` module other than `Kgc.Ui` and `Kgc.Addon` is refused too.
 Map and position modules can open connections outside HTTPS.
+To draw on the map, use a map layer with `MapShapes` (API 1.1; `api.md` and `lifetime.md`).
 
 Controls draw in the app's Basic style. The app sets it for the whole process.
 

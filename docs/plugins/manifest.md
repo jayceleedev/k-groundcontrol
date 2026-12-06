@@ -1,4 +1,4 @@
-Plugin API 1.0
+Plugin API 1.1
 
 # plugin.json
 
@@ -18,6 +18,7 @@ It is a UTF-8 JSON object.
 | `icon` | relative path ending in `.svg` (lower case) of a file in the folder; default: the app's puzzle icon | no | 1.0 |
 | `panel` | relative path of a `.qml` file; root must be an `Item` | at least one of the three | 1.0 |
 | `background` | relative path of a `.qml` file; root any `QtObject` (never shown) | 〃 | 1.0 |
+| `mapLayer` | relative path of a `.qml` file; root must be `MapShapes` | 〃 | 1.1 |
 
 ## Paths
 
@@ -64,7 +65,7 @@ Each part is compared as an integer, so `"1.10"` is newer than `"1.9"`.
 | 1.1 | `"1.0"` ✓, `"1.1"` ✓ | `"1.2"` ("API 1.2 needed (API 1.2 필요)"), `"2.0"`, `"0.9"`, `"1.10"` |
 | 1.10 | `"1.9"` ✓ | |
 
-App 0.8.0 has plugin API 1.0 (`README.md`, Versions).
+App 0.8.0 has plugin API 1.0; app 0.8.1 has plugin API 1.1 (`README.md`, Versions).
 
 Declare the **lowest** API that has every member you use. The "Since" column of `api.md` tells you which.
 The check runs again at every start and at every "Reload (다시 읽기)", so an app update can make a refused plugin load.

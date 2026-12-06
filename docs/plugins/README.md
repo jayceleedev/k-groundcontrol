@@ -1,4 +1,4 @@
-Plugin API 1.0
+Plugin API 1.1
 
 # K-GroundControl plugins
 
@@ -78,10 +78,13 @@ The second app's plugin page says so with a text of its own, different from the 
 |---|---|
 | `README.md` | This page: what a plugin is, where it lives, the first steps |
 | `manifest.md` | `plugin.json`: fields, paths, icon, versions, why a plugin is not loaded |
-| `api.md` | `Kgc.Addon`: `Addon`, `AddonVehicle`, state fields, `MessageSubscription` |
+| `api.md` | `Kgc.Addon`: `Addon`, `AddonVehicle`, state fields, `MessageSubscription`, and from API 1.1 sending, results, notifications and `MapShapes` |
 | `ui.md` | Promised Qt modules, `Kgc.Ui` components, theme tokens, fonts, icons, language |
-| `lifetime.md` | When engines, panels and backgrounds are created and destroyed |
-| `limits.md` | What the app refuses, the limits, and the known gaps |
+| `lifetime.md` | When engines, panels, backgrounds and map layers are created and destroyed |
+| `limits.md` | What the app refuses, the limits (from API 1.1 also the sending limits), and the known gaps |
 | `problems.md` | Where problems show, the problem texts, debugging |
 
-The example plugin is in `examples/plugins/vehicle-glance/` (plugin API 1.0).
+The example plugins:
+
+- `examples/plugins/vehicle-glance/` (plugin API 1.0): a panel, a background and a `qmldir` singleton; it reads the vehicle state and a message.
+- `examples/plugins/sitl-tools/` (plugin API 1.1): a panel whose buttons send modes, commands, a parameter write, a raw message and a notification, and a map layer that draws a circle around home. It is made for ArduCopter SITL.

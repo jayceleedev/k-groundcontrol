@@ -1,0 +1,10 @@
+{
+  "id": "sitl-tools",
+  "name": "SITL tools",
+  "version": "1.0.0",
+  "apiVersion": "1.1",
+  "author": "K-GroundControl",
+  "description": "Mode, command, parameter and raw message buttons and a circle around home, for ArduCopter SITL",
+  "panel": "Panel.qml",
+  "mapLayer": "Layer.qml"
+}

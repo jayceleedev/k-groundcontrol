@@ -1,9 +1,13 @@
-Plugin API 1.0
+Plugin API 1.1
 
 # The plugin API (`Kgc.Addon`)
 
 The tables below are the promise of the plugin API.
 The "Since" column gives the API version that added the member.
+
+The code snippets come from the two example plugins.
+`Panel.qml` and `Background.qml` are files of example 1, `examples/plugins/vehicle-glance/` (API 1.0).
+`sitl-tools/Panel.qml` and `sitl-tools/Layer.qml` are files of example 2, `examples/plugins/sitl-tools/` (API 1.1).
 
 ## Import
 
@@ -38,6 +42,7 @@ It knows only your plugin and cannot reach the `Addon` of another plugin.
 | `vehicles` | `readonly property list<AddonVehicle> vehicles`, signal `vehiclesChanged()` | 1.0 | connected vehicles |
 | `activeVehicle` | `readonly property AddonVehicle activeVehicle`, signal `activeVehicleChanged()` | 1.0 | the vehicle the user chose, or `null` |
 | `vehicle` | `AddonVehicle vehicle(int sysid)` | 1.0 | `null` when not connected |
+| `notify` | `bool notify(string text, string level = "info")` | 1.1 | toast "`<plugin name>: <text>`" (control and format characters and line or paragraph separators in `text` are shown as spaces); `level` `"info"` or `"warning"`; `false` when called again within 2 s, when `text` is empty or blank (after that replacement), or when `level` is neither |
 
 From `Panel.qml`:
 
@@ -86,9 +91,18 @@ An `AddonVehicle` in your properties becomes `null` when its vehicle disconnects
 | `vehicleClass` | `readonly property string vehicleClass`, `vehicleClassChanged()` | 1.0 | `"multicopter"`, `"fixedWing"`, `"vtol"`, `"other"`, `"unknown"` |
 | `link` `arming` `attitude` `position` `gps` `battery` `flight` `navTarget` | `readonly property var <name>`, signal `<name>Changed()` | 1.0 | plain objects, fields in the next table |
 | `components` | `readonly property var components`, `componentsChanged()` | 1.0 | `[{compid, type}]`: components of this vehicle other than the autopilot, `type` = `MAV_TYPE`; dropped 5 s after their last HEARTBEAT |
+| `modes` | `readonly property list<string> modes`, `modesChanged()` | 1.1 | mode names this vehicle offers |
+| `setMode` | `void setMode(string name, function done)` | 1.1 | `done({status, reason})` |
+| `sendCommand` | `void sendCommand(var command, function done)` | 1.1 | `done({status, result, reason})` |
+| `sendRaw` | `var sendRaw(string name, var fields, int targetCompid = 1)` | 1.1 | returns `{ok, reason}` at once |
+| `param` | `var param(string name)` | 1.1 | `{known: true, value, type}` or `{known: false}`; `type` = `MAV_PARAM_TYPE` number (e.g. 6 INT32, 9 REAL32); from what the app already holds, nothing is sent |
+| `paramsReady` | `readonly property bool paramsReady`, `paramsReadyChanged()` | 1.1 | the app has the vehicle's parameter list |
+| `paramChanged` | `signal paramChanged(string name)` | 1.1 | a value the app holds changed (a new value from the vehicle, or a write); an unsaved edit in the app's parameter panel or newly loaded parameter descriptions do not count; it comes after the app has handled the message, never inside it |
+| `writeParam` | `void writeParam(string name, real value, function done)` | 1.1 | `done({status, reason})` |
 
-Each property that changes has exactly one change signal, named after it (`sysid` never changes): `activeChanged`, `firmwareChanged`, `firmwareVersionChanged`, `vehicleClassChanged`, `componentsChanged`, and `<name>Changed` for the eight state objects.
+Each property that changes has exactly one change signal, named after it (`sysid` never changes): `activeChanged`, `firmwareChanged`, `firmwareVersionChanged`, `vehicleClassChanged`, `componentsChanged`, `<name>Changed` for the eight state objects, and from API 1.1 `modesChanged` and `paramsReadyChanged`.
 There are no other names: there is no `capabilitiesChanged` and no `classChanged`.
+`paramChanged(name)` (1.1) is not the change signal of a property: it names the parameter whose value changed.
 
 From `Panel.qml`:
 
@@ -104,6 +118,29 @@ From `Panel.qml`:
             ValueTile { objectName: "glanceMode"; label: "Mode"; value: root.vehicle ? (root.vehicle.arming.modeName || "–") : "–" }
             ValueTile { objectName: "glanceAltitude"; label: "Relative altitude"; unit: "m"; value: root.vehicle ? root.number(root.vehicle.position.altRelM, 1) : "–" }
             ValueTile { objectName: "glanceVoltage"; label: "Battery"; unit: "V"; value: root.vehicle ? root.number(root.vehicle.battery.voltageV, 2) : "–" }
+```
+
+Reading a parameter (1.1) asks the vehicle nothing; read it again when `paramChanged` or `paramsReadyChanged` arrives.
+
+From `sitl-tools/Panel.qml`:
+
+```qml
+    function readAltitude() {
+        altitude = root.vehicle ? root.vehicle.param(altitudeParam) : {known: false}
+    }
+
+    onVehicleChanged: readAltitude()
+    Connections {
+        target: root.vehicle
+        function onParamChanged(name) { if (name === root.altitudeParam) root.readAltitude() }
+        function onParamsReadyChanged() { root.readAltitude() }
+    }
+```
+
+From `sitl-tools/Panel.qml`:
+
+```qml
+            KeyValueRow { objectName: "toolsModes"; width: parent.width; label: "Modes"; value: root.vehicle ? root.vehicle.modes.length + " (" + root.vehicle.arming.modeName + " now)" : "–" }
 ```
 
 ## State fields
@@ -185,7 +222,181 @@ From `Background.qml`:
     }
 ```
 
+## Sending (1.1): commands, modes, raw messages, parameters
+
+- The app shows no hold-to-confirm for your commands, mode changes, messages or parameter writes, and it never lets a plugin arm, disarm, take off, land, return, stop in an emergency or start a mission.
+  When an action in your panel needs the user's confirmation, ask for it there (for example with `HoldToConfirm`).
+- `sendCommand(command, done)`: `command = {command, param1, …, param7, targetCompid, form, frame, x, y, z}`.
+  `command` is the `MAV_CMD` number; `targetCompid` defaults to 1; `form` is `"long"` (COMMAND_LONG, default) or `"int"` (COMMAND_INT, then `x`, `y` are int32 such as degrees × 1e7, `z` is a float and `frame` is a `MAV_FRAME`).
+  A missing `param` is 0, and the `frame` of `"int"` defaults to `MAV_FRAME_GLOBAL` (0).
+  Only numbers of the app's pinned dialect that are not on the app's refuse list are sent (refuse list in `limits.md`); a component that is neither 0, 1 nor in `components` is refused (`component unknown`).
+  Each command waits 1.2 s for its COMMAND_ACK and is sent once more (about 2.4 s at most); `MAV_RESULT_IN_PROGRESS` (5) restarts the wait.
+  Your commands to one vehicle go out one at a time (at most 8 waiting) and their frames count in your byte budget (`rate limit`, `limits.md`).
+  Commands that move the vehicle are refused (`busy`) while one of the app's flight or mission actions is running, and (`app action`) while the vehicle is still in the RTL or Land modes of the app's last action (the same hold as for `setMode` below).
+  When the user starts such an action, every command of yours still waiting for that vehicle ends `cancelled` (`app action`), so only a frame already on its way can reach the vehicle after the app's first command.
+- `SET_MESSAGE_INTERVAL` (511) and `REQUEST_MESSAGE` (512) to the autopilot (component 0 or 1) wait in the vehicle's own queue with the app's commands: one at a time for all plugins together (another one meanwhile, or while the app is setting a stopped plugin's streams back, is refused, `busy`).
+  When the user presses emergency stop or disarm, one that was sent and is waiting for its acknowledgement ends `cancelled` (`app action`); one not yet sent goes out after the app's command.
+  511 has its own rules (`limits.md`): a whole `param1`, an interval of −1, 0 or at least 100 000 µs, the other parameters 0, at most 16 different streams.
+  Whenever your plugin stops, for any reason (its panel closed for a panel-only plugin, switched off, reloaded, stopped by the app, removed, updated or rolled back, or the app exits), the app sets every autopilot stream you changed back to its default — except a stream that another running plugin also changed on that vehicle, which the last of you to stop sets back.
+  At app exit each one is sent once, without waiting for its acknowledgement (app log `Plugin stream restored: …, sent`), and not at all when the link is already closed (`…, no link`); a frame handed to a link that closes at that moment can still be lost.
+  This includes the ones of a plugin that stopped shortly before the exit and were still waiting to go out.
+  A restore whose acknowledgement arrives in the last event-loop turn before a running plugin's exit stop can be sent once more at exit (the same interval 0, harmless).
+  Intervals you set on other components stay as you left them.
+- Because of plugins, the first command of the app's flight or mission action leaves up to about 3.6 s late: a plugin mode change already sent and waiting for its acknowledgement (1.2 s, no retry) plus one plugin 511/512 waiting behind it (two tries, 2.4 s).
+  A plugin mode change not yet sent is withdrawn and never sent, and all other plugin commands use queues of their own.
+- `setMode(name, done)`: `name` from `modes`; modes that follow the pilot's sticks only on the ground (`mode needs landed vehicle`); refused while any app or plugin command sequence runs on that vehicle (`busy`); at most one change per 2 s per plugin and vehicle (`rate limit`); refused for 30 s after an app flight or mission action ended, and while the vehicle is still in the RTL or Land modes of the app's last action — including the QRTL or QLAND an ArduPlane quadplane's RTL switches to by itself; a mode outside them, chosen on the remote control or by the vehicle, ends that hold (`app action`).
+  The mode command is sent once (no retry; 1.2 s for its acknowledgement).
+  When the user starts a flight or mission action meanwhile, yours ends with `cancelled`, `app action`: if it was not sent yet it is never sent, and if it was, the app's command is still the last one the vehicle gets.
+- `sendRaw(name, fields, targetCompid)`: only the messages of the allow-list in `limits.md`; `target_system` is always this vehicle, `target_component` = `targetCompid` (a whole number 0–255, otherwise `field targetCompid: not a number`, `not an integer` or `out of range`); missing fields are 0; sent as the app (system 255, component 190); bytes per second limited, shared with your commands (`rate limit`); a field that cannot be packed gives `field <name>: <error>`; `TUNNEL` and `GPS_RTCM_DATA` have content rules (`limits.md`).
+- `writeParam(name, value, done)`: refused while this vehicle is armed (`armed`), while the app's parameter panel reads or writes parameters, or holds an unsaved edit of the same name, or another plugin write runs (`busy`), above 2 writes per second per plugin and vehicle (`rate limit`); unknown name `parameter unknown`, read-only `read-only parameter`; no backup file is made (the app's own parameter writes make one).
+  It is also refused (`busy`) from the moment the app's parameter panel sends its reboot command to this vehicle until the vehicle refuses it or the link comes back after the reboot; when the link does not drop after an accepted or unanswered reboot command, until the user connects again.
+
+From `sitl-tools/Panel.qml`:
+
+```qml
+            ActionButton {
+                objectName: "toolsLoiter"
+                text: "Mode LOITER"
+                onClicked: root.vehicle.setMode("LOITER", result => root.show("setMode LOITER", result))
+            }
+```
+
+From `sitl-tools/Panel.qml`:
+
+```qml
+            ActionButton {
+                objectName: "toolsRequest"
+                kind: "secondary"
+                text: "Request BATTERY_STATUS"
+                onClicked: root.vehicle.sendCommand({command: 512, param1: 147}, result => root.show("command 512", result))
+            }
+            ActionButton {
+                objectName: "toolsArm"
+                kind: "secondary"
+                text: "Arm (refused)"
+                onClicked: root.vehicle.sendCommand({command: 400, param1: 1}, result => root.show("command 400", result))
+            }
+```
+
+From `sitl-tools/Panel.qml`:
+
+```qml
+            ActionButton {
+                objectName: "toolsAltitude"
+                kind: "secondary"
+                text: root.altitudeParam + " + 1 m"
+                enabled: root.altitude.known
+                onClicked: root.vehicle.writeParam(root.altitudeParam, root.altitude.value + 1,
+                                                   result => root.show("writeParam " + root.altitudeParam, result))
+            }
+            ActionButton {
+                objectName: "toolsTune"
+                kind: "secondary"
+                text: "Play tune"
+                onClicked: root.show("sendRaw PLAY_TUNE", root.vehicle.sendRaw("PLAY_TUNE", {tune: "MFT200L8CDE"}))
+            }
+```
+
+## Results: status, result, reason
+
+`setMode` and `writeParam` call `done({status, reason})`, `sendCommand` calls `done({status, result, reason})`, and `sendRaw` returns `{ok, reason}` at once.
+
+| `status` | Meaning | `result` |
+|---|---|---|
+| `"accepted"` | COMMAND_ACK `MAV_RESULT_ACCEPTED` (0) | 0 |
+| `"denied"` | `TEMPORARILY_REJECTED` (1), `DENIED` (2), `NOT_IN_CONTROL` (10) | 1, 2, 10 |
+| `"failed"` | `UNSUPPORTED` (3), `FAILED` (4), `COMMAND_LONG_ONLY` (7), `COMMAND_INT_ONLY` (8), `COMMAND_UNSUPPORTED_MAV_FRAME` (9), any result above 10; no link; vehicle gone | that number, or -1 |
+| `"timedOut"` | no COMMAND_ACK after the retry | -1 |
+| `"cancelled"` | `CANCELLED` (6); ended by an app action | 6 or -1 |
+| `"refused"` | the app refused before sending; `reason` says why | -1 |
+
+`reason` (English, `""` when accepted): `arming is the app's`, `ends the flight`, `motor control`, `setup page`, `storage`, `navigation setup`, `battery state`, `onboard scripts`, `firmware`, `use setMode`, `use writeParam`, `fly action`, `mission owns the current item`, `home is the app's`, `geofence`, `stream managed by the app`, `bad parameter`, `unknown command`, `app action`, `armed`, `busy`, `vehicle unknown`, `vehicle gone`, `component unknown`, `not allowed`, `field <name>: <error>`, `rate limit`, `mode unknown`, `mode needs landed vehicle`, `parameter unknown`, `read-only parameter`, `no link`.
+
+The `reason` of each refused command number is in the refuse list of `limits.md` (Sending limits).
+Every refusal is also a problem (`Command refused: …`, `Message refused: …`, `Parameter write refused: …`, merged when repeated).
+
+`done` is always called later from the app's event loop, never inside your call and never inside the app's own handling of a vehicle message.
+A `done` callback that throws becomes the problem `Callback error: <message>` with its file and line; the plugin keeps running.
+When your plugin stops (panel closed for a panel-only plugin, Reload, off, stop) results still on the way are dropped; a 511/512 already in the vehicle's queue still goes out.
+When the vehicle disconnects, your commands, mode changes and parameter writes that are still running all end `failed` (`vehicle gone`) before that `AddonVehicle` goes away.
+
+From `sitl-tools/Panel.qml`:
+
+```qml
+    function show(what, result) {
+        let text = what + " → " + (result.status !== undefined ? result.status : (result.ok ? "ok" : "not ok"))
+        if (result.result !== undefined && result.result >= 0) text += " (" + result.result + ")"
+        if (result.reason) text += ", " + result.reason
+        lines = [text].concat(lines).slice(0, 8)
+        console.log(text)
+    }
+```
+
+## Notifications (1.1)
+
+The toast shows "`<plugin name>: <text>`" in the band at the top of the map area for 6 s, outside your panel.
+A newer one (from any plugin) replaces the one shown; warning toasts carry the warning dot.
+
+- The name and the text are shown as plain text (no rich text, no images; `%1`-like sequences are shown as typed).
+- Control and format characters and line or paragraph separators in the text (a line break, U+200B, U+202E, U+2028 …) are shown as spaces.
+- The band is narrow: two lines at most, then the rest is cut with `…`. About 40 Korean or 60 English characters of your text fit after a short name, a few fewer for a warning or a long plugin name. Keep notifications short.
+  The app does not limit the length of `text`: the toast shows what fits, and the app log line `Plugin notification: <id>, <level>, <text>` carries the whole text.
+- More than one per 2 s → `false` and the problem `Notification dropped: more than one per 2 s`.
+  The 2 s are counted from your last notification that returned `true` (also one that no map showed), and the count starts afresh when your plugin starts again (Reload, off and on).
+
+From `sitl-tools/Panel.qml`:
+
+```qml
+            TextBox {   // the text Notify sends; type into it to try the keyboard in your panel
+                id: note
+                objectName: "toolsNoteText"
+                placeholderText: "Notification text"
+                text: "Hello from SITL tools"
+            }
+            ActionButton {
+                objectName: "toolsNotify"
+                kind: "secondary"
+                text: "Notify"
+                onClicked: root.show("notify", {ok: Addon.notify(note.text, "info")})
+            }
+```
+
+## `MapShapes` (1.1)
+
+`MapShapes` is the root of your `mapLayer` file (`manifest.md`, `lifetime.md`). Its `property var shapes` is a list of objects:
+
+- `{kind: "circle", center: {lat, lon}, radiusM, color, fill, width}`
+- `{kind: "line", path: [{lat, lon}, …], color, width}`
+- `{kind: "polygon", path: [{lat, lon}, …], color, fill, width}`
+- `{kind: "marker", at: {lat, lon}, icon: "<relative .svg in your folder>", text, color}`
+
+The rules:
+
+- `color`/`fill` = a promised Theme colour name (`ui.md`, e.g. `"accent"`) or `"#rrggbb"`/`"#aarrggbb"`.
+  Without `fill` a shape is not filled, and without `icon` a marker has no picture; an explicit `fill: ""` or `icon: ""` is the same as leaving the key out.
+- `width` in px, at most 10; `radiusM` at most 100 000; at most 200 shapes and 5000 points; redrawn at most 10 times per second.
+- Drawn above the mission and under the vehicles; no taps.
+- A marker `icon` is turned into a picture the first time it is used, like your plugin icon (`manifest.md`: 64 KiB, 200 ms).
+  Until that picture is ready, and when it is refused (`Icon refused: <file>`), the marker is drawn without its icon. Marker `text` is plain text.
+- The value `shapes` has when the layer is created is drawn too; when your plugin stops, its shapes disappear.
+- A bad entry is skipped and one problem `Map shape <n>: <error>` is recorded.
+- `MapShapes` has no default property: hold `Timer` and `MessageSubscription` objects in properties (`lifetime.md`, Map layer).
+
+From `sitl-tools/Layer.qml`:
+
+```qml
+MapShapes {
+    readonly property var vehicle: Addon.activeVehicle
+    readonly property real homeLat: vehicle ? vehicle.position.homeLatDeg : NaN
+    readonly property real homeLon: vehicle ? vehicle.position.homeLonDeg : NaN
+
+    shapes: Number.isFinite(homeLat) && Number.isFinite(homeLon)
+            ? [{kind: "circle", center: {lat: homeLat, lon: homeLon}, radiusM: 50, color: "accent", fill: "#332563eb", width: 2}]
+            : []
+}
+```
+
 ## What changes between API versions
 
 Within one major version, members are only added. None is removed, and none changes its meaning, so a 1.0 plugin runs unchanged in a 1.1 app.
-1.0 is the first plugin API.
+1.0 → 1.1 adds `notify`, `modes`, `setMode`, `sendCommand`, `sendRaw`, `param`, `paramsReady`, `paramChanged`, `writeParam`, `MapShapes` and the `mapLayer` field. Nothing was removed.

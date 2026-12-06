@@ -1,6 +1,6 @@
-Plugin API 1.0
+Plugin API 1.1
 
-# Lifetime: engines, panels and backgrounds
+# Lifetime: engines, panels, backgrounds and map layers
 
 ## One engine per plugin
 
@@ -55,10 +55,43 @@ From `Background.qml`:
     }
 ```
 
+## Map layer (1.1)
+
+Your map layer part (`mapLayer` in `plugin.json`) is created like the background part: at app start, when the map exists.
+It has the same lifetime as the background part.
+
+Its root must be `MapShapes` (`api.md`).
+The shapes in its `shapes` are drawn from the moment it is created, and they disappear when your plugin stops.
+
+`MapShapes` has no default property, so you cannot put child objects inside it.
+A plugin that has only a map layer holds its `Timer` and `MessageSubscription` objects in properties, for example `property var t: Timer {}` (example 1's background holds its `Timer` the same way).
+
+If the app interrupts your plugin while it creates the background part at start (not responding, `limits.md`), its map layer is not created; normally the plugin is then stopped for not responding, and in a rare case it keeps running without its map layer until it starts again (Reload, off and on).
+
+Example 2 (`examples/plugins/sitl-tools/`) draws a circle around home.
+
+From `sitl-tools/Layer.qml`:
+
+```qml
+import QtQml
+import Kgc.Addon
+
+// The map layer is data: the app draws these shapes under the vehicles.
+MapShapes {
+    readonly property var vehicle: Addon.activeVehicle
+    readonly property real homeLat: vehicle ? vehicle.position.homeLatDeg : NaN
+    readonly property real homeLon: vehicle ? vehicle.position.homeLonDeg : NaN
+
+    shapes: Number.isFinite(homeLat) && Number.isFinite(homeLon)
+            ? [{kind: "circle", center: {lat: homeLat, lon: homeLon}, radiusM: 50, color: "accent", fill: "#332563eb", width: 2}]
+            : []
+}
+```
+
 ## Sharing state
 
-The panel and the background of one plugin share one engine.
-So a `pragma Singleton` declared in a `qmldir` in your folder is one object for both of them while the engine lives (`Shared` in example 1).
+The panel, the background and the map layer of one plugin share one engine.
+So a `pragma Singleton` declared in a `qmldir` in your folder is one object for all of them while the engine lives (`Shared` in example 1).
 A panel-only plugin's singleton dies with the panel.
 
 From `qmldir`:
@@ -104,6 +137,9 @@ Off switch, in App Settings (앱 설정) → "Plugins (플러그인)": "Turn off
 
 A plugin stopped by the app (not responding, a window, WorkerScript) stays stopped until "Reload (다시 읽기)", a restart, or off and on again.
 Its panel shows the error card "Could not open (열기 실패)".
+
+From API 1.1: whenever a plugin stops, for any reason, its results still on the way are dropped.
+The app sets every autopilot stream interval it changed back to the default, except a stream that another running plugin also changed: the last of them to stop sets it back (`limits.md`, Sending limits).
 
 ## Vehicles coming and going
 

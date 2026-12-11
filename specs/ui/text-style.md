@@ -72,6 +72,14 @@ K-GroundControl의 한국어 화면 문구(단추·이름표·토스트·오류 
 | Turn on · Turn off | 켜기 · 끄기 |
 | Not responding | 응답 없음 |
 | Source (where installed from) | 출처 |
+| Open in window | 창으로 열기 |
+| Window (plugin) | 창 |
+| Cell (second panel) | 칸 |
+| Fill cell | 칸 채우기 |
+| Clear cell | 비우기 |
+| Parts | 부분 |
+| Background (plugin part, runs without a screen) | 백그라운드(배경 그림은 "배경") |
+| Map shapes (plugin part) | 지도 도형 |
 | 비행 낱말 | 기체, 시동, 이륙, 착륙, RTL, 일시정지, 비상 정지, 모드, 홈, 고도, 여기로 가기, 목표, 선회, 유도 비행 |
 
 새 낱말이 생기면 이 표에 한 줄 더하고 BASE §13 용어집과 맞춰요.

@@ -1,8 +1,8 @@
 # 플러그인 선언 `plugin.json`과 앱의 플러그인 기록 (`features/addon` 소유)
 
-`features/addon`의 읽기·쓰기 코드(`Manifest`·`PluginOrder`·`ProblemLog`·`SettingsStore`·[0.8.2] `SourceRecord`·`InstallJournal`)만 이 형식들을 다룬다. 규칙의 코드는 `specs/features/0.8.0-addon-code.md` §6·§7, 화면은 `0.8.0-addon.md` §6. 모든 파일은 UTF-8 JSON이다. 앱이 쓰는 기록은 `QJsonDocument::toJson(Compact)`(키는 이름순, 줄바꿈 없음)를 `writeWhole`(다 쓰거나 그대로)로 쓰고, 읽을 때 키 차례와 공백을 보지 않는다. 시각은 지역 시각에 오프셋을 붙인 ISO 8601(`2026-12-03T14:05:11+09:00`)이다.
+`features/addon`의 읽기·쓰기 코드(`Manifest`·`PluginOrder`·`ProblemLog`·`SettingsStore`·[0.8.2] `SourceRecord`·`InstallJournal`·[0.8.3] `WindowRecord`)만 이 형식들을 다룬다. 규칙의 코드는 `specs/features/0.8.0-addon-code.md` §6·§7과 [0.8.3] `0.8.3-addon-code.md` §5.1·§7, 화면은 `0.8.0-addon.md` §6과 [0.8.3] `0.8.3-addon.md`. 모든 파일은 UTF-8 JSON이다. 앱이 쓰는 기록은 `QJsonDocument::toJson(Compact)`(키는 이름순, 줄바꿈 없음)를 `writeWhole`(다 쓰거나 그대로)로 쓰고, 읽을 때 키 차례와 공백을 보지 않는다. 시각은 지역 시각에 오프셋을 붙인 ISO 8601(`2026-12-03T14:05:11+09:00`)이다.
 
-앱의 기록 파일(`order.json`·`problems.json`·`settings.json`·`source.json`·`previous.json`·`journal.json`)을 읽을 때 [0.8.0]:
+앱의 기록 파일(`order.json`·`problems.json`·`settings.json`·`source.json`·`previous.json`·`journal.json`·[0.8.3] `window.json`)을 읽을 때 [0.8.0]:
 - 뿌리가 객체이고 `version`이 숫자 1이면 그 판으로 읽는다(틀린 항목만 버림, 아래 표마다).
 - `version`이 1보다 큰 정수면 **새 판의 기록**이다: 이 판은 그 파일을 읽지도 쓰지도 않는다(그 기록은 이번 실행의 메모리에만 있다). 더 새 앱으로 만든 기록을 옛 앱이 지우지 않게 하려는 것이다.
 - 그 밖(열지 못함, JSON 객체가 아님, `version`이 없거나 숫자 1이 아님)은 **읽을 수 없는 기록**이다: 빈 기록으로 시작하고, 처음 쓰기 전에 그 파일을 `<이름>.unreadable`로 바꿔 둔다(`settings.json.unreadable`). `<이름>.unreadable`이 이미 있으면 그것은 그대로 두고 읽을 수 없는 파일 위에 쓴다. 바꾸지 못하면 쓰지 않는다(메모리에만).
@@ -26,6 +26,7 @@
       source.json               [0.8.2] GitHub에서 설치했을 때만
       previous/                 [0.8.2] 보관한 이전 판(만든 이의 파일)
       previous.json             [0.8.2] 그 판의 출처 + keptAt
+      window.json               [0.8.3] 플러그인 창의 자리(창을 한 번 연 뒤)
     journal.json                [0.8.2] 교체가 도는 동안만
     .staging/<uuid>/            [0.8.2] 받아 푼 것(확인 창 동안)
     .download/<uuid>.zip        [0.8.2] 받은 zip
@@ -35,7 +36,7 @@
 - `<uuid>`는 소문자 16진 32자. `.staging`·`.download`·`.trash`는 시작할 때 교체 기록을 마쳤거나 교체 기록이 없을 때만 비우고(`journal.json`이 남아 있으면 그 S·T가 필요하다), 작업 하나가 끝날 때는 `journal.json`이 없을 때만 그 작업의 것을 지운다.
 - 앱은 기록 폴더 안의 것을 지울 때 링크(심볼릭 링크·정션·`.lnk`)를 따라가지 않는다: 링크는 그 항목만 지우고 보통 폴더만 안으로 들어간다. 그래서 링크로 넣은 플러그인을 지워도 링크가 가리키는 폴더는 그대로다.
 - `plugins/`와 `plugin-records/`는 같은 볼륨이어야 한다(교체가 이름 바꾸기다). `plugins/`를 다른 드라이브로 링크해 두면 설치·업데이트·되돌리기·지우기가 "플러그인 기록 저장 안 됨"으로 거부된다.
-- `plugin-records/<id>/`는 불러올 수 있는 플러그인에만 생기고 지우기와 함께 없어진다. 업데이트·되돌리기는 `problems.json`·`settings.json`을 건드리지 않는다.
+- `plugin-records/<id>/`는 불러올 수 있는 플러그인에만 생기고 지우기와 함께 없어진다. 업데이트·되돌리기는 `problems.json`·`settings.json`·`window.json`을 건드리지 않는다.
 
 ## `plugin.json` (만든 이가 쓴다)
 최대 65 536바이트(더 크면 "plugin.json 오류", 이유 `larger than 64 KiB`). UTF-8 BOM은 받는다. 같은 키가 두 번이면 뒤의 값이다. 모르는 키는 무시한다.
@@ -52,12 +53,14 @@
 | `panel` | 상대 경로, `.qml`로 끝남. 뿌리는 `Item`(가운데 패널) | 하나 이상 | `panel: bad path` |
 | `background` | 상대 경로, `.qml`로 끝남. 뿌리는 아무 `QtObject`(보이지 않음, 앱 시작부터 돎) | 하나 이상 | `background: bad path` |
 | `mapLayer` [API 1.1] | 상대 경로, `.qml`로 끝남. 뿌리는 `MapShapes`(API 1.1). 앱 0.8.0도 경로와 파일을 검사하고 부분으로 센다(만들지는 않는다; `apiVersion` "1.1"인 플러그인은 0.8.0에서 "API 1.1 필요") | 하나 이상 | `mapLayer: bad path` |
+| `window` [API 1.2] | 상대 경로, `.qml`로 끝남. 뿌리는 `Item`(앱이 여는 플러그인 창: 앱이 만든 겉창 안에 보임, 제목 "<이름> — K-GroundControl", 자리 기억). `panel`과 같은 파일이어도 된다(곳마다 새 뿌리). [U4 ①] 앱 `<U4 ① 판>`부터 경로와 파일을 검사하고 부분으로 센다(0.8.3 앞의 앱은 만들지는 않는다; `apiVersion` "1.2"인 플러그인은 그 앱에서 "API 1.2 필요"). `<U4 ① 판>` 앞의 앱(0.8.0부터)은 이 키를 모르는 키로 무시한다: `window`·`cell`만 있는 플러그인은 `no panel, background or mapLayer`, 다른 부분도 있으면 그 부분만 본다. 앱 0.8.3은 적힌 `apiVersion`과 상관없이 만든다 | 하나 이상 | `window: bad path` |
+| `cell` [API 1.2] | 상대 경로, `.qml`로 끝남. 뿌리는 `Item`(세컨드 패널 칸: 사용자가 그 칸에 고르고 세컨드 패널이 그 칸을 보이는 동안 돎). `window`와 같은 세기·검사 | 하나 이상 | `cell: bad path` |
 
-- 상대 경로: `/`로 나눔, 비지 않음, 200자 이하, `/`로 시작하지 않음, `\`·`:` 없음, 빈 조각·`.`·`..` 없음. 확장자는 대소문자 그대로(`Panel.QML`은 틀림). 그 파일이 폴더 안에 보통 파일로 있어야 한다(없으면 "파일 없음", 이유 = 그 경로; `icon`, `panel`, `background`, `mapLayer` 차례의 첫째).
-- `panel`·`background`·`mapLayer`가 하나도 없으면 `no panel, background or mapLayer`.
-- 검사 차례: 크기 → JSON(`not JSON at line N`, 빈 파일은 줄 1) → 객체(`not a JSON object`) → `id`·`name`·`version`·`apiVersion`·`author`(없으면 `<키>: missing`; `null`은 있는 것이고 형이 틀림) → `description`·`icon`·`panel`·`background`·`mapLayer` → 부분 하나 이상.
+- 상대 경로: `/`로 나눔, 비지 않음, 200자 이하, `/`로 시작하지 않음, `\`·`:` 없음, 빈 조각·`.`·`..` 없음. 확장자는 대소문자 그대로(`Panel.QML`은 틀림). 그 파일이 폴더 안에 보통 파일로 있어야 한다(없으면 "파일 없음", 이유 = 그 경로; `icon`, `panel`, `background`, `mapLayer`, `window`, `cell` 차례의 첫째).
+- `panel`·`background`·`mapLayer`·`window`·`cell`이 하나도 없으면 `no panel, background, mapLayer, window or cell`.
+- 검사 차례: 크기 → JSON(`not JSON at line N`, 빈 파일은 줄 1) → 객체(`not a JSON object`) → `id`·`name`·`version`·`apiVersion`·`author`(없으면 `<키>: missing`; `null`은 있는 것이고 형이 틀림) → `description`·`icon`·`panel`·`background`·`mapLayer`·`window`·`cell` → 부분 하나 이상.
 - 이름 고르기: 글이면 그대로; 객체면 앱 언어(`ko`·`en`) → `en` → 이름순 첫 키(파일에 쓴 차례가 아님).
-- 호환: `apiVersion`의 주가 앱의 것과 같고 부가 앱의 부 이하(부분마다 정수: `"1.10"` > `"1.9"`). 앱의 플러그인 API는 0.8.0이 `"1.0"`, 0.8.1·0.8.2가 `"1.1"`. 호환 안 되면 "API %1 필요"로 목록에만 있다.
+- 호환: `apiVersion`의 주가 앱의 것과 같고 부가 앱의 부 이하(부분마다 정수: `"1.10"` > `"1.9"`). 앱의 플러그인 API는 0.8.0이 `"1.0"`, 0.8.1·0.8.2가 `"1.1"`, 0.8.3이 `"1.2"`. 호환 안 되면 "API %1 필요"로 목록에만 있다.
 
 ```json
 {
@@ -138,6 +141,19 @@ GitHub에서 설치하려면 저장소의 맨 위(최신 릴리스의 소스 zip
 {"commit":"3f2a9c1d5e7b8a90c1d2e3f4a5b6c7d8e9f0a1b2","installedAt":"2026-12-03T14:02:00+09:00","keptAt":"2026-12-04T09:30:00+09:00","kind":"branch","owner":"sar-lab","pluginVersion":"1.1.0","ref":"main","repo":"kgc-search","url":"https://github.com/sar-lab/kgc-search","version":1}
 ```
 - `source.json`과 같은 키 + `keptAt`(업데이트로 보관한 때). `<id>/previous/`(그 판의 만든 이 파일)와 늘 함께 있다. 업데이트는 그때의 `source.json`에 `keptAt`을 붙여 이 파일로 쓰고, 되돌리기는 `keptAt`을 뺀 이 내용을 `source.json`으로 쓰고 이 파일을 지운다(되돌린 뒤 보관한 판 없음). 보관은 하나뿐이다.
+
+## `<id>/window.json` [0.8.3]
+```json
+{"placement":"DP-1|120|80|640|420","version":1}
+```
+| 키 | 값 |
+|---|---|
+| `version` | 숫자 1(그 밖은 위의 읽기 규칙: 1보다 큰 정수면 읽지도 쓰지도 않고, 읽을 수 없으면 빈 값으로 시작하고 처음 쓰기 전에 `window.json.unreadable`로) |
+| `placement` | 그 플러그인 창의 자리 `"<화면 이름>\|x\|y\|w\|h"`(`0.0.3-windows.md` §3.4의 꼴: x·y는 그 화면 가용 영역 왼쪽 위 기준, 논리 픽셀; 화면 이름에 `\|`가 있어도 오른쪽부터 넷을 뗀다). 글이 아니면 `""`(기본 자리: 주 화면 가운데, 처음 크기는 창 뿌리의 `implicitWidth`×`implicitHeight`, 없으면 800×600) |
+
+- 그 실행에서 그 플러그인 창을 처음 열 때 한 번 읽고(그 뒤 그 실행은 메모리의 값을 쓴다 — 실행 중에 손으로 고친 파일은 다음 실행에 읽힌다), 보통 상태에서 옮기거나 크기를 바꾼 뒤 0.5초, 창을 닫을 때, 앱이 끝날 때 쓴다(최소화·최대화 중에는 쓰지 않는다). 창은 다음 실행에 저절로 열리지 않는다.
+- 불러올 수 있는 플러그인에만 생기고(창을 한 번이라도 열었을 때) 지우기와 함께 없어진다. 업데이트·되돌리기는 건드리지 않는다. 기록 폴더가 없으면 이번 실행의 메모리에만 있다.
+- 같은 이름의 화면이 둘이면 첫째로 돌아간다(알려진 한계).
 
 ## `journal.json` [0.8.2]
 ```json

@@ -1,12 +1,14 @@
+// [0.8.0 8.10 8.13] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.4] specs/features/0.8.0-addon.md
 /** 앱 설정 → 플러그인 범주의 내용이에요(addon.html ⑤).
- * 입력: AddonController(plugins·appApiVersion·pluginsEnabled·pluginsLocked·expandedId·toast)예요.
- * 출력: 플러그인 API 안내, --no-plugins 알림, 목록 머리와 폴더 단추, 끄기 안내,
- *       플러그인 줄(왼쪽 플러그인 쪽과 같은 차례), 빈 목록 안내, 토스트예요.
- * 실패: 없어요. 하지 못한 일은 줄의 칩·흐린 단추·토스트로 보여요.
+ * 입력: AddonController(plugins·appApiVersion·pluginsEnabled·pluginsLocked·expandedId·toast), [0.8.2] AddonInstallController예요.
+ * 출력: [0.8.2] GitHub 설치 줄, 플러그인 API 안내, --no-plugins 알림, 목록 머리와 폴더 단추, 끄기 안내,
+ *       플러그인 줄(왼쪽 플러그인 쪽과 같은 차례), 빈 목록 안내, 토스트, [0.8.2] 확인 창이에요.
+ * 실패: 없어요. 하지 못한 일은 줄의 칩·흐린 단추의 풍선·토스트·설치 줄의 오류 글로 보여요.
  * 흐름:
  * 1. 플러그인 폴더 열기 — AddonController.openFolder예요.
- * 2. reveal(id)(AppSettingsPanel.onArg의 "addons/<id>") — AddonController.expandedId를 쓰고, 그 줄이 화면 밖이면 보이게 옮겨요(이미 펼친 줄이어도).
+ * 2. 줄의 지우기·되돌리기 요청 — AddonDialogs의 물음 창을 열어요([0.8.2]).
+ * 3. reveal(id)(AppSettingsPanel.onArg의 "addons/<id>") — AddonController.expandedId를 쓰고, 그 줄이 화면 밖이면 보이게 옮겨요(이미 펼친 줄이어도).
  */
 import QtQuick
 import QtQuick.Controls
@@ -29,8 +31,11 @@ Section {
         }
         return widest
     }
+    AddonInstallBar { width: section.width }
+    // 0.8.2부터 설치 줄의 안내가 앱의 플러그인 API를 함께 알려 이 줄은 보이지 않아요.
     Text {
         objectName: "addonApiHint"
+        visible: false
         text: qsTranslate("Addon", "이 앱의 플러그인 API: %1").arg(AddonController.appApiVersion)
         color: Theme.inkMuted
         font.family: Theme.fontFamily
@@ -94,6 +99,8 @@ Section {
             delegate: AddonRow {
                 width: section.width
                 actionsWidth: section.actionsWidth
+                onRemoveRequested: (id, name) => dialogs.askRemove(id, name)
+                onRollbackRequested: (id, name, kept, current, usable) => dialogs.askRollback(id, name, kept, current, usable)
             }
         }
     }
@@ -104,6 +111,7 @@ Section {
         title: qsTranslate("Addon", "플러그인 없음")
         detail: qsTranslate("Addon", "플러그인 폴더에 개별 플러그인 폴더를 넣은 뒤 다시 읽기")
     }
+    AddonDialogs { id: dialogs }
     // 범주 내용은 스크롤되므로 토스트는 창 위층에 떠요: 이 범주 가로 가운데, 가운데 패널 아래 끝에서 panelInset 위.
     Popup {
         id: toastPopup
@@ -162,4 +170,5 @@ Section {
     }
     Connections { target: AddonController; function onExpandedChanged() { Qt.callLater(section.revealExpanded) } }
     Connections { target: AddonController; function onToast(text) { section.showToast(text) } }
+    Connections { target: AddonInstallController; function onToast(text) { section.showToast(text) } }
 }

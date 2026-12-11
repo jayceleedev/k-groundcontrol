@@ -167,4 +167,6 @@ inline constexpr std::chrono::milliseconds kRenameRetry{200};
 inline constexpr qint64 kDownloadMaxBytes = 32LL * 1024 * 1024;
 // GitHub REST에 묻는 API 판이에요(지원하는 두 판 가운데 새 것).
 inline constexpr auto kGithubApiVersion = "2026-03-10";
+// 자세히의 출처 줄에 보이는 커밋 앞 글자 수예요(GitHub 화면과 같은 짧은 꼴).
+inline constexpr int kCommitShort = 7;
 }

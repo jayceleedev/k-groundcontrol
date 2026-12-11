@@ -1,6 +1,8 @@
 // [0.8.0 8.3 T20] specs/features/0.8.0-addon-code.md
 // [0.8.0 8.3 T20] specs/features/0.8.0-addon-code.md
 #include "AddonLook.h"
+#include "Constants.h"
+#include <kgc/addon/Errors.h>
 #include <QCoreApplication>
 #include <QStringList>
 #include <utility>
@@ -176,5 +178,67 @@ QString pluginToastText(const QString& name, const QString& text)
 {
     // 한 번에 채워요: 차례로 채우면 이름에 든 %1이 글을 먹어요("Probe %1" + "hello" → "Probe hello: %2"). 줄이거나 다듬지 않아요(토스트가 자름).
     return addonText(QT_TRANSLATE_NOOP("Addon", "%1: %2")).arg(name, text);
+}
+
+QString sourceText(const std::optional<SourceView>& source)
+{
+    if (!source) return addonText(QT_TRANSLATE_NOOP("Addon", "폴더에 직접 넣음"));
+    // 주인/저장소와 태그·가지는 받은 글 그대로이고 한 번에 채워요(이름에 든 %1이 다음 값을 먹지 않게).
+    const QString repo = source->owner + u'/' + source->repo;
+    const QString text = source->release ? addonText(QT_TRANSLATE_NOOP("Addon", "%1 · 릴리스 %2"))
+                                         : addonText(QT_TRANSLATE_NOOP("Addon", "%1 · 기본 가지 %2"));
+    return text.arg(repo, source->ref);
+}
+
+QString sourceLine(const std::optional<SourceView>& source)
+{
+    if (!source) return addonText(QT_TRANSLATE_NOOP("Addon", "폴더에 직접 넣음"));
+    QString url = source->url;
+    if (url.startsWith(QStringLiteral("https://"))) url.remove(0, int(QStringLiteral("https://").size()));
+    const QString ref = source->release ? addonText(QT_TRANSLATE_NOOP("Addon", "릴리스 %1")).arg(source->ref)
+                                        : addonText(QT_TRANSLATE_NOOP("Addon", "가지 %1")).arg(source->ref);
+    const QString when = source->installedAt.toLocalTime().toString(QStringLiteral("yyyy-MM-dd HH:mm"));
+    return addonText(QT_TRANSLATE_NOOP("Addon", "%1 · %2 · 커밋 %3 · %4 설치")).arg(url, ref, source->commit.left(kCommitShort), when);
+}
+
+QString previousLine(const QString& version, const QDateTime& installedAt)
+{
+    const QString when = installedAt.toLocalTime().toString(QStringLiteral("yyyy-MM-dd HH:mm"));
+    return addonText(QT_TRANSLATE_NOOP("Addon", "%1 (%2 설치) 보관 중")).arg(version, when);
+}
+
+QVariantMap previewTexts(const PreviewFacts& facts)
+{
+    const bool update = facts.kind == u"update";
+    const bool rollback = facts.kind == u"rollback";
+    QVariantMap texts;
+    texts.insert(QStringLiteral("title"), rollback ? addonText(QT_TRANSLATE_NOOP("Addon", "이전 버전으로 되돌리기"))
+                                          : update ? addonText(QT_TRANSLATE_NOOP("Addon", "플러그인 업데이트"))
+                                                   : addonText(QT_TRANSLATE_NOOP("Addon", "플러그인 설치")));
+    // 이름·판은 플러그인 글이라 한 번에 채워요.
+    const QString change = addonText(QT_TRANSLATE_NOOP("Addon", "%1 %2 → %3"));
+    texts.insert(QStringLiteral("name"), update ? change.arg(facts.name, facts.fromVersion, facts.version) : facts.name + u' ' + facts.version);
+    texts.insert(QStringLiteral("author"), facts.kind == u"install" ? facts.author : QString());
+    texts.insert(QStringLiteral("source"), facts.sourceText);
+    texts.insert(QStringLiteral("compat"), addonText(QT_TRANSLATE_NOOP("Addon", "필요한 API %1 · 이 앱 %2")).arg(facts.needs, facts.app));
+    texts.insert(QStringLiteral("verdictOk"), facts.compatible);
+    if (facts.compatible) {
+        const QString kept = addonText(QT_TRANSLATE_NOOP("Addon", "이 앱에서 쓸 수 있음 · %1 버전은 되돌리기용으로 보관"));
+        texts.insert(QStringLiteral("verdict"), update ? kept.arg(facts.fromVersion) : addonText(QT_TRANSLATE_NOOP("Addon", "이 앱에서 쓸 수 있음")));
+        texts.insert(QStringLiteral("confirm"), update ? addonText(QT_TRANSLATE_NOOP("Addon", "업데이트"))
+                                                       : addonText(QT_TRANSLATE_NOOP("Addon", "설치")));
+        texts.insert(QStringLiteral("dismiss"), addonText(QT_TRANSLATE_NOOP("Addon", "취소")));
+    } else {
+        texts.insert(QStringLiteral("verdict"), rollback ? errorText(make(AddonError::PreviousIncompatible))
+                                                         : addonText(QT_TRANSLATE_NOOP("Addon", "이 앱에서 쓸 수 없음: 앱 업데이트 필요")));
+        texts.insert(QStringLiteral("confirm"), QString());
+        texts.insert(QStringLiteral("dismiss"), addonText(QT_TRANSLATE_NOOP("Addon", "닫기")));
+    }
+    QStringList notes;
+    if (facts.refIgnored) notes << addonText(QT_TRANSLATE_NOOP("Addon", "주소의 가지/태그 사용 안 됨"));
+    if (!facts.sourceChangesTag.isEmpty())
+        notes << addonText(QT_TRANSLATE_NOOP("Addon", "업데이트 후 출처: 릴리스 %1")).arg(facts.sourceChangesTag);
+    texts.insert(QStringLiteral("note"), notes.join(u'\n'));
+    return texts;
 }
 }

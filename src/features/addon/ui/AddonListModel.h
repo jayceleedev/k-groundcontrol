@@ -52,6 +52,12 @@ public:
      * 실패: 없어요.
      */
     void refreshAll();
+    /** 시동과 설치 작업이 바뀐 것을 알려요: 모든 줄의 단추(누를 수 있음·흐린 까닭)를 다시 읽게 해요.
+     * 입력: 아무 기체라도 시동인지(armed)와 설치 작업이 도는지(jobRunning)예요.
+     * 출력: 값이 바뀌었으면 모든 줄의 dataChanged예요.
+     * 실패: 없어요.
+     */
+    void setContext(bool armed, bool jobRunning);
 private:
     AddonHost& host_;
     QStringList order_;                            // 보이는 차례의 폴더 이름

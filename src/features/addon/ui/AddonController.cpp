@@ -8,6 +8,7 @@
 #include "Constants.h"
 #include "Events.h"
 #include "IconRaster.h"
+#include "Installer.h"
 #include "Manifest.h"
 #include "PluginCatalog.h"
 #include "ProblemLog.h"
@@ -74,6 +75,14 @@ AddonController::AddonController(AddonHost& host, kgc::app::i18n::Translator& tr
         shapesTouched(name);
     });
     connect(&host_, &AddonHost::catalogChanged, this, &AddonController::shapesTouched);
+    // 설치 작업과 시동은 줄의 단추(설치·업데이트·되돌리기·지우기)와 다시 읽기를 흐리게 해요.
+    Installer& installer = host_.installer();
+    connect(&installer, &Installer::jobChanged, this, [this, &installer] {
+        if (auto* job = installer.job()) connect(job, &kgc::app::job::Job::finished, this, &AddonController::jobTouched);
+        jobTouched();
+    });
+    connect(&installer, &Installer::armedChanged, this, [this, &installer] { list_->setContext(installer.armed(), jobRunning_); });
+    list_->setContext(installer.armed(), jobRunning_);
 }
 
 AddonController* AddonController::create(QQmlEngine* engine, QJSEngine*)
@@ -90,6 +99,20 @@ QString AddonController::appApiVersion() const { return apiText(kControllerApi);
 bool AddonController::pluginsEnabled() const { return host_.pluginsEnabled(); }
 
 bool AddonController::pluginsLocked() const { return host_.recordsLocked(); }
+
+bool AddonController::jobRunning() const { return jobRunning_; }
+
+void AddonController::jobTouched()
+{
+    // 끝난 작업도 다음 작업이 생길 때까지 남아 있어서, 있는지가 아니라 아직 끝나지 않았는지를 봐요.
+    using JobState = kgc::app::job::Job::State;
+    const auto* job = host_.installer().job();
+    const bool running = job && (job->state() == JobState::Pending || job->state() == JobState::Running);
+    list_->setContext(host_.installer().armed(), running);
+    if (running == jobRunning_) return;
+    jobRunning_ = running;
+    emit jobRunningChanged();
+}
 
 QString AddonController::expandedId() const { return expandedId_; }
 
@@ -116,6 +139,14 @@ QVariantMap AddonController::details() const
     if (!record) return {};
     const Found& found = record->found;
     const auto& manifest = found.manifest;
+    // 출처는 source.json, 보관 판은 previous.json의 판과 그 판을 설치한 때, 쓸 수 있는지는 previous/plugin.json의 apiVersion으로 봐요.
+    const auto& source = record->install.source;
+    std::optional<SourceView> view;
+    if (source)
+        view = SourceView{source->url, source->owner, source->repo, source->kind == u"release", source->ref, source->commit,
+                          source->installedAt};
+    const auto& previous = record->install.previous;
+    const auto previousApi = parseApiVersion(record->install.previousApi);
     return {
         {QStringLiteral("id"), found.folderName},
         {QStringLiteral("version"), manifest ? manifest->version : QString()},
@@ -124,6 +155,10 @@ QVariantMap AddonController::details() const
         // 이유는 FolderScan의 영어 글 그대로예요(번역 안 함).
         {QStringLiteral("reasonText"), record->state == PluginState::Invalid ? found.detail : QString()},
         {QStringLiteral("compatibilityText"), compatibilityText(manifest ? manifest->apiVersion : QString(), kControllerApi)},
+        {QStringLiteral("sourceText"), sourceLine(view)},
+        {QStringLiteral("previousText"), previous ? previousLine(previous->pluginVersion, previous->installedAt) : QString()},
+        {QStringLiteral("previousVersion"), previous ? previous->pluginVersion : QString()},
+        {QStringLiteral("previousUsable"), previousApi && apiCompatible(*previousApi, kControllerApi)},
     };
 }
 
@@ -133,7 +168,12 @@ void AddonController::openFolder()
     if (!folder.isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
 }
 
-void AddonController::reload() { host_.reload(); }
+void AddonController::reload()
+{
+    // 설치 작업이 도는 동안은 목록을 통째로 다시 만들지 않아요(작업이 그 플러그인을 다시 읽어요).
+    if (jobRunning_) return;
+    host_.reload();
+}
 
 void AddonController::moveUp(const QString& id)
 {

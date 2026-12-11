@@ -8,10 +8,9 @@
 #include "PluginCatalog.h"
 #include "ProblemLog.h"
 #include <kgc/app/i18n/Translator.h>
-#include <QCoreApplication>
 namespace kgc::addon {
 namespace {
-// 줄 하나의 글과 단추를 정하는 사실이에요. 0.8.0에는 GitHub·보관 칸이 늘 기본값이에요(§8 머리).
+// 줄 하나의 글과 단추를 정하는 사실이에요. GitHub·보관 칸은 기록 폴더의 출처·보관 판(PluginRecord::install)과 업데이트 확인에서 와요.
 PluginFacts addonRowFacts(AddonHost& host, const PluginRecord& record)
 {
     const QString name = record.found.folderName;
@@ -22,6 +21,10 @@ PluginFacts addonRowFacts(AddonHost& host, const PluginRecord& record)
     facts.problemsSinceLoad = host.problems().sinceLoad(name);
     facts.problemsKept = int(host.problems().list(name).size());
     facts.hasPanel = record.found.manifest && !record.found.manifest->panel.isEmpty();
+    facts.fromGithub = record.install.source.has_value();
+    facts.check = record.check;
+    facts.availableVersion = record.availableVersion;
+    facts.previousKept = record.install.previous.has_value();
     return facts;
 }
 
@@ -41,7 +44,12 @@ QVariant addonRowValue(AddonListModel::Role role, const PluginRecord& record, co
     case R::Author: return manifest ? manifest->author : QString();
     case R::Icon: return host.icons().iconUrl(record.found.folderName);
     case R::Dim: return rowLook(facts).dim;
-    case R::SourceText: return QCoreApplication::translate("Addon", QT_TRANSLATE_NOOP("Addon", "폴더에 직접 넣음"));
+    case R::SourceText: {
+        if (!record.install.source) return sourceText(std::nullopt);
+        const SourceRecord& source = *record.install.source;
+        return sourceText(SourceView{source.url, source.owner, source.repo, source.kind == u"release", source.ref, source.commit,
+                                     source.installedAt});
+    }
     case R::ChipText: return rowLook(facts).chipText;
     case R::ChipLevel: return rowLook(facts).chipLevel;
     case R::UpdateText: return rowLook(facts).updateText;
@@ -138,5 +146,13 @@ void AddonListModel::changed(const QString& id)
 void AddonListModel::refreshAll()
 {
     if (!order_.isEmpty()) emit dataChanged(index(0), index(int(order_.size()) - 1));
+}
+
+void AddonListModel::setContext(bool armed, bool jobRunning)
+{
+    if (armed == armed_ && jobRunning == jobRunning_) return;
+    armed_ = armed;
+    jobRunning_ = jobRunning;
+    refreshAll();
 }
 }

@@ -36,6 +36,7 @@ class AddonController : public QObject {
     Q_PROPERTY(QString appApiVersion READ appApiVersion CONSTANT)
     Q_PROPERTY(bool pluginsEnabled READ pluginsEnabled CONSTANT)
     Q_PROPERTY(bool pluginsLocked READ pluginsLocked CONSTANT)
+    Q_PROPERTY(bool jobRunning READ jobRunning NOTIFY jobRunningChanged)
     Q_PROPERTY(QString expandedId READ expandedId WRITE setExpandedId NOTIFY expandedChanged)
     Q_PROPERTY(QVariantMap details READ details NOTIFY detailsChanged)
     Q_PROPERTY(QVariantList mapCircles READ mapCircles NOTIFY mapShapesChanged)
@@ -55,6 +56,8 @@ public:
     QString appApiVersion() const;
     bool pluginsEnabled() const;
     bool pluginsLocked() const;
+    // 설치·업데이트·되돌리기·지우기 Job이 아직 끝나지 않았는지예요(다시 읽기·설치 단추가 흐려요).
+    bool jobRunning() const;
     QString expandedId() const;
     /** 펼친 줄을 바꿔요. 빈 글이면 모두 접어요. 그 플러그인이 사라져도 값은 남고 details는 빈 맵이에요.
      * 입력: 플러그인 폴더 이름이에요.
@@ -81,7 +84,7 @@ public:
     /** 폴더를 다시 읽고 모든 플러그인을 새 엔진으로 다시 시작해요(--no-plugins면 목록만).
      * 입력: 없음.
      * 출력: 없음.
-     * 실패: 없음. 불러오기 문제는 그 플러그인의 문제로 남아요.
+     * 실패: 설치 작업이 도는 동안은 아무것도 하지 않아요. 불러오기 문제는 그 플러그인의 문제로 남아요.
      * 흐름:
      * 1. AddonHost::reload → stop(…, Reload) — 모든 플러그인을 멈춰요(열린 패널은 셸이 먼저 떼어 내요). 멈출 때마다 지우며 돈 QML이
      *    큐에 넣은 console·요청·가로채기 보고를 엔진 객체를 지우기 전에 받아 앞 불러오기의 문제로 남겨요.
@@ -136,6 +139,7 @@ public:
      */
     Q_INVOKABLE void clearProblems(const QString& id);
 signals:
+    void jobRunningChanged();
     void expandedChanged();
     void detailsChanged();
     void mapShapesChanged();
@@ -143,6 +147,7 @@ signals:
     void pluginToast(const QString& text, const QString& level);   // 이름까지 채운 글(pluginToastText), 수준 "info"·"warning"
 private:
     void recordWritten(bool written);   // 사용자가 누른 동작의 기록 쓰기가 실패했으면 토스트를 내요
+    void jobTouched();                  // 설치 작업이 생기거나 끝났어요: jobRunning과 목록의 단추를 다시 봐요
     void rebuildShapes();               // 바뀐 플러그인의 도형을 다시 읽고(문제는 첫 하나) 네 목록을 플러그인 차례로 다시 만들어요
     void shapesTouched(const QString& name);   // 도형 다시 읽기를 걸어 둬요(이미 걸려 있으면 그대로, ≤ 10 Hz)
     QVariantMap shapeValue(const QString& name, const Shape& shape);   // 레이어가 읽는 맵 하나(표식 그림은 markerUrl)
@@ -151,6 +156,7 @@ private:
     AddonListModel* list_ = nullptr;
     ProblemModel* problems_ = nullptr;
     QString expandedId_;
+    bool jobRunning_ = false;
     QVariantList circles_, lines_, polygons_, markers_;
     kgc::app::scheduler::Timeout* shapesTimeout_ = nullptr;   // "addonShapes"(kShapesPeriod)
     bool shapesPending_ = false;

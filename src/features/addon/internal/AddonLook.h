@@ -7,6 +7,8 @@
 #include <QDate>
 #include <QDateTime>
 #include <QString>
+#include <QVariantMap>
+#include <optional>
 namespace kgc::addon {
 // PluginCatalog가 정하는 상태예요. 차례는 기능 스펙 §6의 상태 표(작업 중 → 사유 → 꺼짐 → --no-plugins → 멈춤 → 도는 중 → 준비)를 따라요.
 enum class PluginState { Invalid, Incompatible, Off, Ready, Running, Stopped, NotLoaded, Updating, RollingBack, Removing };
@@ -50,4 +52,16 @@ QString compatibilityText(const QString& needApi, ApiVersion app);    // needApi
 QString problemLine(const QDateTime& time, const QString& place, const QString& text, int count, const QString& version,
                     const QString& currentVersion, const QDate& today);
 QString pluginToastText(const QString& name, const QString& text);    // addon.pluginToast("%1: %2")를 한 번에 채움
+// GitHub 출처의 화면용 사실이에요(source.json·previous.json에서, 또는 확인 창의 받은 저장소에서).
+struct SourceView { QString url; QString owner; QString repo; bool release = true; QString ref; QString commit; QDateTime installedAt; };
+QString sourceText(const std::optional<SourceView>& source);           // 줄·확인 창의 출처 글(없으면 "폴더에 직접 넣음")
+QString sourceLine(const std::optional<SourceView>& source);           // 자세히의 출처 값
+QString previousLine(const QString& version, const QDateTime& installedAt);   // 자세히의 이전 버전 값
+// 확인 창(⑥⑦⑧, 쓸 수 없는 보관 버전)의 사실이에요. 글은 previewTexts가 부를 때마다 지금 언어로 만들어요.
+struct PreviewFacts {
+    QString kind;                       // "install" "update" "rollback"(쓸 수 없는 보관 버전만)
+    QString name; QString version; QString fromVersion; QString author; QString sourceText;
+    QString needs; QString app; bool compatible = false; bool refIgnored = false; QString sourceChangesTag;
+};
+QVariantMap previewTexts(const PreviewFacts& facts);  // title name author source compat verdict verdictOk note confirm dismiss
 }

@@ -7,6 +7,7 @@
 #include <kgc/ui/UiRegistry.h>
 #include "AddonController.h"
 #include "AddonHost.h"
+#include "AddonInstallController.h"
 #include "AddonUiLink.h"
 #include "Constants.h"
 #include "IconRaster.h"
@@ -31,5 +32,6 @@ void registerUi(kgc::ui::UiRegistry& registry, AddonService& service)
     layer("addonShapes", kShapesLayerOrder, "AddonShapesLayer.qml");
     layer("addonToast", kToastLayerOrder, "AddonToastLayer.qml");
     new AddonController(service.host(), service.translator(), &service);                            // ④
+    new AddonInstallController(service.host(), service.host().installer(), service.translator(), &service);   // ⑤ 설치·업데이트·되돌리기·지우기
 }
 }

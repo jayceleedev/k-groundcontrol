@@ -2,6 +2,7 @@
 
 GPL-3.0 ground control station for Windows and Linux, built with C++23 and Qt 6.12.0.
 Source: https://github.com/jayceleedev/k-groundcontrol
+Developed with the help of AI tools.
 
 ## Build on Linux
 

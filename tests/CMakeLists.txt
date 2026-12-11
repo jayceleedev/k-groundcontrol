@@ -267,13 +267,15 @@ qt_add_executable(test_T17_runtime_panels test_T17_runtime_panels.cpp)
 target_link_libraries(test_T17_runtime_panels PRIVATE kgc_ui Qt6::Test)
 add_test(NAME T17_runtime_panels COMMAND test_T17_runtime_panels)
 
+# [0.8.0 T11 T12 T13] specs/features/0.8.0-addon-code.md
 # [0.8.0 T14] specs/features/0.8.0-addon-code.md
 # [0.8.0 T9 T10 T25] specs/features/0.8.0-addon-code.md
 # [0.8.0 T21] specs/features/0.8.0-addon-code.md
 # [0.8.0 T19] specs/features/0.8.0-addon-code.md
 # [0.8.0 T1 T2 T3 T4 T5 T6 T15 T16 T20] specs/features/0.8.0-addon-code.md
 foreach(name T1_addon_manifest T2_addon_versions T3_addon_scan T4_addon_url_policy T5_watch_step T6_coalescer T15_addon_records T16_window_guards
-        T19_vehicle_maps T20_addon_look T21_addon_texts T9_command_gate T10_raw_gate T25_mode_param_gates T14_addon_shapes)
+        T19_vehicle_maps T20_addon_look T21_addon_texts T9_command_gate T10_raw_gate T25_mode_param_gates T14_addon_shapes
+        T11_github_url T12_zip_rules T13_install_journal T13_install_journal_swap)
     qt_add_executable(test_${name} test_${name}.cpp)
     target_include_directories(test_${name} PRIVATE "${PROJECT_SOURCE_DIR}/src/features/addon/internal")
     target_link_libraries(test_${name} PRIVATE kgc_addon Qt6::Test)
@@ -287,6 +289,11 @@ target_link_libraries(test_T9_command_gate PRIVATE kgc_comm_mavlink)
 target_link_libraries(test_T10_raw_gate PRIVATE kgc_comm_mavlink kgc_app_crc)
 target_link_libraries(test_T25_mode_param_gates PRIVATE kgc_vehicle_command kgc_params)
 target_link_libraries(test_T14_addon_shapes PRIVATE Qt6::Positioning)
+target_link_libraries(test_T11_github_url PRIVATE kgc_app_net)
+target_link_libraries(test_T12_zip_rules PRIVATE miniz_read)
+target_compile_definitions(test_T12_zip_rules PRIVATE KGC_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data/addon/zips")
+target_sources(test_T13_install_journal PRIVATE test_T13_install_journal.h)
+target_sources(test_T13_install_journal_swap PRIVATE test_T13_install_journal.h)
 # 벡터의 시각은 한국 시각(+09:00)이에요. 윈도의 MSVC CRT는 TZ를 "이름±시" 꼴로만 읽으므로 같은 시간대를 KST-9로 줘요.
 if(WIN32)
     set(kgc_addon_test_tz "TZ=KST-9")

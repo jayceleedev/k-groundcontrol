@@ -48,15 +48,7 @@ bool localizedTextAllowed(const QJsonValue& value, int maxCodePoints)
     });
 }
 
-bool manifestIdValue(const QJsonValue& value)
-{
-    static const QRegularExpression shape(QRegularExpression::anchoredPattern(QStringLiteral("[a-z0-9][a-z0-9-]{2,39}")));
-    // Windows에서는 이 이름의 폴더를 만들 수도 옮겨 넣을 수도 없어요.
-    static const QRegularExpression device(
-        QRegularExpression::anchoredPattern(QStringLiteral("con|prn|aux|nul|com[0-9]|lpt[0-9]")));
-    const QString id = value.toString();
-    return value.isString() && shape.match(id).hasMatch() && !device.match(id).hasMatch();
-}
+bool manifestIdValue(const QJsonValue& value) { return value.isString() && pluginIdAllowed(value.toString()); }
 
 bool manifestNameValue(const QJsonValue& value) { return localizedTextAllowed(value, kNameMax); }
 bool manifestVersionValue(const QJsonValue& value) { return value.isString() && parseVersion(value.toString()); }
@@ -146,6 +138,15 @@ bool relativePathAllowed(const QString& path)
     return std::ranges::none_of(parts, [](const QString& part) {
         return part.isEmpty() || part == QLatin1StringView(".") || part == QLatin1StringView("..");
     });
+}
+
+bool pluginIdAllowed(const QString& id)
+{
+    static const QRegularExpression shape(QRegularExpression::anchoredPattern(QStringLiteral("[a-z0-9][a-z0-9-]{2,39}")));
+    // Windows에서는 이 이름의 폴더를 만들 수도 옮겨 넣을 수도 없어요.
+    static const QRegularExpression device(
+        QRegularExpression::anchoredPattern(QStringLiteral("con|prn|aux|nul|com[0-9]|lpt[0-9]")));
+    return shape.match(id).hasMatch() && !device.match(id).hasMatch();
 }
 
 std::optional<QString> missingFile(const Manifest& manifest, const QString& folder)

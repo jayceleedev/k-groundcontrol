@@ -1,8 +1,10 @@
+// [0.8.0 T15 7.7] specs/features/0.8.0-addon-code.md
 // [0.8.0 T15] specs/features/0.8.0-addon-code.md
 #include "PluginOrder.h"
 #include "ProblemLog.h"
 #include "RecordFile.h"
 #include "SettingsStore.h"
+#include "SourceRecord.h"
 #include <QDir>
 #include <QJsonDocument>
 #include <QTemporaryDir>
@@ -64,6 +66,7 @@ private slots:
     void test_T15_settings_data();
     void test_T15_settings();
     void test_T15_parse_settings_drops_bad_keys();
+    void test_T15_source_records();
 };
 
 void AddonRecordsTest::test_T15_parse_order_data()
@@ -340,6 +343,34 @@ void AddonRecordsTest::test_T15_settings()
 void AddonRecordsTest::test_T15_parse_settings_drops_bad_keys()
 {
     QCOMPARE(parseSettings(R"({"version":1,"values":{"ok":1,"bad key":2}})").keys(), QStringList{"ok"});
+}
+
+/** T15 H-출처: source.json·previous.json(keptAt)을 이름순 Compact로 쓰고 다시 읽어요. url이 주인·저장소와 다르거나 kind가 틀리면 읽지 않고,
+ *  pluginVersion이 지금 plugin.json의 version과 다르면 그 출처를 쓰지 않아요(손으로 바꾼 폴더). */
+void AddonRecordsTest::test_T15_source_records()
+{
+    const QByteArray source(R"({"commit":"3f2a9c1d5e7b8a90c1d2e3f4a5b6c7d8e9f0a1b2","installedAt":"2026-12-03T14:02:00+09:00",)"
+                            R"("kind":"branch","owner":"sar-lab","pluginVersion":"1.1.0","ref":"main","repo":"kgc-search",)"
+                            R"("url":"https://github.com/sar-lab/kgc-search","version":1})");
+    const QByteArray previous(R"({"commit":"3f2a9c1d5e7b8a90c1d2e3f4a5b6c7d8e9f0a1b2","installedAt":"2026-12-03T14:02:00+09:00",)"
+                              R"("keptAt":"2026-12-04T09:30:00+09:00","kind":"branch","owner":"sar-lab","pluginVersion":"1.1.0",)"
+                              R"("ref":"main","repo":"kgc-search","url":"https://github.com/sar-lab/kgc-search","version":1})");
+    SourceRecord record{"https://github.com/sar-lab/kgc-search", "sar-lab", "kgc-search", "branch", "main",
+                        "3f2a9c1d5e7b8a90c1d2e3f4a5b6c7d8e9f0a1b2", QDateTime(QDate(2026, 12, 3), QTime(14, 2)), "1.1.0", {}};
+    QCOMPARE(writeSource(record), source);
+    record.keptAt = QDateTime(QDate(2026, 12, 4), QTime(9, 30));
+    QCOMPARE(writeSource(record), previous);
+    const auto read = parseSource(source);
+    QVERIFY(read.has_value());
+    QCOMPARE(writeSource(*read), source);
+    QCOMPARE(parseSource(previous)->keptAt, record.keptAt);
+    QVERIFY(!parseSource(QByteArray(source).replace("https://github.com/sar-lab/kgc-search", "https://github.com/other/x")));
+    QVERIFY(!parseSource(QByteArray(source).replace(R"("kind":"branch")", R"("kind":"tag")")));
+    Manifest manifest;
+    manifest.version = QStringLiteral("1.1.0");
+    QVERIFY(sourceApplies(*read, manifest));
+    manifest.version = QStringLiteral("1.2.0");
+    QVERIFY(!sourceApplies(*read, manifest));
 }
 
 QTEST_APPLESS_MAIN(AddonRecordsTest)

@@ -9,7 +9,7 @@
   ArmedPolicy(AddonCommand·FlyAction·ParamSingle), Http, Scheduler(addonPulse·addonWatchdog·addonDelivery), Translator(language·languageChanged), BootOptions.noPlugins·githubHost(Composition이 AddonDeps로 넘김),
   Paths::plugins·pluginRecords, Timeout(app/scheduler), writeWhole(app/util), createQmlNetworkFactory(app/net), 로그(app/log, Qt 메시지 탭 LogSink::setQtMessageTap).
 주는 것(api/):
-- AddonError(1~11, 보내기 거절 20~32)·make·errorText(error, detail), ModuleId 116.
+- AddonError(1~11, 보내기 거절 20~32, [0.8.2] GitHub 설치 40~55)·make·errorText(error, detail), ModuleId 116.
 - AddonDeps·AddonService(start·host·translator; 소멸자가 AddonHost::shutdown), registerUi(UiRegistry&, AddonService&).
 주는 것(QML Kgc.Addon):
 - 플러그인 엔진(플러그인 API 1.1): Addon 싱글턴(이름표 id·version·apiVersion·appApiVersion·folder·language, 기체 vehicles·activeVehicle·vehicle(sysid),
@@ -20,8 +20,7 @@
   MapShapes(만들 수 있음, mapLayer 뿌리: shapes·shapesChanged; 앱 엔진에서는 아무도 읽지 않음).
 - 앱 엔진: AddonController(plugins·problems·appApiVersion·pluginsEnabled·pluginsLocked·expandedId·details, openFolder·reload·moveUp·moveDown·setOn·
   copyProblems·clearProblems, toast, 지도의 mapCircles·mapLines·mapPolygons·mapMarkers(≤ 10 Hz)·mapShapesChanged·pluginToast(이름까지 채운 글, 수준);
-  플러그인 엔진에서는 쓸 수 없음 — Qt의 "… returns a null pointer" 경고가 그 플러그인의 문제이고,
-  이름은 앱 값 없는 빈 객체), 공개 형 AddonSettingsSection(앱 설정 범주, reveal(id)),
+  플러그인 엔진에서는 쓸 수 없음 — Qt의 "… returns a null pointer" 경고가 그 플러그인의 문제이고, 이름은 앱 값 없는 빈 객체), 공개 형 AddonSettingsSection(앱 설정 범주, reveal(id)),
   내부 형 ui/AddonRow.qml·ui/AddonDetails.qml·ui/AddonPageHeader.qml·ui/AddonPageEmpty.qml·ui/AddonToastLayer.qml·ui/AddonShapesLayer.qml.
 - ui/의 모델: AddonListModel(앱 설정 줄, 차례 = 왼쪽 플러그인 쪽, 역할은 RowButtons 칸 이름, on은 상태가 아니라 AddonHost::isOff(끈 목록 order.off)), ProblemModel(펼친 줄의 문제, line = problemLine).
 주는 것(internal/, 순수 함수 — tests/가 include해요):
@@ -34,18 +33,19 @@
 - WindowGuard(panelGuardAction), ShortcutMatch(shortcutDecision), ConsoleTap(pluginOfFile·LineLimiter)의 순수 판정.
 - AddonLook: entryLook·rowLook·rowButtons·reasonText·apiText·compatibilityText·problemLine·pluginToastText(번역 문맥 "Addon"). PluginCatalog: 플러그인 기록 목록과 상태(changed·wasReset).
 - Shapes: parseShapes·shapeColourOk(지도 도형 넷 검사 — 플러그인마다 200개·5000점, 반지름 100 000 m·굵기 10 px, 색은 약속한 Theme 이름·#rrggbb·#aarrggbb, 표식 그림은 폴더 안 SVG, 빈 fill·icon은 없는 것과 같음; 문제는 한 번에 첫 하나).
-- CommandGate(parseCommand·commandVerdict·commandReason·commandRoute·commandKind·commandFrameBytes·commandStatus·ackMatches·sendRefusal; 고정 방언 MAV_CMD 201개,
-  거부 63개, 511 칸), RawGate(rawRule 14개·rawTarget·tunnelRefusal·rtcmFramesOk·RtcmAssembler·rawFrameBytes·encodeReason·ByteBudget), ModeGate(modeRefusal·modeStatus), ParamGate(paramRefusal·paramStatus).
+- CommandGate(parseCommand·commandVerdict·commandReason·commandRoute·commandKind·commandFrameBytes·commandStatus·ackMatches·sendRefusal; 고정 방언 MAV_CMD 201개, 거부 63개, 511 칸), RawGate(rawRule 14개·rawTarget·tunnelRefusal·rtcmFramesOk·RtcmAssembler·rawFrameBytes·encodeReason·ByteBudget), ModeGate(modeRefusal·modeStatus), ParamGate(paramRefusal·paramStatus).
+- [0.8.2] GithubUrl: parseGithubUrl·githubNamesAllowed(붙여 넣은 주소 꼴, 주인·저장소 이름 규칙). RateLimit: rateLimitedUntil(403·429의 한도 머리글). GithubClient(순수): githubOutcome·githubHosts·githubUrl·parseRelease·parseRepo·parseSha. UpdateCheck(순수): nextCheckCall·checkRef·checkResult(REST 셋까지).
+- [0.8.2] ZipRules: planZip·zipComment·zipFaultText(항목 2000·파일 16 MiB·합 64 MiB·이름·링크·네이티브 코드). ZipExtract: extractZip(miniz로 스테이징 아래에만 새 파일로 풀기, 커밋은 EOCD 주석). SourceRecord: parseSource·writeSource·sourceApplies·readInstallFacts. InstallJournal: parseJournal·writeJournal·recoveryPlan·removeTree(링크·정션을 따라가지 않고 지움).
 엔진과 지휘(internal/):
 - AddonEngine: 플러그인마다 QQmlEngine 하나(import 경로, URL 가로채기, https만 통과하는 네트워크 공장, 부분 만들기·지우기, WorkerScript 찾기, 멈춤·붙잡기).
 - Watchdog: 감시 스레드와 두 작업(addonPulse 100 ms GUI, addonWatchdog 25 ms 감시 스레드). 사건 표시(noteDelivery)의 플러그인부터, 그다음 touch 차례로 끊어 보고, 표시가 남은 사건에서 끊을 수 없이 멈췄으면 멈춤이 끝난 뒤 그 플러그인을 멈춰요(uninterruptible).
 - WindowGuard: 앱 전체 사건 거르개(플러그인을 켰을 때만). 사건마다 받는 플러그인을 감시에 알리고(G0), 플러그인 엔진의 창은 숨기고 그 플러그인을
   멈추며(G1), 누름 없이 초점을 가져간 패널 창은 셸 창에 돌려주고 그동안 셸 창의 초점 잃음을 삼키고 패널 창에 온 키를 셸 창으로 보내요(G2~G3b).
-  모달은 곧바로 비모달로(G4), file: 처리기는 폴더만 열고 파일은 거부(G5, FileOpenRefused), qrc: 처리기는 가로채기가 막아 돌린 주소(blockedRedirect)를
-  플랫폼에 넘기지 않고 버리고 다른 qrc: 주소는 앞처럼 넘겨요(G5), 초점 없는 플러그인 창으로 가는 단축키는 버려요(G6).
+  모달은 곧바로 비모달로(G4), file: 처리기는 폴더만 열고 파일은 거부(G5, FileOpenRefused), qrc: 처리기는 가로채기가 막아 돌린 주소(blockedRedirect)를 플랫폼에 넘기지 않고 버리고 다른 qrc: 주소는 앞처럼 넘겨요(G5), 초점 없는 플러그인 창으로 가는 단축키는 버려요(G6).
 - ShortcutMatch: Qt Quick의 단축키 판정을 감싸 플러그인 단축키는 그 패널 창에 초점이 있고 WindowShortcut일 때만(ensureShortcutMatch·dropShortcutMatch). ConsoleTap: Qt 메시지 탭. 플러그인 파일의 console.warn·error는 문제로, log·info·debug는 DEBUG PluginConsole(10초 20줄), 그 밖 Qt 메시지는 10초 50줄.
 - 프로세스 값 지킴(AddonHost): 앱 이름·판·조직·표시 이름과 쓸 수 있는 스타일 힌트 여섯은 되돌리고(AppIdentityRestored), 응용 글꼴은 지워요(PluginFontRemoved).
 - IconRaster: plugin.json icon SVG와 [0.8.1] 도형 표식 SVG(markerUrl, 처음 쓸 때 일꾼, 다 그리면 markerReady)를 일꾼 스레드에서 48×48 그림으로(64 KiB, 200 ms 한도), 앱 엔진의 그림 공급자 addonIcon.
+- InstallJournal(InstallJournal.cpp 순수, InstallJournalSwap.cpp 교체): run(L 확인 → .trash와 journal.json begin → 이름 바꾸기와 step → 기록 → journal.json 지움; 이름 바꾸기 실패는 200 ms마다 다섯 번, 그래도 안 되면 이 세션의 recover), recover(디스크의 사실로 옛 것 또는 새 것 하나로 마침, 새 판·망가진 journal.json은 두거나 .unreadable로), clean(.staging·.download·.trash 비우기), pending.
 - AddonHost: 기록 폴더 잠금(plugin-records/.lock), 시작·첫 맥박의 부분(background·mapLayer)·다시 읽기·하나 다시 읽기·패널 열기·닫기·멈춤·붙잡기·끄기·켜기·끝;
   지도 레이어 뿌리 MapShapes의 shapesChanged → shapesChanged(이름)·shapesOf(AddonHostShapes.cpp), notify → notified.
 - MessageHub: 플러그인의 구독(플러그인마다 64개), 원하는 id만 한 번 풀기, 플러그인마다 Coalescer, 전달 작업 addonDelivery(50 ms GUI), 10초마다 버린 메시지 문제; 플러그인이 멈추면 forget.
@@ -61,7 +61,7 @@
   플러그인을 따로 프로세스로 돌리기, 앱이 초점을 가진 동안의 플러그인 단축키, 플러그인의 시동·시동 끄기·이륙·착륙·RTL·일시정지·비상 정지·길게 누르기 동작, 미션 편집·전송,
   3초보다 짧은 되풀이 멈춤 잡기, Wayland 네이티브(AppImage는 xcb), 끈 플러그인의 문제 기록 따로 보이기, 좌 목록의 개수 표시(결정 7)도 하지 않아요.
   플러그인 라이선스 글은 아직 두지 않아요(쓰기 전에 사용자에게 물어요). 플러그인 항목은 앱 장면에 들어가지 않아요: 패널은 C++ QQuickWindow(셸의 WindowContainer가 붙임)에 그려요.
-기록 파일: plugin-records/.lock(실행 하나만 기록을 씀), plugin-records/order.json(순서·끈 목록), plugin-records/<이름>/problems.json, plugin-records/<이름>/settings.json. 판(version)이 1이 아니면 못 읽는 것으로 보고, 더 큰 판은 덮어쓰지 않아요.
+기록 파일: plugin-records/.lock(실행 하나만 기록을 씀), plugin-records/order.json(순서·끈 목록), plugin-records/<이름>/problems.json, plugin-records/<이름>/settings.json, [0.8.2] plugin-records/<이름>/source.json·previous.json·previous/, plugin-records/journal.json(교체 중만)·.staging/·.download/·.trash/. 판(version)이 1이 아니면 못 읽는 것으로 보고, 더 큰 판은 덮어쓰지 않아요.
 로그: 범주 kgc.addon, 사건 AddonEvent(internal/Events.h), 글은 영어예요. 플러그인 문제 글과 reason 글도 영어 그대로이고 번역하지 않아요.
 흐름(시작):
 1. AddonService 생성 — AddonHost가 기록 폴더 잠금을 잡고, 플러그인을 켰으면 ConsoleTap(탭)·WindowGuard(설치)·Watchdog(스레드와 두 작업)·프로세스 값 지킴을 차례로 둬요.

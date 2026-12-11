@@ -1,15 +1,21 @@
+// [0.8.0 6.8 7.7] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.8] specs/features/0.8.0-addon-code.md
 #pragma once
 #include "AddonLook.h"
 #include "FolderScan.h"
+#include "SourceRecord.h"
 #include <QList>
 #include <QObject>
 #include <QPointer>
 #include <QQmlEngine>
 #include <QString>
 namespace kgc::addon {
-// 기록 폴더의 출처·보관 판이에요. 0.8.0·0.8.1에는 비어 있지만 rescan의 꼴을 지금부터 같게 두려고 있어요.
-struct InstallFacts {};
+// 기록 폴더의 출처·보관 판이에요(readInstallFacts). rescan의 셋째 인자예요.
+struct InstallFacts {
+    std::optional<SourceRecord> source;            // source.json(읽히고 sourceApplies일 때만)
+    std::optional<SourceRecord> previous;          // previous.json(읽히고 previous/ 폴더가 있을 때만)
+    QString previousApi;                           // previous/plugin.json의 apiVersion, 못 읽으면 ""
+};
 // 플러그인 폴더 하나의 기록과 그 상태예요(열쇠 found.folderName).
 struct PluginRecord {
     Found found;                                   // 열쇠 found.folderName

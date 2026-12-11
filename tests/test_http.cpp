@@ -1,3 +1,4 @@
+// [0.8.0 2.3b] specs/features/0.8.0-addon-code.md
 // [0.8.0 T26] specs/features/0.8.0-addon-code.md
 // [0.5.0 T9] specs/features/0.5.0-map.md
 // [0.2.0 T3] specs/features/0.2.0-fcflash.md
@@ -65,13 +66,14 @@ private slots:
         QVERIFY(!QFile::exists(path));
         QVERIFY(!QFile::exists(path + ".part"));
     }
-    /** T3: HttpOptions의 기본값은 무응답 30초, 재시도 2회예요. */
+    /** T3: HttpOptions의 기본값은 무응답 30초, 재시도 2회예요. [0.8.2] 크기 한도는 없어요(maxBytes −1) — 기본 요청은 크기 때문에 TooLarge로 끝나지 않아요. */
     void test_T3_default_options()
     {
         const HttpOptions options;
         QCOMPARE(options.timeout, std::chrono::milliseconds(30000));
         QCOMPARE(options.retries, 2);
         QVERIFY(options.headers.isEmpty());
+        QCOMPARE(options.maxBytes, qint64(-1));
     }
     /** T3: gzip 벡터를 풀어요. */
     void test_T3_gunzip_vector()

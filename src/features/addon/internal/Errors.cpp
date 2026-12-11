@@ -1,3 +1,4 @@
+// [0.8.0 7.2] specs/features/0.8.0-addon.md
 // [0.8.0 3.1 5.11] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.1] specs/features/0.8.0-addon-code.md
 #include <kgc/addon/Errors.h>
@@ -32,6 +33,22 @@ const char* addonErrorSource(std::uint16_t code)
     case AddonError::ParamUnknown: return QT_TRANSLATE_NOOP("Addon", "알 수 없는 파라미터");
     case AddonError::ParamRejected: return QT_TRANSLATE_NOOP("Addon", "파라미터 쓰기 실패");
     case AddonError::CommandUnknown: return QT_TRANSLATE_NOOP("Addon", "알 수 없는 명령");
+    case AddonError::BadAddress: return QT_TRANSLATE_NOOP("Addon", "GitHub 저장소 주소가 아님");
+    case AddonError::RepoNotFound: return QT_TRANSLATE_NOOP("Addon", "저장소 없음 또는 비공개");
+    case AddonError::GithubLimited: return QT_TRANSLATE_NOOP("Addon", "GitHub 요청 한도 도달. %1 이후 재시도");
+    case AddonError::DownloadFailed: return QT_TRANSLATE_NOOP("Addon", "받기 실패");
+    case AddonError::DownloadTooLarge: return QT_TRANSLATE_NOOP("Addon", "받기 용량 초과");
+    case AddonError::ZipUnsafe: return QT_TRANSLATE_NOOP("Addon", "안전하지 않은 zip: %1");
+    case AddonError::ZipNoManifest: return QT_TRANSLATE_NOOP("Addon", "zip에 plugin.json 없음");
+    case AddonError::ApiOutdated: return QT_TRANSLATE_NOOP("Addon", "앱 업데이트 필요");
+    case AddonError::SwapFailed: return QT_TRANSLATE_NOOP("Addon", "작업 실패: 폴더 사용 중");
+    case AddonError::IdMismatch: return QT_TRANSLATE_NOOP("Addon", "플러그인 id 불일치");
+    case AddonError::NotFromGithub: return QT_TRANSLATE_NOOP("Addon", "GitHub에서 설치한 플러그인이 아님");
+    case AddonError::NoPrevious: return QT_TRANSLATE_NOOP("Addon", "이전 버전 없음");
+    case AddonError::JobRunning: return QT_TRANSLATE_NOOP("Addon", "다른 플러그인 작업 진행 중");
+    case AddonError::AlreadyInstalled: return QT_TRANSLATE_NOOP("Addon", "같은 id의 플러그인이 폴더에 이미 있음: %1");
+    case AddonError::PreviousIncompatible: return QT_TRANSLATE_NOOP("Addon", "이전 버전은 이 앱에서 쓸 수 없음");
+    case AddonError::PluginsDisabled: return QT_TRANSLATE_NOOP("Addon", "플러그인 없이 시작됨");
     }
     return nullptr;
 }

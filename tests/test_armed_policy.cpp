@@ -1,3 +1,4 @@
+// [0.8.0 2.10 10.B] specs/features/0.8.0-addon-code.md
 // [0.8.0 B10 10.B] specs/features/0.8.0-addon-code.md
 // [0.8.0 B10] specs/features/0.8.0-addon-code.md
 // [0.7.0 7.1.3 B4] specs/features/0.7.0-mission-code.md
@@ -48,6 +49,14 @@ private slots:
                                 OperationKind::MissionWrite, OperationKind::AddonCommand, OperationKind::AddonInstall})
             QCOMPARE(decide(kind, false), Decision::Allow);
         QVERIFY(decide(OperationKind::FcFlash, true) != decide(OperationKind::FcFlash, false));
+    }
+    /** B10: 작업 종류는 끝에만 더해요(앞 값의 번호가 바뀌지 않게) — MissionWrite 21, AddonCommand 22, AddonInstall 23, ParamSingle 11. */
+    void test_B10_kind_numbers()
+    {
+        QCOMPARE(static_cast<int>(OperationKind::ParamSingle), 11);
+        QCOMPARE(static_cast<int>(OperationKind::MissionWrite), 21);
+        QCOMPARE(static_cast<int>(OperationKind::AddonCommand), 22);
+        QCOMPARE(static_cast<int>(OperationKind::AddonInstall), 23);
     }
 };
 QTEST_APPLESS_MAIN(ArmedPolicyTest)

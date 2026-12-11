@@ -1,3 +1,4 @@
+// [0.8.0 6.8 7.7] specs/features/0.8.0-addon-code.md
 // [0.8.0 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.8] specs/features/0.8.0-addon-code.md
 #include "PluginCatalog.h"
@@ -23,7 +24,7 @@ void PluginCatalog::reset(QList<PluginRecord> records)
 
 void PluginCatalog::rescan(const QString& name, Found found, InstallFacts install)
 {
-    // 0.8.0의 InstallFacts는 비어 있어 받기만 해요. 0.8.2에 기록의 출처 칸이 생기면 여기서 채워요.
+    // 기록에 출처 칸(PluginRecord::install)이 아직 없어 받기만 해요. 그 칸이 생기면 여기서 채워요.
     static_cast<void>(install);
     PluginRecord* record = find(name);
     if (!record) {

@@ -1,3 +1,4 @@
+// [0.8.0 7.12] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.1 5.8 5.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.7 5.1 5.4 5.5 5.6 5.7] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.1] specs/features/0.8.0-addon-code.md
@@ -127,4 +128,38 @@ inline constexpr qint64 kIconMaxBytes = 65536;
 inline constexpr std::chrono::milliseconds kIconRenderLimit{200};
 // 앱 엔진에 내는 아이콘 그림 한 변의 픽셀 수예요.
 inline constexpr int kIconPixels = 48;
+// [0.8.2] zip 하나에 든 항목 수의 한도예요(폴더 항목 포함).
+inline constexpr int kZipMaxEntries = 2000;
+// zip 안 파일 하나가 선언하거나 풀리는 크기의 한도예요(16 MiB).
+inline constexpr quint64 kZipMaxFileBytes = 16ULL * 1024 * 1024;
+// zip 안 파일들의 크기 합의 한도예요(64 MiB).
+inline constexpr quint64 kZipMaxTotalBytes = 64ULL * 1024 * 1024;
+// 맨 위 폴더를 뗀 경로 조각 하나의 글자 수(UTF-16) 한도예요.
+inline constexpr int kZipMaxSegment = 100;
+// 맨 위 폴더를 뗀 경로 전체의 글자 수(UTF-16) 한도예요.
+inline constexpr int kZipMaxPath = 200;
+// 조각 하나의 UTF-8 바이트 한도예요(Linux 파일 시스템이 받는 파일 이름 길이).
+inline constexpr int kZipMaxSegmentBytes = 255;
+// 외부 속성 위 16비트에서 Unix 파일 종류를 고르는 가림이에요.
+inline constexpr quint32 kZipModeMask = 0xF000;
+// Unix 파일 종류: 보통 파일이에요.
+inline constexpr quint32 kZipModeFile = 0x8000;
+// Unix 파일 종류: 폴더예요.
+inline constexpr quint32 kZipModeFolder = 0x4000;
+// EOCD 주석 길이의 끝이자 EOCD를 뒤에서 찾는 창이에요(바이트).
+inline constexpr int kZipCommentMax = 65535;
+// GitHub이 거절한 HTTP 상태(요청 한도일 수도 있음)예요.
+inline constexpr int kHttpForbidden = 403;
+// GitHub에 없는 것(릴리스·저장소)의 HTTP 상태예요.
+inline constexpr int kHttpNotFound = 404;
+// GitHub이 이 앱이 묻는 API 판을 더 받지 않는 HTTP 상태예요.
+inline constexpr int kHttpGone = 410;
+// 요청 한도에 걸린 HTTP 상태예요.
+inline constexpr int kHttpTooManyRequests = 429;
+// 법적 이유로 막힌 저장소의 HTTP 상태예요.
+inline constexpr int kHttpLegalBlock = 451;
+// 교체의 이름 바꾸기를 해 보는 횟수예요(처음 한 번을 포함해요).
+inline constexpr int kRenameTries = 5;
+// 실패한 이름 바꾸기를 다시 해 보기까지 기다리는 시간이에요.
+inline constexpr std::chrono::milliseconds kRenameRetry{200};
 }

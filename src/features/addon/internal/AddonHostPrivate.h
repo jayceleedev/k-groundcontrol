@@ -1,3 +1,4 @@
+// [0.8.0 6.8 7.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.10 5.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 5.12] specs/features/0.8.0-addon-code.md
 // [0.8.0 T35d] specs/features/0.8.0-addon.md
@@ -54,6 +55,7 @@ struct AddonHost::Private {
     ModeGate* modes = nullptr;                // 보내기 게이트 셋(§5.4~§5.7)은 플러그인을 켜지 않아도 있어요(부를 엔진이 없을 뿐이에요)
     PluginCommands* commands = nullptr;
     ParamGate* params = nullptr;
+    Installer* installer = nullptr;           // 설치·업데이트·되돌리기·지우기와 시작 때 교체 기록 되살리기(§7.9)
     Watchdog* watchdog = nullptr;             // 플러그인을 켰을 때만
     WindowGuard* windowGuard = nullptr;       // 플러그인을 켰을 때만(부모 = AddonHost), shutdown이 엔진을 모두 멈춘 뒤 지워요
     // 플러그인을 켰을 때만 있어요. LogSink의 탭도 함께 쥐어, 탭을 뗀 뒤 다른 스레드가 늦게 불러도 살아 있어요.
@@ -120,13 +122,17 @@ struct AddonHost::Private {
             params->forget(*vehicle);
         });
     }
+    // 설치 작업 중 상태예요(그 작업이 reloadOne하거나 목록에서 뺄 때까지 남아요).
+    static bool workingState(PluginState state)
+    {
+        return state == PluginState::Updating || state == PluginState::RollingBack || state == PluginState::Removing;
+    }
     // AddonHost.cpp
-    PluginState stateFor(const Found& found) const;
+    PluginState stateFor(const Found& found) const;          // 작업 중이면 그 상태, 아니면 freshState
+    PluginState freshState(const Found& found) const;        // 폴더 읽기·끄기·엔진으로 정한 상태(§6.8 차례에서 작업 중 다음)
     void report(const QString& name, const QString& kind, const QString& file, int line, const QString& text);
     QList<Found> readFolder();
     void resetCatalog(const QList<Found>& found);
-    void readOrder();
-    bool writeOrderFile();                                    // 거짓 = 쓰기 실패(WARN을 남김), 메모리에만·더 새 기록은 참
     void startWatchdog(AddonHost& host);                     // 감시 스레드·두 작업과 그 신호 잇기(플러그인을 켰을 때만)
     void shareFolders();                                     // 쓸 수 있는 플러그인의 정규 폴더 → 이름을 console 탭·창 지킴에
     // AddonHostParts.cpp
@@ -137,6 +143,9 @@ struct AddonHost::Private {
     void installGuards(AddonHost& host);                     // 생성자 끝의 고리 걸기 ①~④(§3.1)
     void removeGuards();                                     // shutdown 처음의 고리 풀기(§4.8 끝 1; file·qrc 처리기는 남겨요)
     void guardProcessValues(AddonHost& host);                // 이름·판·스타일 힌트·글꼴(§4.17)
+    // AddonHostOrder.cpp
+    void readOrder();
+    bool writeOrderFile();                                    // 거짓 = 쓰기 실패(WARN을 남김), 메모리에만·더 새 기록은 참
     // AddonHostShapes.cpp
     bool startLayer(AddonHost& host, const QString& name, AddonEngine& engine);     // 지도 레이어 부분(뿌리 MapShapes)을 만들고 잇기
     void releaseLayer(AddonHost& host, const QString& name, AddonEngine& engine);   // 그 뿌리를 지우고, 있었으면 shapesChanged

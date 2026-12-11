@@ -1,7 +1,14 @@
+// [0.8.0 2.3b 7.5] specs/features/0.8.0-addon-code.md
 // [0.8.0 7.5] specs/features/0.8.0-addon-code.md
 #include "GithubClient.h"
 #include "Constants.h"
+#include "Events.h"
 #include "GithubUrl.h"
+#include "Manifest.h"
+#include "RateLimit.h"
+#include <kgc/addon/ModuleId.h>
+#include <kgc/app/log/Log.h>
+#include <kgc/app/net/Http.h>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
@@ -9,6 +16,33 @@
 namespace kgc::addon {
 namespace {
 using kgc::app::net::HttpError;
+using kgc::app::net::HttpOptions;
+using kgc::app::net::HttpRequest;
+const QByteArray kGithubJson = QByteArrayLiteral("application/vnd.github+json");
+const QByteArray kGithubSha = QByteArrayLiteral("application/vnd.github.sha");
+
+// REST 조회는 요청 한도를 아끼려고 다시 보내지 않아요(받기·raw는 기본 재시도).
+HttpOptions githubRestOptions(const QByteArray& accept)
+{
+    HttpOptions options;
+    options.retries = 0;
+    options.headers.insert(QByteArrayLiteral("Accept"), accept);
+    options.headers.insert(QByteArrayLiteral("X-GitHub-Api-Version"), QByteArray(kGithubApiVersion));
+    return options;
+}
+
+// 2xx 본문을 그 호출의 꼴로 읽을 수 없으면 실패예요(받기는 파일이라 본문이 없어요).
+bool githubBodyReadable(GithubCall call, const QByteArray& body)
+{
+    switch (call) {
+    case GithubCall::Latest: return parseRelease(body).has_value();
+    case GithubCall::Repo: return parseRepo(body).has_value();
+    case GithubCall::BranchHead: return parseSha(body).has_value();
+    case GithubCall::RawManifest: return parseManifest(body).has_value();
+    case GithubCall::Zip: return true;
+    }
+    return false;
+}
 
 // HttpStatus 실패(한도 아님)를 상태와 호출로 골라요.
 GithubOutcome statusOutcome(GithubCall call, int status)
@@ -44,6 +78,14 @@ GithubOutcome githubOutcome(GithubCall call, std::optional<HttpError> failure, i
     if (*failure != HttpError::HttpStatus) return GithubOutcome::Failed;
     if (limited) return GithubOutcome::Limited;
     return statusOutcome(call, status);
+}
+
+std::optional<HttpError> githubFailure(std::optional<HttpError> failure, int status)
+{
+    // 400 이상의 판정은 Http의 것(failureOf)을 그대로 써요.
+    const bool statusError = kgc::app::net::failureOf(QNetworkReply::NoError, QVariant(status)) == HttpError::HttpStatus;
+    if (failure == HttpError::TooLarge && statusError) return HttpError::HttpStatus;
+    return failure;
 }
 
 GithubHosts githubHosts(const QString& githubHost)
@@ -99,5 +141,78 @@ std::optional<QString> parseSha(const QByteArray& body)
     const QString text = QString::fromLatin1(body.trimmed());
     if (!sha.match(text).hasMatch()) return std::nullopt;
     return text;
+}
+
+GithubClient::GithubClient(kgc::app::net::Http& http, QString githubHost, QObject* parent)
+    : QObject(parent), http_(http), hosts_(githubHosts(githubHost))
+{
+}
+
+HttpRequest* GithubClient::fetchLatest(const RepoRef& repo, GithubDone done)
+{
+    return send(GithubCall::Latest, githubUrl(hosts_, GithubCall::Latest, repo.owner, repo.repo, {}), {},
+                githubRestOptions(kGithubJson), std::move(done));
+}
+
+HttpRequest* GithubClient::repository(const RepoRef& repo, GithubDone done)
+{
+    return send(GithubCall::Repo, githubUrl(hosts_, GithubCall::Repo, repo.owner, repo.repo, {}), {},
+                githubRestOptions(kGithubJson), std::move(done));
+}
+
+HttpRequest* GithubClient::branchHead(const RepoRef& repo, const QString& branch, GithubDone done)
+{
+    return send(GithubCall::BranchHead, githubUrl(hosts_, GithubCall::BranchHead, repo.owner, repo.repo, branch), {},
+                githubRestOptions(kGithubSha), std::move(done));
+}
+
+HttpRequest* GithubClient::rawManifest(const RepoRef& repo, const QString& ref, GithubDone done)
+{
+    HttpOptions options;
+    options.maxBytes = kManifestMaxBytes;
+    return send(GithubCall::RawManifest, githubUrl(hosts_, GithubCall::RawManifest, repo.owner, repo.repo, ref), {}, options,
+                std::move(done));
+}
+
+HttpRequest* GithubClient::download(const QUrl& url, const QString& path, GithubDone done)
+{
+    HttpOptions options;
+    options.maxBytes = kDownloadMaxBytes;
+    return send(GithubCall::Zip, url, path, options, std::move(done));
+}
+
+QUrl GithubClient::branchZip(const RepoRef& repo, const QString& branch) const
+{
+    return githubUrl(hosts_, GithubCall::Zip, repo.owner, repo.repo, branch);
+}
+
+HttpRequest* GithubClient::send(GithubCall call, const QUrl& url, const QString& path, const HttpOptions& options, GithubDone done)
+{
+    HttpRequest* request = path.isEmpty() ? http_.get(url, options) : http_.download(url, path, options);
+    // 문맥이 이 객체라 GithubClient가 먼저 지워지면 늦은 답은 아무도 부르지 않아요.
+    connect(request, &HttpRequest::finished, this, [call, request, done = std::move(done)](const kgc::app::errors::Result<QByteArray>& result) {
+        std::optional<HttpError> failure;
+        if (!result) {
+            // 취소한 쪽이 작업을 끝내요. 다른 모듈의 오류는 없지만 오면 네트워크 실패로 봐요.
+            if (result.error() == kgc::app::net::make(HttpError::Aborted)) return;
+            failure = result.error().module == kgc::app::net::kModuleId ? static_cast<HttpError>(result.error().code)
+                                                                        : HttpError::NetworkFailed;
+        }
+        const int status = request->status();
+        const auto until = rateLimitedUntil(status, request->responseHeader(QByteArrayLiteral("x-ratelimit-remaining")),
+                                            request->responseHeader(QByteArrayLiteral("x-ratelimit-reset")));
+        GithubReply reply;
+        reply.outcome = githubOutcome(call, githubFailure(failure, status), status, until.has_value());
+        if (reply.outcome == GithubOutcome::Ok) {
+            reply.body = result.value_or(QByteArray());
+            if (!githubBodyReadable(call, reply.body)) reply.outcome = GithubOutcome::Failed;
+        }
+        if (reply.outcome == GithubOutcome::Limited) {
+            reply.limitedUntil = *until;
+            KGC_LOG_WARN(kCategory, AddonEvent::GithubLimited, "GitHub rate limited, reset at %1", until->toString(Qt::ISODate));
+        }
+        done(reply);
+    });
+    return request;
 }
 }

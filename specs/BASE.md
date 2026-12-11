@@ -442,7 +442,7 @@ k-groundcontrol/
 | 플러그인 폴더 / 기록 폴더 | `Paths::plugins`(`plugins`) / `Paths::pluginRecords`(`plugin-records`) | 0.8.0 |
 | 플러그인 선언 / 플러그인 API 판 / 호환 | `plugin.json`·`Manifest`·`ManifestFailure`·`ManifestProblem`·`parseManifest`·`missingFile`·`textIn` / `apiVersion`·`ApiVersion`·`parseApiVersion`·`kApiMajor`·`kApiMinor`·`parseVersion`·`newerVersion` / `apiCompatible` | 0.8.0 |
 | 폴더 읽기 / 못 쓰는 사유 / 순서 / 끄기 | `scanFolder`·`Found`·`hasNativeCode` / `Unusable`(`BadManifest`·`MissingFile`·`FolderMismatch`·`NativeCode`·`Link`·`Incompatible`) / `order.json`·`mergeOrder`·`listed`·`moveBy`·`forget` / 끄기 표시 `order.json`의 `off`·`setOff`(코드 스펙 §6.4) | 0.8.0 |
-| 플러그인 엔진 / 부분(패널·백그라운드·지도 레이어·창·칸) / 목록 | `AddonEngine` / `Part`(`panel`·`background`·`mapLayer`·`window`·`cell`) / `PluginCatalog`·`PluginRecord` | 0.8.0(`mapLayer`는 0.8.0부터 읽고 그 부분은 0.8.1부터 만든다; `window`·`cell`은 `<U4 ① 판>`부터 세고 0.8.3부터 만든다) |
+| 플러그인 엔진 / 부분(패널·백그라운드·지도 레이어·창·칸) / 목록 | `AddonEngine` / `Part`(`panel`·`background`·`mapLayer`·`window`·`cell`) / `PluginCatalog`·`PluginRecord` | 0.8.0(`mapLayer`는 0.8.0부터 읽고 그 부분은 0.8.1부터 만든다; `window`·`cell`은 0.8.2부터 세고 0.8.3부터 만든다) |
 | 문제 / 문제 기록 / 문제 거르기 | `Problem` / `ProblemLog`(`problems.json`) / `ProblemLimiter`·`ProblemKey`·`Admit` | 0.8.0 |
 | 플러그인 자기 설정 | `SettingsStore`(`settings.json`; `setting`·`setSetting`·`removeSetting`·`settingKeys`) | 0.8.0 |
 | 응답 없음 감시 / 감시 단계 / 사건 표시 | `Watchdog`(Timeout·작업 `addonPulse`·`addonWatchdog`; `noteDelivery`, 신호 `uninterruptible`) / `watchStep`·`WatchState`·`WatchAction`·`WatchStepResult`·끊는 차례 `probeOrder` / 사건마다 받는 플러그인 엔진(`WindowGuard` G0 → `noteDelivery`) | 0.8.0 |

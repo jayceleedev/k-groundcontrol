@@ -4,6 +4,9 @@
 #include "SourceRecord.h"
 #include "Versions.h"
 #include <QByteArray>
+#include <QDateTime>
+#include <QHash>
+#include <QObject>
 #include <QString>
 #include <optional>
 namespace kgc::addon {
@@ -23,4 +26,22 @@ CheckCall nextCheckCall(const SourceRecord& installed, const CheckReplies& repli
 QString checkRef(const SourceRecord& installed, const CheckReplies& replies);   // RawManifest의 ref
 UpdateFound checkResult(const SourceRecord& installed, const QString& id, const QString& version,
                         const CheckReplies& replies, ApiVersion app);
+// 업데이트 확인 하나를 돌려요: nextCheckCall이 고른 호출을 차례로 하고 끝나면 checkResult를 내요(플러그인마다 하나).
+class UpdateCheck : public QObject {
+    Q_OBJECT
+public:
+    UpdateCheck(GithubClient& client, QObject* parent);
+    void start(const QString& id, const QString& version, const SourceRecord& installed, ApiVersion app);
+    bool running(const QString& id) const;
+signals:
+    void finished(const QString& id, const kgc::addon::UpdateFound& found, const QDateTime& limitedUntil);
+private:
+    // 확인 하나가 쥔 것이에요(답은 running_에 둬요).
+    struct Asked { QString version; SourceRecord installed; ApiVersion app{}; QDateTime limitedUntil; };
+    void ask(const QString& id);                                        // 다음 호출을 보내거나 끝내요
+    void answered(const QString& id, CheckCall call, const GithubReply& reply);
+    GithubClient& client_;
+    QHash<QString, CheckReplies> running_;
+    QHash<QString, Asked> asked_;
+};
 }

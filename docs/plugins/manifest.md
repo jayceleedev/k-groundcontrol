@@ -84,7 +84,7 @@ The app checks in this order and shows only the first reason it finds.
 | 6 | API x.y needed | API x.y 필요 | (the "Compatibility (호환성)" line: "Needs API 2.0 · this app 1.0 → not compatible (필요한 API 2.0 · 이 앱 1.0 → 호환 안 됨)") |
 | – | Off | 꺼짐 | – (the user switched it off) |
 
-Other "Reason (이유)" texts for a plugin.json error are `<field>: bad path`, `not a JSON object`, `larger than 64 KiB` and `no panel, background or mapLayer`.
+Other "Reason (이유)" texts for a plugin.json error are `<field>: bad path`, `not a JSON object`, `larger than 64 KiB` and `no panel, background, mapLayer, window or cell` (app 0.8.2 and later; earlier apps say `no panel, background or mapLayer`).
 In `not JSON at line N`, N is the line where the JSON error is.
 For a link or native code, the reason names the first such file by relative path in name order.
 

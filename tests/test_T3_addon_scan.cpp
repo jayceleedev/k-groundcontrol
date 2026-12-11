@@ -1,3 +1,4 @@
+// [0.8.3 12.3] specs/features/0.8.3-addon-code.md
 // [0.8.0 10.3.1 9.13] specs/features/0.8.0-addon-code.md
 // [0.8.0 10.3.1] specs/features/0.8.0-addon-code.md
 // [0.8.0 T3] specs/features/0.8.0-addon-code.md
@@ -57,7 +58,26 @@ void copyTree(const QString& from, const QString& to)
         }
     }
 }
+// 부분이 panel 없이 cell 하나뿐인 plugin.json이에요(C20·C21).
+QByteArray cellOnlyManifest(const QString& id)
+{
+    return R"({"id":")" + id.toUtf8() + R"(","name":"N","version":"1.0.0","apiVersion":"1.2","author":"A","cell":"Cell.qml"})";
+}
+// window·cell·mapLayer 파일 차례를 보는 폴더들이에요(C18~C21, 빠진 mapLayer 파일).
+void writePartPlugins(const QString& parts)
+{
+    const QByteArray windowCell = R"(,"window":"Window.qml","cell":"Cell.qml")";
+    writePlugin(parts + "/missing-window", "missing-window", windowCell);
+    writePlugin(parts + "/missing-cell", "missing-cell", windowCell);
+    writeFile(parts + "/missing-cell/Window.qml", kPanel);
+    writeFile(parts + "/cell-dir/plugin.json", cellOnlyManifest("cell-dir"));
+    QVERIFY(QDir().mkpath(parts + "/cell-dir/Cell.qml"));
+    writeFile(parts + "/cell-only/plugin.json", cellOnlyManifest("cell-only"));
+    writeFile(parts + "/cell-only/Cell.qml", kPanel);
+    writePlugin(parts + "/missing-layer", "missing-layer", R"(,"mapLayer":"Layer.qml")", "1.1");
+}
 QList<Found> g_scanned;
+QList<Found> g_parts12;
 QList<Found> g_fixtures10;
 QList<Found> g_fixtures11;
 QList<Found> g_examples10;
@@ -111,6 +131,8 @@ private slots:
     void test_T3_scan_data();
     void test_T3_scan();
     void test_T3_scan_lists_only_folders();
+    void test_T3_window_cell_data();
+    void test_T3_window_cell();
     void test_T3_order_data();
     void test_T3_order();
     void test_T3_fixtures_data();
@@ -156,6 +178,8 @@ void AddonScanTest::initTestCase()
     writePlugin(plugins + "/.staging-like", "staging-like");
     writeFile(plugins + "/README.txt", "readme\n");
     g_scanned = scanFolder(plugins, {1, 1});
+    writePartPlugins(g_dir->filePath("parts"));
+    g_parts12 = scanFolder(g_dir->filePath("parts"), {1, 2});
 
     const QString fixtures = g_dir->filePath("fixtures");
     copyTree(QStringLiteral(KGC_FIXTURES), fixtures);
@@ -211,6 +235,31 @@ void AddonScanTest::test_T3_scan_lists_only_folders()
     QCOMPARE(g_scanned.size(), 17);
     QVERIFY(!foundNamed(g_scanned, ".staging-like"));
     QVERIFY(!foundNamed(g_scanned, "README.txt"));
+}
+
+void AddonScanTest::test_T3_window_cell_data()
+{
+    QTest::addColumn<QString>("folder");
+    QTest::addColumn<Unusable>("reason");
+    QTest::addColumn<QString>("detail");
+    QTest::newRow("C18") << "missing-window" << Unusable::MissingFile << "Window.qml";
+    QTest::newRow("C19") << "missing-cell" << Unusable::MissingFile << "Cell.qml";
+    QTest::newRow("C20") << "cell-dir" << Unusable::MissingFile << "Cell.qml";
+    QTest::newRow("C21") << "cell-only" << Unusable::None << "";
+    QTest::newRow("N34-missing-layer") << "missing-layer" << Unusable::MissingFile << "Layer.qml";
+}
+
+/** T3: 앱 API 1.2로 읽으면 missingFile이 panel 다음에 mapLayer·window·cell 차례로 빠진 파일을 알리고(파일 대신 폴더도 빠짐),
+ *  cell 하나만 둔 플러그인도 쓸 수 있어요(0.8.3 코드 스펙 §12.3 C18~C21; 빠진 mapLayer 파일 줄은 0.8.1 스펙 메모 34). */
+void AddonScanTest::test_T3_window_cell()
+{
+    QFETCH(QString, folder);
+    QFETCH(Unusable, reason);
+    QFETCH(QString, detail);
+    const Found* found = foundNamed(g_parts12, folder);
+    QVERIFY2(found, qPrintable(folder));
+    QCOMPARE(found->reason, reason);
+    QCOMPARE(found->detail, detail);
 }
 
 void AddonScanTest::test_T3_order_data()

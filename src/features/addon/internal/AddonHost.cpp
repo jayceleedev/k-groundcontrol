@@ -1,3 +1,4 @@
+// [0.8.0 1.6 4.1 4.13 6.8 7.8 7.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 5.8 5.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 5.12] specs/features/0.8.0-addon-code.md
@@ -12,6 +13,7 @@
 #include "Constants.h"
 #include "Events.h"
 #include "IconRaster.h"
+#include "Installer.h"
 #include "MessageHub.h"
 #include "PluginCatalog.h"
 #include "ProblemLog.h"
@@ -37,25 +39,17 @@ QString addonIconPath(const Found& found)
     if (!found.manifest || found.manifest->icon.isEmpty()) return {};
     return found.folder + QLatin1Char('/') + found.manifest->icon;
 }
-
-// 목록 기록을 ▲▼의 새 차례(shown)로 다시 놓아요. reset은 시작·다시 읽기 몫이라(wasReset이면 등록부 항목을 모두 빼고 다시 넣어요)
-// 지금 자리마다 find로 얻은 기록에 새 차례의 기록을 옮겨 써요. shown에 없는 이름은 지금 차례대로 끝에 남아요.
-void sortCatalog(PluginCatalog& catalog, const QStringList& shown)
-{
-    QList<PluginRecord> sorted = catalog.records();
-    std::ranges::stable_sort(sorted, {}, [&shown](const PluginRecord& record) {
-        const qsizetype at = shown.indexOf(record.found.folderName);
-        return at < 0 ? shown.size() : at;
-    });
-    QStringList names;
-    for (const PluginRecord& record : catalog.records()) names.append(record.found.folderName);
-    QList<PluginRecord*> places;
-    for (const QString& name : names) places.append(catalog.find(name));
-    for (qsizetype at = 0; at < places.size(); ++at) *places[at] = sorted[at];
-}
 }
 
 PluginState AddonHost::Private::stateFor(const Found& found) const
+{
+    // 설치 작업이 맡은 플러그인(업데이트·되돌리기·지우기 중)은 그 작업이 reloadOne하거나 목록에서 뺄 때까지 그 상태예요.
+    const PluginRecord* record = catalog->find(found.folderName);
+    if (record && workingState(record->state)) return record->state;
+    return freshState(found);
+}
+
+PluginState AddonHost::Private::freshState(const Found& found) const
 {
     // 기능 스펙 §6의 상태 표 차례예요: 사유 → 꺼짐 → --no-plugins → 멈춤 → 도는 중 → 준비.
     if (found.reason == Unusable::Incompatible) return PluginState::Incompatible;
@@ -82,39 +76,6 @@ void AddonHost::Private::report(const QString& name, const QString& kind, const 
     problem.kind = kind;
     problem.text = text;
     problems->add(name, problem);
-}
-
-void AddonHost::Private::readOrder()
-{
-    order = {};
-    orderFound = RecordVersion::Readable;
-    if (recordsDir.isEmpty()) return;
-    QFile file(recordsDir + QStringLiteral("/order.json"));
-    if (!file.exists()) return;
-    if (!file.open(QIODevice::ReadOnly)) {
-        orderFound = RecordVersion::Unreadable;
-    } else {
-        const QByteArray bytes = file.readAll();
-        orderFound = recordVersion(bytes);
-        if (orderFound == RecordVersion::Readable) order = parseOrder(bytes);
-    }
-    if (orderFound == RecordVersion::Readable || orderWarned) return;
-    orderWarned = true;
-    const QString why = orderFound == RecordVersion::Newer ? QStringLiteral("newer") : QStringLiteral("unreadable");
-    KGC_LOG_WARN(kCategory, AddonEvent::RecordFailed, "Plugin record failed: %1, %2", QStringLiteral("order.json"), why);
-}
-
-bool AddonHost::Private::writeOrderFile()
-{
-    // 기록이 메모리에만 있는 실행(기록 폴더 없음)과 더 새 앱의 기록이라 쓰지 않은 것은 실패가 아니에요(토스트 없음).
-    if (recordsDir.isEmpty()) return true;
-    if (writeRecord(recordsDir + QStringLiteral("/order.json"), writeOrder(order), orderFound)) {
-        orderFound = RecordVersion::Readable;
-        return true;
-    }
-    if (orderFound == RecordVersion::Newer) return true;
-    KGC_LOG_WARN(kCategory, AddonEvent::RecordFailed, "Plugin record failed: %1, %2", QStringLiteral("order.json"), QStringLiteral("write"));
-    return false;
 }
 
 QList<Found> AddonHost::Private::readFolder()
@@ -169,6 +130,7 @@ void AddonHost::Private::resetCatalog(const QList<Found>& found)
         PluginRecord record;
         record.found = *it;
         record.state = stateFor(*it);
+        record.install = readInstallFacts(recordsDir, name, it->manifest);
         records.append(record);
     }
     catalog->reset(records);
@@ -241,6 +203,7 @@ AddonHost::AddonHost(const AddonDeps& deps, QObject* parent) : QObject(parent), 
     d_->icons = new IconRaster(this);
     connect(d_->icons, &IconRaster::markerReady, this, &AddonHost::shapesChanged);   // 표식 그림이 생기면 그 도형을 다시 읽어요(§4.16)
     d_->startGates(*this);
+    d_->installer = new Installer(*this, deps, d_->pluginsDir, d_->recordsDir, this);
     connect(d_->catalog, &PluginCatalog::changed, this, &AddonHost::catalogChanged);
     connect(d_->icons, &IconRaster::refused, this, [this](const QString& name, const QString& file) {
         const QString relative = QDir(d_->pluginsDir + QLatin1Char('/') + name).relativeFilePath(file);
@@ -273,6 +236,8 @@ void AddonHost::start()
 {
     if (!d_->deps.pluginsEnabled)
         KGC_LOG_INFO(kCategory, AddonEvent::PluginsDisabled, "Plugins disabled: --no-plugins");
+    // 끊긴 교체를 폴더 읽기·order.json 읽기 앞에서 마치거나 되돌려요(--no-plugins·잠금 못 잡음·기록 폴더 없음이면 하지 않아요).
+    d_->installer->recoverAtStart();
     const QList<Found> found = d_->readFolder();
     d_->resetCatalog(found);
     const auto usable = std::ranges::count_if(found, [](const Found& one) { return one.reason == Unusable::None; });
@@ -317,38 +282,15 @@ void AddonHost::reloadOne(const QString& name)
         d_->problems->load({name});
         d_->settings->load({name});
     }
-    d_->catalog->rescan(name, found);
-    d_->refreshState(name);
-    if (d_->partsStarted) d_->startOne(*this, name);
-}
-
-bool AddonHost::move(const QString& name, int delta)
-{
-    const QStringList names = d_->present();
-    const QStringList moved = moveBy(d_->order.order, names, name, delta);
-    if (moved == d_->order.order) return true;
-    d_->order.order = moved;
-    const bool written = d_->writeOrderFile();
-    const QStringList shown = listed(moved, names);
-    KGC_LOG_DEBUG(kCategory, AddonEvent::OrderChanged, "Plugin order: %1", shown.join(QLatin1Char(',')));
-    // 열린 패널·엔진은 그대로 두고 차례만 바꿔요. catalogChanged를 받은 AddonUiLink가 등록부를 setOrder해요.
-    sortCatalog(*d_->catalog, shown);
-    emit catalogChanged(name);
-    return written;
-}
-
-bool AddonHost::setOff(const QString& name, bool off)
-{
-    d_->order.off = kgc::addon::setOff(d_->order.off, name, off);
-    const bool written = d_->writeOrderFile();
-    if (!off) {
-        reloadOne(name);
-    } else if (d_->engines.contains(name)) {
-        stop(name, StopReason::Off);
-    } else {
-        d_->refreshState(name);
+    // 새 이름(설치)은 order.json의 끝에 붙여요.
+    if (!d_->order.order.contains(name)) {
+        d_->order.order.append(name);
+        d_->writeOrderFile();
     }
-    return written;
+    d_->catalog->rescan(name, found, readInstallFacts(d_->recordsDir, name, found.manifest));
+    // 작업 중 상태(업데이트·되돌리기)는 여기서 끝나요: 다시 읽은 폴더로 새로 정해요.
+    d_->catalog->setState(name, d_->freshState(found));
+    if (d_->partsStarted) d_->startOne(*this, name);
 }
 
 void AddonHost::shutdown()
@@ -383,6 +325,7 @@ kgc::app::i18n::Translator& AddonHost::translator() const { return d_->deps.tran
 PluginCommands& AddonHost::commands() const { return *d_->commands; }
 ModeGate& AddonHost::modes() const { return *d_->modes; }
 ParamGate& AddonHost::params() const { return *d_->params; }
+Installer& AddonHost::installer() const { return *d_->installer; }
 void AddonHost::notify(const QString& name, const QString& text, const QString& level) { emit notified(name, text, level); }
 
 AddonService::AddonService(const AddonDeps& deps, QObject* parent)

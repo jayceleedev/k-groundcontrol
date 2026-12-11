@@ -1,3 +1,4 @@
+// [0.8.0 7.5 7.12] specs/features/0.8.0-addon-code.md
 // [0.8.0 7.12] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.1 5.8 5.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 3.7 5.1 5.4 5.5 5.6 5.7] specs/features/0.8.0-addon-code.md
@@ -162,4 +163,8 @@ inline constexpr int kHttpLegalBlock = 451;
 inline constexpr int kRenameTries = 5;
 // 실패한 이름 바꾸기를 다시 해 보기까지 기다리는 시간이에요.
 inline constexpr std::chrono::milliseconds kRenameRetry{200};
+// GitHub에서 받는 zip 하나의 크기 한도예요(32 MiB). 넘으면 받기를 멈춰요.
+inline constexpr qint64 kDownloadMaxBytes = 32LL * 1024 * 1024;
+// GitHub REST에 묻는 API 판이에요(지원하는 두 판 가운데 새 것).
+inline constexpr auto kGithubApiVersion = "2026-03-10";
 }

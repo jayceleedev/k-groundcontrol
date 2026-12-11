@@ -1,3 +1,4 @@
+// [0.8.3 12.1] specs/features/0.8.3-addon-code.md
 // [0.8.0 T1] specs/features/0.8.0-addon-code.md
 #include "Manifest.h"
 #include <QJsonArray>
@@ -30,6 +31,14 @@ QByteArray withoutPanel(const QString& key, const QString& value)
     auto object = baseManifest();
     object.remove("panel");
     object.insert(key, value);
+    return bytesOf(object);
+}
+// M에 키 둘을 더해요(검사 차례를 보는 줄).
+QByteArray withTwo(const QString& first, const QJsonValue& firstValue, const QString& second, const QJsonValue& secondValue)
+{
+    auto object = baseManifest();
+    object.insert(first, firstValue);
+    object.insert(second, secondValue);
     return bytesOf(object);
 }
 // M 뒤에 빈칸을 채워 정확히 size 바이트로 만들어요.
@@ -122,7 +131,7 @@ void addPathRows()
     QTest::newRow("A55") << with("panel", "Panel.js") << "BadPath(panel)" << "panel: bad path";
     QTest::newRow("A56") << with("panel", QString(196, 'p') + ".qml") << kOk << ok;
     QTest::newRow("A57") << with("panel", QString(197, 'p') + ".qml") << "BadPath(panel)" << "panel: bad path";
-    QTest::newRow("A58") << without("panel") << "NoPart()" << "no panel, background or mapLayer";
+    QTest::newRow("A58") << without("panel") << "NoPart()" << "no panel, background, mapLayer, window or cell";
     QTest::newRow("A59") << withoutPanel("background", "Bg.qml") << kOk << ok;
     QTest::newRow("A60") << withoutPanel("mapLayer", "Layer.qml") << kOk << ok;
     QTest::newRow("A61") << with("panel", QJsonValue::Null) << "BadPath(panel)" << "panel: bad path";
@@ -149,6 +158,31 @@ void addInvisibleRows()
     QTest::newRow("A77") << with("description", QStringLiteral(u"d") + QChar(0x3164) + QStringLiteral(u"x")) << "BadName(description)" << "description: bad value";
     QTest::newRow("A78") << with("name", QStringLiteral(u"ㅎ 한눈에")) << kOk << ok;
 }
+// window·cell 줄이에요(A79~A93): 0.8.3이 만들 두 부분을 지금도 세고 경로를 검사해요.
+void addWindowCellRows()
+{
+    const QString ok;
+    auto cellOnly11 = baseManifest();
+    cellOnly11.remove("panel");
+    cellOnly11.insert("apiVersion", "1.1");
+    cellOnly11.insert("cell", "Cell.qml");
+    QTest::newRow("A79") << withoutPanel("window", "Window.qml") << kOk << ok;
+    QTest::newRow("A80") << withoutPanel("cell", "Cell.qml") << kOk << ok;
+    QTest::newRow("A81") << with("window", "Window.QML") << "BadPath(window)" << "window: bad path";
+    QTest::newRow("A82") << with("cell", "../Cell.qml") << "BadPath(cell)" << "cell: bad path";
+    QTest::newRow("A83") << with("window", QJsonValue::Null) << "BadPath(window)" << "window: bad path";
+    QTest::newRow("A84") << with("cell", 5) << "BadPath(cell)" << "cell: bad path";
+    QTest::newRow("A85") << withoutPanel("window", "") << "BadPath(window)" << "window: bad path";
+    QTest::newRow("A86") << bytesOf(cellOnly11) << kOk << ok;
+    QTest::newRow("A87") << withTwo("mapLayer", "x.txt", "window", "y.txt") << "BadPath(mapLayer)" << "mapLayer: bad path";
+    QTest::newRow("A88") << withTwo("window", "y.txt", "cell", "z.txt") << "BadPath(window)" << "window: bad path";
+    QTest::newRow("A89") << withTwo("description", QString(501, 'd'), "window", "y.txt") << "BadName(description)"
+                         << "description: bad value";
+    QTest::newRow("A90") << withTwo("window", "Panel.qml", "cell", "Panel.qml") << kOk << ok;
+    QTest::newRow("A91") << with("window", QString(196, 'w') + ".qml") << kOk << ok;
+    QTest::newRow("A92") << with("cell", QString(197, 'c') + ".qml") << "BadPath(cell)" << "cell: bad path";
+    QTest::newRow("A93") << without("panel") << "NoPart()" << "no panel, background, mapLayer, window or cell";
+}
 }
 class AddonManifestTest : public QObject {
     Q_OBJECT
@@ -168,10 +202,11 @@ void AddonManifestTest::test_T1_manifest_data()
     addTextRows();
     addPathRows();
     addInvisibleRows();
+    addWindowCellRows();
 }
 
 /** T1: plugin.json 바이트를 parseManifest로 읽은 결과(성공이면 id, 실패면 먼저 걸린 검사·필드·줄)와
- *  Found.detail로 쓰는 manifestDetail 글이 표 A1~A78과 같아요. */
+ *  Found.detail로 쓰는 manifestDetail 글이 표 A1~A78과 0.8.3 코드 스펙 §12.1의 A79~A93(window·cell)과 같아요. */
 void AddonManifestTest::test_T1_manifest()
 {
     QFETCH(QByteArray, json);

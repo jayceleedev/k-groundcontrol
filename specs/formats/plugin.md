@@ -53,7 +53,7 @@
 | `panel` | 상대 경로, `.qml`로 끝남. 뿌리는 `Item`(가운데 패널) | 하나 이상 | `panel: bad path` |
 | `background` | 상대 경로, `.qml`로 끝남. 뿌리는 아무 `QtObject`(보이지 않음, 앱 시작부터 돎) | 하나 이상 | `background: bad path` |
 | `mapLayer` [API 1.1] | 상대 경로, `.qml`로 끝남. 뿌리는 `MapShapes`(API 1.1). 앱 0.8.0도 경로와 파일을 검사하고 부분으로 센다(만들지는 않는다; `apiVersion` "1.1"인 플러그인은 0.8.0에서 "API 1.1 필요") | 하나 이상 | `mapLayer: bad path` |
-| `window` [API 1.2] | 상대 경로, `.qml`로 끝남. 뿌리는 `Item`(앱이 여는 플러그인 창: 앱이 만든 겉창 안에 보임, 제목 "<이름> — K-GroundControl", 자리 기억). `panel`과 같은 파일이어도 된다(곳마다 새 뿌리). [U4 ①] 앱 `<U4 ① 판>`부터 경로와 파일을 검사하고 부분으로 센다(0.8.3 앞의 앱은 만들지는 않는다; `apiVersion` "1.2"인 플러그인은 그 앱에서 "API 1.2 필요"). `<U4 ① 판>` 앞의 앱(0.8.0부터)은 이 키를 모르는 키로 무시한다: `window`·`cell`만 있는 플러그인은 `no panel, background or mapLayer`, 다른 부분도 있으면 그 부분만 본다. 앱 0.8.3은 적힌 `apiVersion`과 상관없이 만든다 | 하나 이상 | `window: bad path` |
+| `window` [API 1.2] | 상대 경로, `.qml`로 끝남. 뿌리는 `Item`(앱이 여는 플러그인 창: 앱이 만든 겉창 안에 보임, 제목 "<이름> — K-GroundControl", 자리 기억). `panel`과 같은 파일이어도 된다(곳마다 새 뿌리). [U4 ①] 앱 0.8.2부터 경로와 파일을 검사하고 부분으로 센다(0.8.3 앞의 앱은 만들지는 않는다; `apiVersion` "1.2"인 플러그인은 그 앱에서 "API 1.2 필요"). 0.8.2 앞의 앱(0.8.0부터)은 이 키를 모르는 키로 무시한다: `window`·`cell`만 있는 플러그인은 `no panel, background or mapLayer`, 다른 부분도 있으면 그 부분만 본다. 앱 0.8.3은 적힌 `apiVersion`과 상관없이 만든다 | 하나 이상 | `window: bad path` |
 | `cell` [API 1.2] | 상대 경로, `.qml`로 끝남. 뿌리는 `Item`(세컨드 패널 칸: 사용자가 그 칸에 고르고 세컨드 패널이 그 칸을 보이는 동안 돎). `window`와 같은 세기·검사 | 하나 이상 | `cell: bad path` |
 
 - 상대 경로: `/`로 나눔, 비지 않음, 200자 이하, `/`로 시작하지 않음, `\`·`:` 없음, 빈 조각·`.`·`..` 없음. 확장자는 대소문자 그대로(`Panel.QML`은 틀림). 그 파일이 폴더 안에 보통 파일로 있어야 한다(없으면 "파일 없음", 이유 = 그 경로; `icon`, `panel`, `background`, `mapLayer`, `window`, `cell` 차례의 첫째).

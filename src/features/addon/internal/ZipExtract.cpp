@@ -3,6 +3,8 @@
 #include "Constants.h"
 #include "FolderScan.h"
 #include "GithubClient.h"
+#include <kgc/addon/Errors.h>
+#include <kgc/app/job/Errors.h>
 #include <miniz.h>
 #include <QDir>
 #include <QFile>
@@ -168,4 +170,59 @@ ZipOutcome extractZip(const QByteArray& zip, const QString& stagingDir, const st
         outcome.fault = ZipFault{ZipRule::NoCommit, QString()};
     return outcome;
 }
+
+namespace {
+// 일꾼에서 zip 파일을 읽어 풀고, 결과를 오류·세부·커밋으로 바꿔요.
+struct ZipResult { std::optional<kgc::app::errors::ErrorCode> error; QString detail; QByteArray commit; };
+
+ZipResult extractFile(const QString& zipPath, const QString& stagingDir, const std::atomic<bool>& cancel,
+                      const std::function<void(int done, int total)>& progress)
+{
+    QFile file(zipPath);
+    if (file.size() > kDownloadMaxBytes) return {make(AddonError::DownloadTooLarge), {}, {}};
+    if (!file.open(QIODevice::ReadOnly)) return {make(AddonError::DownloadFailed), {}, {}};
+    const QByteArray zip = file.readAll();
+    file.close();
+    const ZipOutcome outcome = extractZip(zip, stagingDir, cancel, progress);
+    if (outcome.fault) {
+        const AddonError error = outcome.fault->rule == ZipRule::NoManifest ? AddonError::ZipNoManifest : AddonError::ZipUnsafe;
+        return {make(error), zipFaultText(*outcome.fault), outcome.commit};
+    }
+    if (!outcome.writeFailed.isEmpty()) return {make(AddonError::DownloadFailed), outcome.writeFailed, outcome.commit};
+    if (outcome.cancelled) return {kgc::app::job::make(kgc::app::job::JobError::Cancelled), {}, outcome.commit};
+    return {std::nullopt, {}, outcome.commit};
+}
+}
+
+ZipExtract::ZipExtract(QObject* parent) : QObject(parent), worker_(new QObject), stop_(std::make_shared<std::atomic<bool>>(false))
+{
+    thread_.setObjectName(QStringLiteral("addonZipExtract"));
+    worker_->moveToThread(&thread_);
+    connect(&thread_, &QThread::finished, worker_, &QObject::deleteLater);
+    thread_.start();
+}
+
+ZipExtract::~ZipExtract()
+{
+    // 쓰던 파일 하나는 끝까지 쓰고 다음 파일 앞에서 멈춰요(파일 하나 16 MiB까지).
+    stop_->store(true);
+    thread_.quit();
+    thread_.wait();
+}
+
+void ZipExtract::extract(const QString& zipPath, const QString& stagingDir)
+{
+    stop_ = std::make_shared<std::atomic<bool>>(false);
+    QMetaObject::invokeMethod(worker_, [this, stop = stop_, zipPath, stagingDir] {
+        // 일꾼 스레드예요. 진행과 결과는 이 객체(GUI 스레드)로 큐를 거쳐 보내요 — 이 객체가 지워지면 남은 것은 버려져요.
+        const auto progress = [this](int done, int total) {
+            QMetaObject::invokeMethod(this, [this, done, total] { emit progressed(done, total); }, Qt::QueuedConnection);
+        };
+        const ZipResult result = extractFile(zipPath, stagingDir, *stop, progress);
+        QMetaObject::invokeMethod(this, [this, result] { emit finished(result.error, result.detail, result.commit); },
+                                  Qt::QueuedConnection);
+    }, Qt::QueuedConnection);
+}
+
+void ZipExtract::cancel() { stop_->store(true); }
 }

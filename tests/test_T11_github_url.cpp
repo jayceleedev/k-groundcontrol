@@ -1,3 +1,4 @@
+// [0.8.0 2.3b 7.5] specs/features/0.8.0-addon-code.md
 // [0.8.0 T11] specs/features/0.8.0-addon-code.md
 #include "GithubClient.h"
 #include "GithubUrl.h"
@@ -134,6 +135,8 @@ private slots:
     void test_T11_rate_limited_until();
     void test_T11_github_outcome_data();
     void test_T11_github_outcome();
+    void test_T11_github_failure_data();
+    void test_T11_github_failure();
     void test_T11_parse_replies_data();
     void test_T11_parse_replies();
     void test_T11_update_check_data();
@@ -286,6 +289,36 @@ void GithubUrlTest::test_T11_github_outcome()
     QStringList got;
     for (const auto call : {GithubCall::Latest, GithubCall::Repo, GithubCall::BranchHead, GithubCall::Zip, GithubCall::RawManifest})
         got << outcomeName(githubOutcome(call, error, status, limited));
+    QCOMPARE(got.join(u' '), outcomes);
+}
+void GithubUrlTest::test_T11_github_failure_data()
+{
+    QTest::addColumn<int>("failure");
+    QTest::addColumn<int>("status");
+    QTest::addColumn<bool>("limited");
+    QTest::addColumn<QString>("outcomes");
+    const int large = static_cast<int>(HttpError::TooLarge);
+    QTest::newRow("N5-404-large") << large << 404 << false << "NoRelease NotFound Failed Failed Failed";
+    QTest::newRow("N5-403-large-limited") << large << 403 << true << "Limited Limited Limited Limited Limited";
+    QTest::newRow("N5-410-large") << large << 410 << false << "Outdated Outdated Outdated Failed Failed";
+    QTest::newRow("N5-500-large") << large << 500 << false << "Failed Failed Failed Failed Failed";
+    QTest::newRow("N5-200-large") << large << 200 << false << "TooLarge TooLarge TooLarge TooLarge TooLarge";
+    QTest::newRow("N5-0-large") << large << 0 << false << "TooLarge TooLarge TooLarge TooLarge TooLarge";
+    QTest::newRow("N5-404-network") << static_cast<int>(HttpError::NetworkFailed) << 404 << false << "Failed Failed Failed Failed Failed";
+    QTest::newRow("N5-ok") << -1 << 200 << false << "Ok Ok Ok Ok Ok";
+}
+/** T11: 호출하는 쪽(githubFailure)은 Http가 TooLarge로 끝낸 응답도 상태가 400 이상이면 HttpStatus로 넘겨요 — 30만 바이트의 404 쪽은
+ *  "받기 용량 초과"가 아니라 404의 결과예요(0.8.2 스펙 메모 5·11). 상태가 400 미만이거나 없으면 TooLarge 그대로예요. */
+void GithubUrlTest::test_T11_github_failure()
+{
+    QFETCH(int, failure);
+    QFETCH(int, status);
+    QFETCH(bool, limited);
+    QFETCH(QString, outcomes);
+    const auto error = failure < 0 ? std::nullopt : std::optional(static_cast<HttpError>(failure));
+    QStringList got;
+    for (const auto call : {GithubCall::Latest, GithubCall::Repo, GithubCall::BranchHead, GithubCall::Zip, GithubCall::RawManifest})
+        got << outcomeName(githubOutcome(call, githubFailure(error, status), status, limited));
     QCOMPARE(got.join(u' '), outcomes);
 }
 void GithubUrlTest::test_T11_parse_replies_data()

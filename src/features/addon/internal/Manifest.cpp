@@ -1,3 +1,4 @@
+// [0.8.3 5.1] specs/features/0.8.3-addon-code.md
 // [0.8.0 6.2] specs/features/0.8.0-addon-code.md
 #include "Manifest.h"
 #include "Constants.h"
@@ -65,6 +66,11 @@ bool partPathValue(const QJsonValue& value, QLatin1StringView suffix)
 bool manifestIconValue(const QJsonValue& value) { return partPathValue(value, QLatin1StringView(".svg")); }
 bool manifestQmlValue(const QJsonValue& value) { return partPathValue(value, QLatin1StringView(".qml")); }
 
+// 부분 다섯이에요. 하나라도 있어야 플러그인이에요(apiVersion과 상관없이 세요).
+const std::array<QLatin1StringView, 5> kPartKeys{QLatin1StringView("panel"), QLatin1StringView("background"),
+                                                 QLatin1StringView("mapLayer"), QLatin1StringView("window"),
+                                                 QLatin1StringView("cell")};
+
 struct FieldRule {
     QLatin1StringView name;
     bool required;
@@ -72,7 +78,7 @@ struct FieldRule {
     bool (*valid)(const QJsonValue&);
 };
 // 필수 필드를 먼저, 그다음 선택 필드를 이 차례로 봐요(먼저 걸린 것 하나를 알려요).
-const std::array<FieldRule, 10> kFieldRules{{
+const std::array<FieldRule, 12> kFieldRules{{
     {QLatin1StringView("id"), true, ManifestFailure::BadId, manifestIdValue},
     {QLatin1StringView("name"), true, ManifestFailure::BadName, manifestNameValue},
     {QLatin1StringView("version"), true, ManifestFailure::BadVersion, manifestVersionValue},
@@ -83,6 +89,8 @@ const std::array<FieldRule, 10> kFieldRules{{
     {QLatin1StringView("panel"), false, ManifestFailure::BadPath, manifestQmlValue},
     {QLatin1StringView("background"), false, ManifestFailure::BadPath, manifestQmlValue},
     {QLatin1StringView("mapLayer"), false, ManifestFailure::BadPath, manifestQmlValue},
+    {QLatin1StringView("window"), false, ManifestFailure::BadPath, manifestQmlValue},
+    {QLatin1StringView("cell"), false, ManifestFailure::BadPath, manifestQmlValue},
 }};
 
 std::optional<ManifestProblem> manifestFieldProblem(const QJsonObject& root)
@@ -95,8 +103,8 @@ std::optional<ManifestProblem> manifestFieldProblem(const QJsonObject& root)
         }
         if (!rule.valid(root.value(field))) return ManifestProblem{rule.failure, field};
     }
-    const bool hasPart = root.contains(QStringLiteral("panel")) || root.contains(QStringLiteral("background"))
-        || root.contains(QStringLiteral("mapLayer"));
+    // window·cell은 0.8.3이 만들지만 지금도 부분으로 세요: 그것만 둔 플러그인이 "API 1.2 필요"로 보이게요.
+    const bool hasPart = std::ranges::any_of(kPartKeys, [&root](QLatin1StringView key) { return root.contains(key); });
     if (!hasPart) return ManifestProblem{ManifestFailure::NoPart, {}};
     return std::nullopt;
 }
@@ -126,6 +134,8 @@ std::expected<Manifest, ManifestProblem> parseManifest(const QByteArray& json)
     manifest.panel = root.value(QStringLiteral("panel")).toString();
     manifest.background = root.value(QStringLiteral("background")).toString();
     manifest.mapLayer = root.value(QStringLiteral("mapLayer")).toString();
+    manifest.window = root.value(QStringLiteral("window")).toString();
+    manifest.cell = root.value(QStringLiteral("cell")).toString();
     return manifest;
 }
 
@@ -151,7 +161,8 @@ bool pluginIdAllowed(const QString& id)
 
 std::optional<QString> missingFile(const Manifest& manifest, const QString& folder)
 {
-    for (const QString* path : {&manifest.icon, &manifest.panel, &manifest.background, &manifest.mapLayer}) {
+    for (const QString* path : {&manifest.icon, &manifest.panel, &manifest.background, &manifest.mapLayer, &manifest.window,
+                                &manifest.cell}) {
         // 같은 이름의 폴더도 파일이 빠진 것으로 봐요.
         if (!path->isEmpty() && !QFileInfo(folder + QLatin1Char('/') + *path).isFile()) return *path;
     }
@@ -181,7 +192,7 @@ QString manifestDetail(const ManifestProblem& problem)
     case ManifestFailure::BadApiVersion:
     case ManifestFailure::BadAuthor: return problem.field + QStringLiteral(": bad value");
     case ManifestFailure::BadPath: return problem.field + QStringLiteral(": bad path");
-    case ManifestFailure::NoPart: return QStringLiteral("no panel, background or mapLayer");
+    case ManifestFailure::NoPart: return QStringLiteral("no panel, background, mapLayer, window or cell");
     case ManifestFailure::TooLarge: return QStringLiteral("larger than 64 KiB");
     }
     return {};

@@ -1,6 +1,7 @@
 // [0.8.0 7.10] specs/features/0.8.0-addon-code.md
 #include "UpdateCheck.h"
 #include "Manifest.h"
+#include <QPointer>
 namespace kgc::addon {
 namespace {
 bool replyOk(const std::optional<GithubOutcome>& reply) { return reply == GithubOutcome::Ok; }
@@ -81,5 +82,67 @@ UpdateFound checkResult(const SourceRecord& installed, const QString& id, const 
              release ? QStringLiteral("release") : QStringLiteral("branch"), release ? replies.latestTag : replies.defaultBranch,
              release ? QString() : replies.headSha, installed.kind == u"branch" && release};
     return found;
+}
+
+UpdateCheck::UpdateCheck(GithubClient& client, QObject* parent) : QObject(parent), client_(client) {}
+
+void UpdateCheck::start(const QString& id, const QString& version, const SourceRecord& installed, ApiVersion app)
+{
+    if (running(id)) return;
+    running_.insert(id, {});
+    asked_.insert(id, {version, installed, app, {}});
+    ask(id);
+}
+
+bool UpdateCheck::running(const QString& id) const { return running_.contains(id); }
+
+void UpdateCheck::ask(const QString& id)
+{
+    const Asked& asked = asked_[id];
+    const CheckReplies& replies = running_[id];
+    const CheckCall call = nextCheckCall(asked.installed, replies);
+    const RepoRef repo{asked.installed.owner, asked.installed.repo, {}};
+    // 답이 오기 전에 이 객체가 지워지면 늦은 답은 버려요.
+    const auto done = [self = QPointer<UpdateCheck>(this), id, call](const GithubReply& reply) {
+        if (self) self->answered(id, call, reply);
+    };
+    switch (call) {
+    case CheckCall::Latest: client_.fetchLatest(repo, done); return;
+    case CheckCall::Repo: client_.repository(repo, done); return;
+    // 기본 가지 이름이 바뀌었으면 저장소 답의 새 이름을 따라가요.
+    case CheckCall::BranchHead: client_.branchHead(repo, replies.defaultBranch, done); return;
+    case CheckCall::RawManifest: client_.rawManifest(repo, checkRef(asked.installed, replies), done); return;
+    case CheckCall::Done: break;
+    }
+    const Asked ended = asked_.take(id);
+    const UpdateFound found = checkResult(ended.installed, id, ended.version, running_.take(id), ended.app);
+    emit finished(id, found, ended.limitedUntil);
+}
+
+void UpdateCheck::answered(const QString& id, CheckCall call, const GithubReply& reply)
+{
+    if (!running_.contains(id)) return;
+    CheckReplies& replies = running_[id];
+    if (reply.outcome == GithubOutcome::Limited) asked_[id].limitedUntil = reply.limitedUntil;
+    switch (call) {
+    case CheckCall::Latest:
+        replies.latest = reply.outcome;
+        if (const auto release = parseRelease(reply.body)) replies.latestTag = release->tag;
+        break;
+    case CheckCall::Repo:
+        replies.repo = reply.outcome;
+        if (const auto info = parseRepo(reply.body)) replies.defaultBranch = info->defaultBranch;
+        break;
+    case CheckCall::BranchHead:
+        replies.head = reply.outcome;
+        replies.headSha = parseSha(reply.body).value_or(QString());
+        break;
+    case CheckCall::RawManifest:
+        replies.raw = reply.outcome;
+        replies.manifest = reply.body;
+        break;
+    case CheckCall::Done: break;
+    }
+    ask(id);
 }
 }

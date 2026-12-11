@@ -1,8 +1,9 @@
-// [0.8.0 8.3 T20] specs/features/0.8.0-addon-code.md
+// [0.8.0 6.5 T15] specs/features/0.8.0-addon-code.md
 // [0.8.0 8.3 T20] specs/features/0.8.0-addon-code.md
 #pragma once
 #include "FolderScan.h"
 #include "ProblemLog.h"
+#include "SourceRecord.h"
 #include "Versions.h"
 #include <QDate>
 #include <QDateTime>
@@ -54,9 +55,14 @@ QString problemLine(const QDateTime& time, const QString& place, const QString& 
 QString pluginToastText(const QString& name, const QString& text);    // addon.pluginToast("%1: %2")를 한 번에 채움
 // GitHub 출처의 화면용 사실이에요(source.json·previous.json에서, 또는 확인 창의 받은 저장소에서).
 struct SourceView { QString url; QString owner; QString repo; bool release = true; QString ref; QString commit; QDateTime installedAt; };
+// source.json·previous.json의 기록을 화면용 사실로 옮겨요(없으면 없음). 출처 글을 만드는 네 곳이 함께 써요.
+std::optional<SourceView> sourceViewOf(const std::optional<SourceRecord>& record);
 QString sourceText(const std::optional<SourceView>& source);           // 줄·확인 창의 출처 글(없으면 "폴더에 직접 넣음")
 QString sourceLine(const std::optional<SourceView>& source);           // 자세히의 출처 값
 QString previousLine(const QString& version, const QDateTime& installedAt);   // 자세히의 이전 버전 값
+// "문제 복사" 글의 Source 값이에요(영어, 번역 안 함): 손으로 넣은 것은 "folder",
+// GitHub 출처는 addon.sourceLine의 영어 꼴 "<주소에서 https:// 뺀 것> · release|branch <ref> · commit <앞 7자> · installed <지역 yyyy-MM-dd HH:mm>".
+QString copySourceText(const std::optional<SourceView>& source);
 // 확인 창(⑥⑦⑧, 쓸 수 없는 보관 버전)의 사실이에요. 글은 previewTexts가 부를 때마다 지금 언어로 만들어요.
 struct PreviewFacts {
     QString kind;                       // "install" "update" "rollback"(쓸 수 없는 보관 버전만)

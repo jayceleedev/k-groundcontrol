@@ -10,7 +10,7 @@ Plugin API 1.1
 - "Copy problems (문제 복사)" puts a report on the clipboard, in this form:
   - `Plugin: <id> <version> (API <apiVersion>)`
   - `App: K-GroundControl <app version> (plugin API <x.y>)`
-  - `Source: folder`
+  - `Source: folder` for a plugin put into the folder by hand; from app 0.8.2, for a plugin installed from GitHub, `Source: <address without https://> · release <tag> · commit <first 7 characters> · installed <yyyy-MM-dd HH:mm, local time>` (`branch <name>` instead of `release <tag>` when it came from the default branch), for example `Source: github.com/example-labs/kgc-gimbal · release v1.2.0 · commit 3f2a9c1 · installed 2026-12-03 14:02`
   - `Problems:`
   - for each problem: `yyyy-MM-dd HH:mm:ss  v<version>  <file:line>  <text>`, where `<version>` is your plugin's version when it happened; `  (×n)` is added at the end when it happened more than once
 - "Clear problems (문제 지우기)" deletes them.

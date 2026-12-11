@@ -1893,6 +1893,30 @@
         <source>보내기 취소 중</source>
         <translation>Cancelling the send</translation>
     </message>
+    <message>
+        <source>릴리스 정보 받는 중</source>
+        <translation>Getting release information</translation>
+    </message>
+    <message>
+        <source>받는 중</source>
+        <translation>Downloading</translation>
+    </message>
+    <message>
+        <source>파일 확인 중</source>
+        <translation>Checking files</translation>
+    </message>
+    <message>
+        <source>설치 중</source>
+        <translation>Installing</translation>
+    </message>
+    <message>
+        <source>되돌리는 중</source>
+        <translation>Rolling back</translation>
+    </message>
+    <message>
+        <source>지우는 중</source>
+        <translation>Removing</translation>
+    </message>
 </context>
 <context>
     <name>JobView</name>
@@ -4409,6 +4433,247 @@
         <location filename="../src/features/addon/internal/AddonLook.cpp" line="178"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>%1 플러그인을 지우시겠습니까?</source>
+        <translation>Remove %1?</translation>
+    </message>
+    <message>
+        <source>%1 플러그인을 %2 버전으로 되돌리시겠습니까?</source>
+        <translation>Roll back %1 to %2?</translation>
+    </message>
+    <message>
+        <source>버전 %1 삭제됨</source>
+        <translation>Version %1 is deleted</translation>
+    </message>
+    <message>
+        <source>취소</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>이름</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>만든 이</source>
+        <translation>Author</translation>
+    </message>
+    <message>
+        <source>폴더, 보관된 이전 버전, 설정, 문제 기록 삭제됨</source>
+        <translation>Its folder, kept previous version, settings and problems are deleted</translation>
+    </message>
+    <message>
+        <source>지우기</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>이전 버전으로 되돌리기</source>
+        <comment>confirm</comment>
+        <translation>Roll back</translation>
+    </message>
+    <message>
+        <source>GitHub 저장소 주소가 아님</source>
+        <translation>Not a GitHub repository address</translation>
+    </message>
+    <message>
+        <source>저장소 없음 또는 비공개</source>
+        <translation>Repository not found or private</translation>
+    </message>
+    <message>
+        <source>GitHub 요청 한도 도달. %1 이후 재시도</source>
+        <translation>GitHub request limit reached. Try after %1</translation>
+    </message>
+    <message>
+        <source>받기 실패</source>
+        <translation>Download failed</translation>
+    </message>
+    <message>
+        <source>받기 용량 초과</source>
+        <translation>Download too large</translation>
+    </message>
+    <message>
+        <source>안전하지 않은 zip: %1</source>
+        <translation>Unsafe zip: %1</translation>
+    </message>
+    <message>
+        <source>zip에 plugin.json 없음</source>
+        <translation>No plugin.json in the zip</translation>
+    </message>
+    <message>
+        <source>앱 업데이트 필요</source>
+        <translation>App update needed</translation>
+    </message>
+    <message>
+        <source>작업 실패: 폴더 사용 중</source>
+        <translation>Plugin job failed: folder in use</translation>
+    </message>
+    <message>
+        <source>플러그인 id 불일치</source>
+        <translation>Different plugin id</translation>
+    </message>
+    <message>
+        <source>GitHub에서 설치한 플러그인이 아님</source>
+        <translation>Not installed from GitHub</translation>
+    </message>
+    <message>
+        <source>이전 버전 없음</source>
+        <translation>No previous version</translation>
+    </message>
+    <message>
+        <source>다른 플러그인 작업 진행 중</source>
+        <translation>Another plugin job is running</translation>
+    </message>
+    <message>
+        <source>같은 id의 플러그인이 폴더에 이미 있음: %1</source>
+        <translation>A plugin with this id is already in the folder: %1</translation>
+    </message>
+    <message>
+        <source>이전 버전은 이 앱에서 쓸 수 없음</source>
+        <translation>Previous version not usable in this app</translation>
+    </message>
+    <message>
+        <source>업데이트 중</source>
+        <translation>Updating</translation>
+    </message>
+    <message>
+        <source>되돌리는 중</source>
+        <translation>Rolling back</translation>
+    </message>
+    <message>
+        <source>지우는 중</source>
+        <translation>Removing</translation>
+    </message>
+    <message>
+        <source>최신</source>
+        <translation>Up to date</translation>
+    </message>
+    <message>
+        <source>확인 실패</source>
+        <translation>Check failed</translation>
+    </message>
+    <message>
+        <source>확인 실패: id 불일치</source>
+        <translation>Check failed: different id</translation>
+    </message>
+    <message>
+        <source>%1 있음</source>
+        <translation>%1 available</translation>
+    </message>
+    <message>
+        <source>%1 · 릴리스 %2</source>
+        <translation>%1 · release %2</translation>
+    </message>
+    <message>
+        <source>%1 · 기본 가지 %2</source>
+        <translation>%1 · default branch %2</translation>
+    </message>
+    <message>
+        <source>릴리스 %1</source>
+        <translation>release %1</translation>
+    </message>
+    <message>
+        <source>가지 %1</source>
+        <translation>branch %1</translation>
+    </message>
+    <message>
+        <source>%1 · %2 · 커밋 %3 · %4 설치</source>
+        <translation>%1 · %2 · commit %3 · installed %4</translation>
+    </message>
+    <message>
+        <source>%1 (%2 설치) 보관 중</source>
+        <translation>%1 (installed %2) kept</translation>
+    </message>
+    <message>
+        <source>플러그인 업데이트</source>
+        <translation>Update plugin</translation>
+    </message>
+    <message>
+        <source>플러그인 설치</source>
+        <translation>Install plugin</translation>
+    </message>
+    <message>
+        <source>%1 %2 → %3</source>
+        <translation>%1 %2 → %3</translation>
+    </message>
+    <message>
+        <source>필요한 API %1 · 이 앱 %2</source>
+        <translation>Needs API %1 · this app %2</translation>
+    </message>
+    <message>
+        <source>이 앱에서 쓸 수 있음 · %1 버전은 되돌리기용으로 보관</source>
+        <translation>Usable in this app · %1 is kept for rolling back</translation>
+    </message>
+    <message>
+        <source>이 앱에서 쓸 수 있음</source>
+        <translation>Usable in this app</translation>
+    </message>
+    <message>
+        <source>이 앱에서 쓸 수 없음: 앱 업데이트 필요</source>
+        <translation>Not usable in this app: app update needed</translation>
+    </message>
+    <message>
+        <source>닫기</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>주소의 가지/태그 사용 안 됨</source>
+        <translation>Branch or tag in the address is not used</translation>
+    </message>
+    <message>
+        <source>업데이트 후 출처: 릴리스 %1</source>
+        <translation>Source changes to release %1</translation>
+    </message>
+    <message>
+        <source>GitHub 주소</source>
+        <translation>GitHub address</translation>
+    </message>
+    <message>
+        <source>https://github.com/owner/repository</source>
+        <translation>https://github.com/owner/repository</translation>
+    </message>
+    <message>
+        <source>설치</source>
+        <translation>Install</translation>
+    </message>
+    <message>
+        <source>최신 릴리스, 없으면 기본 가지 자동 받기. 이 앱의 플러그인 API: %1</source>
+        <translation>Takes the latest release, or the default branch when there is none. This app's plugin API: %1</translation>
+    </message>
+    <message>
+        <source>업데이트</source>
+        <translation>Update</translation>
+    </message>
+    <message>
+        <source>업데이트 확인</source>
+        <translation>Check for update</translation>
+    </message>
+    <message>
+        <source>출처</source>
+        <translation>Source</translation>
+    </message>
+    <message>
+        <source>이전 버전</source>
+        <translation>Previous version</translation>
+    </message>
+    <message>
+        <source>이전 버전으로 되돌리기</source>
+        <translation>Roll back to previous version</translation>
+    </message>
+    <message>
+        <source>설치 완료: %1 %2</source>
+        <translation>Installed: %1 %2</translation>
+    </message>
+    <message>
+        <source>업데이트 완료: %1 %2</source>
+        <translation>Updated: %1 %2</translation>
+    </message>
+    <message>
+        <source>이전 버전으로 되돌리기 완료: %1 %2</source>
+        <translation>Rolled back: %1 %2</translation>
+    </message>
+    <message>
+        <source>지우기 완료: %1</source>
+        <translation>Removed: %1</translation>
     </message>
 </context>
 </TS>

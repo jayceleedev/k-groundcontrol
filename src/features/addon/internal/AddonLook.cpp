@@ -1,4 +1,4 @@
-// [0.8.0 8.3 T20] specs/features/0.8.0-addon-code.md
+// [0.8.0 6.5 T15] specs/features/0.8.0-addon-code.md
 // [0.8.0 8.3 T20] specs/features/0.8.0-addon-code.md
 #include "AddonLook.h"
 #include "Constants.h"
@@ -180,6 +180,13 @@ QString pluginToastText(const QString& name, const QString& text)
     return addonText(QT_TRANSLATE_NOOP("Addon", "%1: %2")).arg(name, text);
 }
 
+std::optional<SourceView> sourceViewOf(const std::optional<SourceRecord>& record)
+{
+    if (!record) return std::nullopt;
+    return SourceView{record->url, record->owner, record->repo, record->kind == u"release", record->ref, record->commit,
+                      record->installedAt};
+}
+
 QString sourceText(const std::optional<SourceView>& source)
 {
     if (!source) return addonText(QT_TRANSLATE_NOOP("Addon", "폴더에 직접 넣음"));
@@ -199,6 +206,17 @@ QString sourceLine(const std::optional<SourceView>& source)
                                         : addonText(QT_TRANSLATE_NOOP("Addon", "가지 %1")).arg(source->ref);
     const QString when = source->installedAt.toLocalTime().toString(QStringLiteral("yyyy-MM-dd HH:mm"));
     return addonText(QT_TRANSLATE_NOOP("Addon", "%1 · %2 · 커밋 %3 · %4 설치")).arg(url, ref, source->commit.left(kCommitShort), when);
+}
+
+QString copySourceText(const std::optional<SourceView>& source)
+{
+    if (!source) return QStringLiteral("folder");
+    // 복사 글은 화면 언어와 상관없이 영어라서 번역하지 않고, 값은 한 번에 채워요(가지 이름에 든 %1이 다음 값을 먹지 않게).
+    QString url = source->url;
+    if (url.startsWith(QStringLiteral("https://"))) url.remove(0, int(QStringLiteral("https://").size()));
+    const QString ref = (source->release ? QStringLiteral("release ") : QStringLiteral("branch ")) + source->ref;
+    const QString when = source->installedAt.toLocalTime().toString(QStringLiteral("yyyy-MM-dd HH:mm"));
+    return QStringLiteral(u"%1 · %2 · commit %3 · installed %4").arg(url, ref, source->commit.left(kCommitShort), when);
 }
 
 QString previousLine(const QString& version, const QDateTime& installedAt)

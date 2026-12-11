@@ -73,8 +73,7 @@ QVariantMap AddonInstallController::rollbackPreview() const
     look.kind = QStringLiteral("rollback");
     look.name = name.isEmpty() ? rollbackId_ : name;
     look.version = kept.pluginVersion;
-    look.sourceText = sourceText(SourceView{kept.url, kept.owner, kept.repo, kept.kind == u"release", kept.ref, kept.commit,
-                                            kept.installedAt});
+    look.sourceText = sourceText(sourceViewOf(record->install.previous));
     look.needs = record->install.previousApi;
     look.app = apiText({kApiMajor, kApiMinor});
     look.compatible = false;

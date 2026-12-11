@@ -1,3 +1,4 @@
+// [0.8.0 6.5 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.8 5.9 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.7-1 6.7-15] specs/features/0.8.0-addon.md
 // [0.8.0 6.4] specs/features/0.8.0-addon.md
@@ -125,9 +126,10 @@ public:
      * 출력: 클립보드 글과 토스트 "문제 복사 완료"예요.
      * 실패: 없어요. plugin.json을 못 읽은 플러그인의 판과 API는 "?"예요.
      * 흐름:
-     * 1. ProblemLog::copyText — 플러그인·앱의 판과 출처(folder), 문제 줄을 이어요.
-     * 2. QGuiApplication::clipboard()->setText — 클립보드에 넣어요.
-     * 3. toast — "문제 복사 완료"예요.
+     * 1. copySourceText — source.json이 있으면 GitHub 출처의 영어 줄, 없으면 "folder"를 만들어요.
+     * 2. ProblemLog::copyText — 플러그인·앱의 판과 출처, 문제 줄을 이어요.
+     * 3. QGuiApplication::clipboard()->setText — 클립보드에 넣어요.
+     * 4. toast — "문제 복사 완료"예요.
      */
     Q_INVOKABLE void copyProblems(const QString& id);
     /** 그 플러그인의 문제를 모두 지워요(칩과 왼쪽 "오류"가 사라져요).

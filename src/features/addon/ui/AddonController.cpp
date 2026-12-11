@@ -1,3 +1,4 @@
+// [0.8.0 6.5 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.8 5.9 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 6.4] specs/features/0.8.0-addon.md
 // [0.8.0 8.4] specs/features/0.8.0-addon-code.md
@@ -140,11 +141,7 @@ QVariantMap AddonController::details() const
     const Found& found = record->found;
     const auto& manifest = found.manifest;
     // 출처는 source.json, 보관 판은 previous.json의 판과 그 판을 설치한 때, 쓸 수 있는지는 previous/plugin.json의 apiVersion으로 봐요.
-    const auto& source = record->install.source;
-    std::optional<SourceView> view;
-    if (source)
-        view = SourceView{source->url, source->owner, source->repo, source->kind == u"release", source->ref, source->commit,
-                          source->installedAt};
+    const std::optional<SourceView> view = sourceViewOf(record->install.source);
     const auto& previous = record->install.previous;
     const auto previousApi = parseApiVersion(record->install.previousApi);
     return {
@@ -197,8 +194,10 @@ void AddonController::copyProblems(const QString& id)
     const PluginRecord* record = host_.catalog().find(id);
     const bool known = record && record->found.manifest;
     const QString unknown = QStringLiteral("?");
+    // 출처는 source.json이 있으면 GitHub 출처의 영어 줄, 없으면 "folder"예요(§6.5).
+    const std::optional<SourceView> source = record ? sourceViewOf(record->install.source) : std::nullopt;
     const AppInfo app{known ? record->found.manifest->version : unknown, known ? record->found.manifest->apiVersion : unknown,
-                      QStringLiteral(KGC_VERSION), apiText(kControllerApi), QStringLiteral("folder")};
+                      QStringLiteral(KGC_VERSION), apiText(kControllerApi), copySourceText(source)};
     QGuiApplication::clipboard()->setText(host_.problems().copyText(id, app));
     emit toast(QCoreApplication::translate("Addon", QT_TRANSLATE_NOOP("Addon", "문제 복사 완료")));
 }

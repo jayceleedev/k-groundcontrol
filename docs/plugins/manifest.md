@@ -65,7 +65,7 @@ Each part is compared as an integer, so `"1.10"` is newer than `"1.9"`.
 | 1.1 | `"1.0"` ✓, `"1.1"` ✓ | `"1.2"` ("API 1.2 needed (API 1.2 필요)"), `"2.0"`, `"0.9"`, `"1.10"` |
 | 1.10 | `"1.9"` ✓ | |
 
-App 0.8.0 has plugin API 1.0; app 0.8.1 has plugin API 1.1 (`README.md`, Versions).
+App 0.8.0 has plugin API 1.0; apps 0.8.1 and 0.8.2 have plugin API 1.1 (`README.md`, Versions).
 
 Declare the **lowest** API that has every member you use. The "Since" column of `api.md` tells you which.
 The check runs again at every start and at every "Reload (다시 읽기)", so an app update can make a refused plugin load.

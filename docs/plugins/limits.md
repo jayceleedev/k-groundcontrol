@@ -237,6 +237,10 @@ The app refuses these commands. A refused command is not sent; `done` gets `stat
   The ones of a plugin that stopped shortly before the exit and were still waiting to go out are sent at exit the same way.
   A restore whose acknowledgement arrives in the last event-loop turn before a running plugin's exit stop can be sent once more at exit (the same interval 0, harmless).
   Intervals set on other components are not recorded or set back.
+- On ArduPilot the app asks for its telemetry streams when a vehicle appears (5 rounds, 500 ms apart) and again every time the vehicle's link comes back; each round sets every message in those streams back to the stream rate.
+  An interval you set in the first 3 s or so after the vehicle appears, or before a link loss, falls back (`VFR_HUD` to 4 Hz, for example).
+  Set your intervals about 3 s after the vehicle appears, and again about 3 s after its link comes back (the `link` state, `api.md`).
+  A disconnect and connect by the user makes a new vehicle: the streams you changed on the old one are forgotten and not set back.
 - Streams you speed up share the link with the app's telemetry.
   The 10 Hz floor and the 16-stream limit reduce how much they can push it out, but they do not prevent it: when the streams on a link exceed its share, PX4 slows every stream, the app's included, by the same factor.
 
@@ -295,6 +299,9 @@ The ones still waiting end `cancelled` (`app action`) when such an action starts
 
 - At most 8 commands waiting per plugin and vehicle, 1.2 s × 2 tries.
 - `SET_MESSAGE_INTERVAL` (511) and `REQUEST_MESSAGE` (512) to the autopilot: one at a time per vehicle for all plugins together (`busy`), 1.2 s × 2 tries.
+- A COMMAND_ACK names the command number it answers, not the request, so the app matches acknowledgements by number.
+  When two plugins send the same command number to the same component at the same time, one acknowledgement can end both.
+  Your 511 or 512 to the autopilot waits in the same queue as the app's own 512 (sent when a vehicle appears) and, on ArduPilot, the app's own 511 (sent when a vehicle appears, when its link comes back and when the flight state stops arriving), so it can also end with the acknowledgement of the app's own command of the same number.
 - Command frames count in your byte budget ("Raw messages" below).
 - Because of plugins, the app's first command of a flight or mission action leaves up to about 3.6 s late (`api.md`, Sending).
 

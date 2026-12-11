@@ -44,12 +44,7 @@ QVariant addonRowValue(AddonListModel::Role role, const PluginRecord& record, co
     case R::Author: return manifest ? manifest->author : QString();
     case R::Icon: return host.icons().iconUrl(record.found.folderName);
     case R::Dim: return rowLook(facts).dim;
-    case R::SourceText: {
-        if (!record.install.source) return sourceText(std::nullopt);
-        const SourceRecord& source = *record.install.source;
-        return sourceText(SourceView{source.url, source.owner, source.repo, source.kind == u"release", source.ref, source.commit,
-                                     source.installedAt});
-    }
+    case R::SourceText: return sourceText(sourceViewOf(record.install.source));
     case R::ChipText: return rowLook(facts).chipText;
     case R::ChipLevel: return rowLook(facts).chipLevel;
     case R::UpdateText: return rowLook(facts).updateText;

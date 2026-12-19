@@ -89,3 +89,4 @@ The example plugins:
 
 - `examples/plugins/vehicle-glance/` (plugin API 1.0): a panel, a background and a `qmldir` singleton; it reads the vehicle state and a message.
 - `examples/plugins/sitl-tools/` (plugin API 1.1): a panel whose buttons send modes, commands, a parameter write, a raw message and a notification, and a map layer that draws a circle around home. It is made for ArduCopter SITL.
+- [`jayceleedev/kgc-plugin-test`](https://github.com/jayceleedev/kgc-plugin-test) (plugin API 1.0): a minimal panel plugin that you install from GitHub (app 0.8.2), with a `README.md` on making and publishing your own and an `AGENTS.md` for AI coding agents (`publishing.md`, Example repository).

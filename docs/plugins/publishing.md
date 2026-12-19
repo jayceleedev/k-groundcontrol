@@ -64,3 +64,9 @@ From "Installing (설치 중)" the install runs to its end.
 
 The app records the source address, the release tag or branch, the commit and the install time, and shows them under "Source (출처)".
 Plugins put into the folder by hand show "Put into the folder directly (폴더에 직접 넣음)" and have no update check.
+
+## Example repository
+
+[`jayceleedev/kgc-plugin-test`](https://github.com/jayceleedev/kgc-plugin-test) is a minimal plugin published this way, with the full releases v1.2.0 and v2.1.0.
+Its `README.md` shows how to make and publish your own plugin from it.
+Its `AGENTS.md` is written for AI coding agents that make or change a plugin.

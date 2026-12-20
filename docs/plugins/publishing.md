@@ -70,3 +70,8 @@ Plugins put into the folder by hand show "Put into the folder directly (폴더�
 [`jayceleedev/kgc-plugin-test`](https://github.com/jayceleedev/kgc-plugin-test) is a minimal plugin published this way, with the full releases v1.2.0 and v2.1.0.
 Its `README.md` shows how to make and publish your own plugin from it.
 Its `AGENTS.md` is written for AI coding agents that make or change a plugin.
+
+## Registering
+
+Open a "Plugin registration" issue to tell the K-GroundControl author about your plugin.
+`licence.md` says when you need it and gives the link to the form.

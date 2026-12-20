@@ -84,6 +84,7 @@ The second app's plugin page says so with a text of its own, different from the 
 | `limits.md` | What the app refuses, the limits (from API 1.1 also the sending limits), and the known gaps |
 | `problems.md` | Where problems show, the problem texts, debugging |
 | `publishing.md` | From app 0.8.2: how to publish a plugin on GitHub so that users can install, update and roll it back from the app |
+| `licence.md` | Which licence your plugin can use, and how to register it |
 
 The example plugins:
 

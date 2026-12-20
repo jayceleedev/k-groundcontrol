@@ -1,0 +1,57 @@
+name: Plugin registration
+description: Register a K-GroundControl plugin (docs/plugins/licence.md)
+title: "Plugin registration: "
+labels: ["plugin-registration"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Registering tells the K-GroundControl author about your plugin.
+        A plugin under a licence that is not compatible with the GPL-3.0 is registered before it is first given to anyone (`PLUGIN-EXCEPTION.md`, `docs/plugins/licence.md`).
+  - type: input
+    id: plugin-id
+    attributes:
+      label: Plugin id
+      description: The `id` in your plugin.json.
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Name
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Author
+    validations:
+      required: true
+  - type: input
+    id: licence
+    attributes:
+      label: Licence
+      description: For example GPL-3.0, MIT, or proprietary.
+    validations:
+      required: true
+  - type: input
+    id: repository
+    attributes:
+      label: GitHub repository or contact
+      description: "`owner/repo`, or another way to reach you when the plugin has no public repository."
+    validations:
+      required: true
+  - type: dropdown
+    id: listing
+    attributes:
+      label: List it in the plugin search?
+      description: Only a plugin in a public GitHub repository with a full release can be listed.
+      options:
+        - "Yes"
+        - "No"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What it does

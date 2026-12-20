@@ -1,6 +1,6 @@
 # 플러그인 선언 `plugin.json`과 앱의 플러그인 기록 (`features/addon` 소유)
 
-`features/addon`의 읽기·쓰기 코드(`Manifest`·`PluginOrder`·`ProblemLog`·`SettingsStore`·[0.8.2] `SourceRecord`·`InstallJournal`·[0.8.3] `WindowRecord`)만 이 형식들을 다룬다. 규칙의 코드는 `specs/features/0.8.0-addon-code.md` §6·§7과 [0.8.3] `0.8.3-addon-code.md` §5.1·§7, 화면은 `0.8.0-addon.md` §6과 [0.8.3] `0.8.3-addon.md`. 모든 파일은 UTF-8 JSON이다. 앱이 쓰는 기록은 `QJsonDocument::toJson(Compact)`(키는 이름순, 줄바꿈 없음)를 `writeWhole`(다 쓰거나 그대로)로 쓰고, 읽을 때 키 차례와 공백을 보지 않는다. 시각은 지역 시각에 오프셋을 붙인 ISO 8601(`2026-12-03T14:05:11+09:00`)이다.
+`features/addon`의 읽기·쓰기 코드(`Manifest`·`PluginOrder`·`ProblemLog`·`SettingsStore`·[0.8.2] `SourceRecord`·`InstallJournal`·[0.8.3] `WindowRecord`·`PluginIndex`)만 이 형식들을 다룬다. 규칙의 코드는 `specs/features/0.8.0-addon-code.md` §6·§7과 [0.8.3] `0.8.3-addon-code.md` §5.1·§7, 화면은 `0.8.0-addon.md` §6과 [0.8.3] `0.8.3-addon.md`. 모든 파일은 UTF-8 JSON이다. 앱이 쓰는 기록은 `QJsonDocument::toJson(Compact)`(키는 이름순, 줄바꿈 없음)를 `writeWhole`(다 쓰거나 그대로)로 쓰고, 읽을 때 키 차례와 공백을 보지 않는다. 시각은 지역 시각에 오프셋을 붙인 ISO 8601(`2026-12-03T14:05:11+09:00`)이다.
 
 앱의 기록 파일(`order.json`·`problems.json`·`settings.json`·`source.json`·`previous.json`·`journal.json`·[0.8.3] `window.json`)을 읽을 때 [0.8.0]:
 - 뿌리가 객체이고 `version`이 숫자 1이면 그 판으로 읽는다(틀린 항목만 버림, 아래 표마다).
@@ -177,3 +177,26 @@ GitHub에서 설치하려면 저장소의 맨 위(최신 릴리스의 소스 zip
 ## zip (GitHub에서 받는 것) [0.8.2]
 - 최신 릴리스의 소스 zip(`zipball_url`), 릴리스가 없으면 기본 가지의 zip. 릴리스 첨부 파일은 쓰지 않는다. 받기는 32 MiB까지.
 - 맨 위에 폴더 하나(이름은 보지 않고 뗌) 또는 맨 위에 `plugin.json`. 항목 2000개, 파일 16 MiB(선언과 실제), 합 64 MiB까지. 이름은 UTF-8, `\`·`:`·`<>"|?*`·제어 글자·빈 조각·`.`·`..`·끝 점이나 공백·Windows 장치 이름(`CON`·`PRN`·`AUX`·`NUL`·`COM0~9`·`LPT0~9`·`COM¹²³`·`LPT¹²³`·`CONIN$`·`CONOUT$`, 확장자가 붙어도, 첫 점 앞에 공백이 있어도 — `nul .txt`) 없음, 대소문자만 다른 같은 이름 없음. 맨 위 폴더를 뗀 뒤의 경로가 200자까지, 그 조각마다 100자·UTF-8 255바이트까지(맨 위 폴더 `<주인>-<저장소>-<커밋 7자>`는 길이를 세지 않는다). 보통 파일과 폴더만(링크·장치 없음), 암호화 없음, 저장·deflate만, CRC가 맞음, `.so`·`.dll`·`.dylib`·`.qmlc`·`.jsc`·`.mjsc`와 `plugin` 줄이 있거나 64 KiB보다 긴 `qmldir` 없음. EOCD 주석에 40자 커밋(GitHub의 zip은 늘 있다; 다른 규칙을 모두 본 뒤에 본다).
+
+## `plugins.json` (등록된 플러그인 목록, GitHub에서 읽기만 한다) [0.8.3]
+K-GroundControl 제작자가 저장소 `jayceleedev/kgc-plugins`에서 관리한다. 규칙의 원본은 `specs/features/0.8.3-addon-search.md` §4이고 F 번호도 그것이다. 앱은 디스크에 저장하지 않는다.
+
+주소(진짜): `https://raw.githubusercontent.com/jayceleedev/kgc-plugins/refs/heads/main/plugins.json`. `--github-host`면 `<host>/raw/jayceleedev/kgc-plugins/refs/heads/main/plugins.json`.
+
+```json
+{
+  "format": 1,
+  "plugins": [
+    {
+      "id": "kgc-plugin-test",
+      "repo": "jayceleedev/kgc-plugin-test",
+      "name": {"en": "Plugin test", "ko": "플러그인 시험"},
+      "description": {"en": "The example plugin that is installed from GitHub", "ko": "GitHub에서 설치하는 예제 플러그인"},
+      "author": "K-GroundControl"
+    }
+  ]
+}
+```
+- **F1** 맨 위는 객체, `format`은 정수, `plugins`는 배열이다. JSON이 아니거나 이 꼴이 아니면 `BadShape`. `format`이 1보다 큰 정수면 `Newer`(그 밖의 칸은 보지 않는다). 1보다 작으면 `BadShape`. 모르는 칸은 무시한다.
+- **F2** 항목의 다섯 칸은 모두 있어야 한다. `id`는 `pluginIdAllowed`, `name`·`description`·`author`는 `plugin.json`의 같은 칸과 같은 규칙(`Manifest.cpp`의 값 검사를 함께 쓴다), `repo`는 `parseGithubUrl`로 읽었을 때 `<주인>/<저장소>`가 글자 그대로 되돌아오고 `pastedRef`가 비어야 한다(`a/b.git`·주소·조각 셋은 빠진다). 어긋난 항목은 그 항목만 뺀다. 겹침은 앞에서 **받아들인** 항목하고만 본다: `id`가 같거나 `repo`가 같으면(대소문자 무시) 뒤의 것을 뺀다. 뺀 배열 칸 하나마다 `skipped`에 하나씩 센다.
+- **F3** 크기는 1 MiB까지(`kIndexMaxBytes`, `HttpOptions::maxBytes`). 앞의 UTF-8 BOM은 받지 않는다(JSON 아님).

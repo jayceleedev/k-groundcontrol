@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<!-- [0.8.3] specs/features/0.8.3-addon-search.md 화면 시안. 설계 그림이고 코드가 아님. 스펙과 다르면 스펙이 맞음. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>0.8.3 플러그인 검색 화면 시안</title>
+<style>
+body{margin:16px;font-family:"Noto Sans KR",sans-serif;background:#fff}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ti{display:inline-block;width:16px;height:16px;background:currentColor;vertical-align:-3px;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.ti-external-link{--i:url("data:image/svg+xml,%3Csvg%0A%20%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%0A%20%20width%3D%2224%22%0A%20%20height%3D%2224%22%0A%20%20viewBox%3D%220%200%2024%2024%22%0A%20%20fill%3D%22none%22%0A%20%20stroke%3D%22currentColor%22%0A%20%20stroke-width%3D%222%22%0A%20%20stroke-linecap%3D%22round%22%0A%20%20stroke-linejoin%3D%22round%22%0A%20%20class%3D%22icon%20icon-tabler%20icons-tabler-outline%20icon-tabler-external-link%22%0A%3E%0A%20%20%3Cpath%20stroke%3D%22none%22%20d%3D%22M0%200h24v24H0z%22%20fill%3D%22none%22%20/%3E%0A%20%20%3Cpath%20d%3D%22M12%206h-6a2%202%200%200%200%20-2%202v10a2%202%200%200%200%202%202h10a2%202%200%200%200%202%20-2v-6%22%20/%3E%0A%20%20%3Cpath%20d%3D%22M11%2013l9%20-9%22%20/%3E%0A%20%20%3Cpath%20d%3D%22M15%204h5v5%22%20/%3E%0A%3C/svg%3E")}
+.ti-folder{--i:url("data:image/svg+xml,%3Csvg%0A%20%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%0A%20%20width%3D%2224%22%0A%20%20height%3D%2224%22%0A%20%20viewBox%3D%220%200%2024%2024%22%0A%20%20fill%3D%22none%22%0A%20%20stroke%3D%22currentColor%22%0A%20%20stroke-width%3D%222%22%0A%20%20stroke-linecap%3D%22round%22%0A%20%20stroke-linejoin%3D%22round%22%0A%20%20class%3D%22icon%20icon-tabler%20icons-tabler-outline%20icon-tabler-folder%22%0A%3E%0A%20%20%3Cpath%20stroke%3D%22none%22%20d%3D%22M0%200h24v24H0z%22%20fill%3D%22none%22%20/%3E%0A%20%20%3Cpath%20d%3D%22M5%204h4l3%203h7a2%202%200%200%201%202%202v8a2%202%200%200%201%20-2%202h-14a2%202%200%200%201%20-2%20-2v-11a2%202%200%200%201%202%20-2%22%20/%3E%0A%3C/svg%3E")}
+.ti-puzzle{--i:url("data:image/svg+xml,%3Csvg%0A%20%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%0A%20%20width%3D%2224%22%0A%20%20height%3D%2224%22%0A%20%20viewBox%3D%220%200%2024%2024%22%0A%20%20fill%3D%22none%22%0A%20%20stroke%3D%22currentColor%22%0A%20%20stroke-width%3D%222%22%0A%20%20stroke-linecap%3D%22round%22%0A%20%20stroke-linejoin%3D%22round%22%0A%20%20class%3D%22icon%20icon-tabler%20icons-tabler-outline%20icon-tabler-puzzle%22%0A%3E%0A%20%20%3Cpath%20stroke%3D%22none%22%20d%3D%22M0%200h24v24H0z%22%20fill%3D%22none%22%20/%3E%0A%20%20%3Cpath%20d%3D%22M4%207h3a1%201%200%200%200%201%20-1v-1a2%202%200%200%201%204%200v1a1%201%200%200%200%201%201h3a1%201%200%200%201%201%201v3a1%201%200%200%200%201%201h1a2%202%200%200%201%200%204h-1a1%201%200%200%200%20-1%201v3a1%201%200%200%201%20-1%201h-3a1%201%200%200%201%20-1%20-1v-1a2%202%200%200%200%20-4%200v1a1%201%200%200%201%20-1%201h-3a1%201%200%200%201%20-1%20-1v-3a1%201%200%200%201%201%20-1h1a2%202%200%200%200%200%20-4h-1a1%201%200%200%201%20-1%20-1v-3a1%201%200%200%201%201%20-1%22%20/%3E%0A%3C/svg%3E")}
+.ti-refresh{--i:url("data:image/svg+xml,%3Csvg%0A%20%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%0A%20%20width%3D%2224%22%0A%20%20height%3D%2224%22%0A%20%20viewBox%3D%220%200%2024%2024%22%0A%20%20fill%3D%22none%22%0A%20%20stroke%3D%22currentColor%22%0A%20%20stroke-width%3D%222%22%0A%20%20stroke-linecap%3D%22round%22%0A%20%20stroke-linejoin%3D%22round%22%0A%20%20class%3D%22icon%20icon-tabler%20icons-tabler-outline%20icon-tabler-refresh%22%0A%3E%0A%20%20%3Cpath%20stroke%3D%22none%22%20d%3D%22M0%200h24v24H0z%22%20fill%3D%22none%22%20/%3E%0A%20%20%3Cpath%20d%3D%22M20%2011a8.1%208.1%200%200%200%20-15.5%20-2m-.5%20-4v4h4%22%20/%3E%0A%20%20%3Cpath%20d%3D%22M4%2013a8.1%208.1%200%200%200%2015.5%202m.5%204v-4h-4%22%20/%3E%0A%3C/svg%3E")}
+.ti-search{--i:url("data:image/svg+xml,%3Csvg%0A%20%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%0A%20%20width%3D%2224%22%0A%20%20height%3D%2224%22%0A%20%20viewBox%3D%220%200%2024%2024%22%0A%20%20fill%3D%22none%22%0A%20%20stroke%3D%22currentColor%22%0A%20%20stroke-width%3D%222%22%0A%20%20stroke-linecap%3D%22round%22%0A%20%20stroke-linejoin%3D%22round%22%0A%20%20class%3D%22icon%20icon-tabler%20icons-tabler-outline%20icon-tabler-search%22%0A%3E%0A%20%20%3Cpath%20stroke%3D%22none%22%20d%3D%22M0%200h24v24H0z%22%20fill%3D%22none%22%20/%3E%0A%20%20%3Cpath%20d%3D%22M3%2010a7%207%200%201%200%2014%200a7%207%200%201%200%20-14%200%22%20/%3E%0A%20%20%3Cpath%20d%3D%22M21%2021l-6%20-6%22%20/%3E%0A%3C/svg%3E")}
+#k2{background:#e5e7eb;color:#111827;border:1px solid #d1d5db;border-radius:12px;padding:10px;font-size:13px;line-height:1.4;display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px}
+#k2 button{font-size:13px;height:32px;padding:0 10px;border:1px solid #d1d5db;border-radius:6px;background:#fff;color:#111827;white-space:nowrap}
+#k2 button.p{background:#2563eb;border-color:#2563eb;color:#fff}
+#k2 button:disabled{opacity:.45}
+#k2 input{height:32px;width:100%;box-sizing:border-box;border:1px solid #9ca3af;border-radius:6px;background:#fff;color:#111827;font-size:13px;padding:0 10px}
+#k2 .pane{background:#fff;border-radius:8px;padding:14px;min-width:0}
+#k2 .it{display:flex;align-items:center;gap:8px;background:#f5f3ff;border:1px solid #c4b5fd;color:#5b21b6;border-radius:6px;height:34px;padding:0 10px;margin-top:6px}
+#k2 .on{background:#2563eb;color:#fff;border-color:#2563eb}
+#k2 .row{display:flex;align-items:center;gap:8px;border:1px solid #d1d5db;border-radius:8px;padding:8px 10px;margin-top:8px}
+#k2 .m{color:#4b5563;font-size:12px}
+#k2 .chip{background:#dcfce7;color:#166534;border-radius:999px;padding:5px 10px;font-size:12px;white-space:nowrap}
+#k2 .new{outline:2px solid #7c3aed;outline-offset:1px}
+</style>
+</head>
+<body>
+<h2 class="sr-only">좌 메뉴 플러그인 쪽 머리줄에 돋보기, 폴더, 다시 읽기 아이콘 셋이 있고 돋보기를 누르면 앱 설정의 찾기 화면이 열리는 목업</h2>
+<div id="k2">
+  <div>
+    <div style="display:flex;background:#f3f4f6;border-radius:8px;padding:3px;gap:3px;font-size:12px"><span style="flex:1;text-align:center;padding:6px 0">메뉴</span><span style="flex:1;text-align:center;padding:6px 0;background:#fff;border-radius:6px;color:#6d28d9;font-weight:500">플러그인</span></div>
+    <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px">
+      <button id="go" class="new" aria-label="플러그인 찾기" title="플러그인 찾기"><i class="ti ti-search" aria-hidden="true"></i></button>
+      <button aria-label="플러그인 폴더 열기" title="플러그인 폴더 열기"><i class="ti ti-folder" aria-hidden="true"></i></button>
+      <button aria-label="다시 읽기" title="다시 읽기"><i class="ti ti-refresh" aria-hidden="true"></i></button>
+    </div>
+    <div id="left"></div>
+  </div>
+  <div class="pane">
+    <div style="font-size:15px;font-weight:500;border-bottom:1px solid #9ca3af;padding-bottom:8px;margin-bottom:10px">앱 설정 · 플러그인</div>
+    <div style="display:flex;gap:6px"><button id="a">설치됨</button><button id="b">찾기</button></div>
+    <div id="st" class="m" style="margin-top:8px;min-height:18px"></div>
+    <div id="body"></div>
+  </div>
+</div>
+<script>
+(function(){
+var P=[{n:"플러그인 시험",e:"Plugin test",a:"K-GroundControl",d:"GitHub에서 설치하는 예제 플러그인",r:"jayceleedev/kgc-plugin-test",i:false},{n:"탐색 패턴",e:"Search pattern",a:"예시 작성자",d:"수색 구역의 비행 패턴을 지도에 표시",r:"example/kgc-search",i:true},{n:"RTK 상태",e:"RTK status",a:"예시 작성자",d:"RTK 보정 상태와 위성 수 표시",r:"example/kgc-rtk",i:false}];
+var find=false,q="",busy=false,$=function(x){return document.getElementById(x)};
+function el(t,c,s){var e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e}
+function txt(p,long){var w=el("div");w.style.cssText="flex:1;min-width:0";var h=el("div",null,p.n);h.style.fontWeight="500";w.append(h);if(long)w.append(el("div",null,p.d));w.append(el("div","m",long?p.a+" · "+p.r:p.r));return w}
+function rows(){var h=$("rows");if(!h)return;h.replaceChildren();var w=q.trim().toLowerCase().split(/\s+/),c=0;P.forEach(function(p){var s=[p.n,p.e,p.a,p.d,p.r].join("\n").toLowerCase();if(!w.every(function(x){return s.indexOf(x)>=0}))return;c++;var r=el("div","row");r.append(txt(p,true));var o=el("button");o.title="GitHub에서 보기";o.setAttribute("aria-label","GitHub에서 보기");o.append(el("i","ti ti-external-link"));r.append(o);if(p.i)r.append(el("span","chip","설치됨"));else{var b=el("button","p","설치");b.disabled=busy;b.onclick=function(){busy=true;$("st").textContent="받는 중";rows();setTimeout(function(){busy=false;p.i=true;$("st").textContent="";draw()},900)};r.append(b)}h.append(r)});if(!c){var z=el("div",null,"검색 결과 없음");z.style.cssText="border:1px dashed #d1d5db;border-radius:8px;padding:20px;text-align:center;margin-top:8px";h.append(z)}}
+function draw(){
+ $("a").className=find?"":"on";$("b").className=find?"on":"";
+ var l=$("left");l.replaceChildren();P.forEach(function(p){if(p.i){var t=el("div","it");t.append(el("i","ti ti-puzzle"),el("span",null,p.n));l.append(t)}});
+ var b=$("body");b.replaceChildren();
+ if(find){var s=el("div");s.style.cssText="display:flex;gap:6px";var i=el("input");i.placeholder="이름, 설명, 만든 이";i.setAttribute("aria-label","플러그인 검색");i.value=q;i.oninput=function(){q=i.value;rows()};var f=el("button");f.title="목록 새로 고침";f.setAttribute("aria-label","목록 새로 고침");f.append(el("i","ti ti-refresh"));s.append(i,f);var h=el("div");h.id="rows";var g=el("div");g.style.cssText="border-top:1px solid #e5e7eb;margin-top:14px;padding-top:10px";g.append(el("div","m","목록에 없는 플러그인 설치"));var u=el("div");u.style.cssText="display:flex;gap:6px;margin-top:6px";var v=el("input");v.placeholder="https://github.com/owner/repository";v.setAttribute("aria-label","GitHub 주소");var y=el("button",null,"설치");y.disabled=true;u.append(v,y);g.append(u);b.append(s,h,g);rows()}
+ else P.forEach(function(p){if(p.i){var r=el("div","row");r.append(txt(p,false),el("span","chip","정상"),el("button",null,"자세히"));var d=el("button",null,"지우기");d.style.color="#b91c1c";d.onclick=function(){p.i=false;draw()};r.append(d);b.append(r)}})}
+$("go").onclick=$("b").onclick=function(){find=true;draw()};$("a").onclick=function(){find=false;draw()};draw()})();
+</script>
+</body>
+</html>

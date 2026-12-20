@@ -1,3 +1,4 @@
+// [0.8.3 8] specs/features/0.8.3-addon-search.md
 // [0.8.0 1.6 4.1 4.13 6.8 7.8 7.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 5.8 5.9] specs/features/0.8.0-addon-code.md
@@ -16,6 +17,7 @@
 #include "Installer.h"
 #include "MessageHub.h"
 #include "PluginCatalog.h"
+#include "PluginIndex.h"
 #include "ProblemLog.h"
 #include "SettingsStore.h"
 #include "Watchdog.h"
@@ -204,6 +206,7 @@ AddonHost::AddonHost(const AddonDeps& deps, QObject* parent) : QObject(parent), 
     connect(d_->icons, &IconRaster::markerReady, this, &AddonHost::shapesChanged);   // 표식 그림이 생기면 그 도형을 다시 읽어요(§4.16)
     d_->startGates(*this);
     d_->installer = new Installer(*this, deps, d_->pluginsDir, d_->recordsDir, this);
+    d_->index = new PluginIndex(deps.http, deps.githubHost, this);
     connect(d_->catalog, &PluginCatalog::changed, this, &AddonHost::catalogChanged);
     connect(d_->icons, &IconRaster::refused, this, [this](const QString& name, const QString& file) {
         const QString relative = QDir(d_->pluginsDir + QLatin1Char('/') + name).relativeFilePath(file);
@@ -326,6 +329,7 @@ PluginCommands& AddonHost::commands() const { return *d_->commands; }
 ModeGate& AddonHost::modes() const { return *d_->modes; }
 ParamGate& AddonHost::params() const { return *d_->params; }
 Installer& AddonHost::installer() const { return *d_->installer; }
+PluginIndex& AddonHost::index() const { return *d_->index; }
 void AddonHost::notify(const QString& name, const QString& text, const QString& level) { emit notified(name, text, level); }
 
 AddonService::AddonService(const AddonDeps& deps, QObject* parent)

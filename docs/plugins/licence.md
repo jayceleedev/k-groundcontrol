@@ -31,7 +31,7 @@ The form asks for:
 - whether it may be listed in the plugin search.
 
 Opening the issue is the registration.
-The K-GroundControl author keeps a list of registered plugins for the plugin search of a later app version, and decides which plugins go into it.
+The K-GroundControl author keeps a list of registered plugins for the plugin search of app 0.8.3 (`publishing.md`, The plugin list), and decides which plugins go into it.
 That choice does not affect the exception.
 Only a plugin in a public GitHub repository with a full release can be listed, because the app installs plugins from GitHub releases (`publishing.md`).
 

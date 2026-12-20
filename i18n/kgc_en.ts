@@ -4675,5 +4675,9 @@
         <source>지우기 완료: %1</source>
         <translation>Removed: %1</translation>
     </message>
+    <message>
+        <source>목록 형식 오류</source>
+        <translation>Plugin list format error</translation>
+    </message>
 </context>
 </TS>

@@ -1,3 +1,4 @@
+// [0.8.3 8] specs/features/0.8.3-addon-search.md
 // [0.8.0 8.6] specs/features/0.8.0-addon-code.md
 // [0.8.0 8.6] specs/features/0.8.0-addon-code.md
 #include <kgc/addon/AddonService.h>
@@ -8,6 +9,7 @@
 #include "AddonController.h"
 #include "AddonHost.h"
 #include "AddonInstallController.h"
+#include "AddonSearchController.h"
 #include "AddonUiLink.h"
 #include "Constants.h"
 #include "IconRaster.h"
@@ -33,5 +35,6 @@ void registerUi(kgc::ui::UiRegistry& registry, AddonService& service)
     layer("addonToast", kToastLayerOrder, "AddonToastLayer.qml");
     new AddonController(service.host(), service.translator(), &service);                            // ④
     new AddonInstallController(service.host(), service.host().installer(), service.translator(), &service);   // ⑤ 설치·업데이트·되돌리기·지우기
+    new AddonSearchController(service.host(), service.translator(), &service);                      // ⑥ 등록된 플러그인 찾기
 }
 }

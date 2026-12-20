@@ -1,3 +1,4 @@
+// [0.8.3 8] specs/features/0.8.3-addon-search.md
 // [0.8.3 5.1] specs/features/0.8.3-addon-code.md
 // [0.8.0 6.2] specs/features/0.8.0-addon-code.md
 #include "Manifest.h"
@@ -51,12 +52,9 @@ bool localizedTextAllowed(const QJsonValue& value, int maxCodePoints)
 
 bool manifestIdValue(const QJsonValue& value) { return value.isString() && pluginIdAllowed(value.toString()); }
 
-bool manifestNameValue(const QJsonValue& value) { return localizedTextAllowed(value, kNameMax); }
 bool manifestVersionValue(const QJsonValue& value) { return value.isString() && parseVersion(value.toString()); }
 // 숫자 1.0은 1과 같아져 판을 잃으므로 JSON 글만 받아요.
 bool manifestApiValue(const QJsonValue& value) { return value.isString() && parseApiVersion(value.toString()); }
-bool manifestAuthorValue(const QJsonValue& value) { return value.isString() && shownTextAllowed(value.toString(), kAuthorMax); }
-bool manifestDescriptionValue(const QJsonValue& value) { return localizedTextAllowed(value, kDescriptionMax); }
 
 bool partPathValue(const QJsonValue& value, QLatin1StringView suffix)
 {
@@ -80,11 +78,11 @@ struct FieldRule {
 // 필수 필드를 먼저, 그다음 선택 필드를 이 차례로 봐요(먼저 걸린 것 하나를 알려요).
 const std::array<FieldRule, 12> kFieldRules{{
     {QLatin1StringView("id"), true, ManifestFailure::BadId, manifestIdValue},
-    {QLatin1StringView("name"), true, ManifestFailure::BadName, manifestNameValue},
+    {QLatin1StringView("name"), true, ManifestFailure::BadName, pluginNameAllowed},
     {QLatin1StringView("version"), true, ManifestFailure::BadVersion, manifestVersionValue},
     {QLatin1StringView("apiVersion"), true, ManifestFailure::BadApiVersion, manifestApiValue},
-    {QLatin1StringView("author"), true, ManifestFailure::BadAuthor, manifestAuthorValue},
-    {QLatin1StringView("description"), false, ManifestFailure::BadName, manifestDescriptionValue},
+    {QLatin1StringView("author"), true, ManifestFailure::BadAuthor, pluginAuthorAllowed},
+    {QLatin1StringView("description"), false, ManifestFailure::BadName, pluginDescriptionAllowed},
     {QLatin1StringView("icon"), false, ManifestFailure::BadPath, manifestIconValue},
     {QLatin1StringView("panel"), false, ManifestFailure::BadPath, manifestQmlValue},
     {QLatin1StringView("background"), false, ManifestFailure::BadPath, manifestQmlValue},
@@ -158,6 +156,10 @@ bool pluginIdAllowed(const QString& id)
         QRegularExpression::anchoredPattern(QStringLiteral("con|prn|aux|nul|com[0-9]|lpt[0-9]")));
     return shape.match(id).hasMatch() && !device.match(id).hasMatch();
 }
+
+bool pluginNameAllowed(const QJsonValue& value) { return localizedTextAllowed(value, kNameMax); }
+bool pluginDescriptionAllowed(const QJsonValue& value) { return localizedTextAllowed(value, kDescriptionMax); }
+bool pluginAuthorAllowed(const QJsonValue& value) { return value.isString() && shownTextAllowed(value.toString(), kAuthorMax); }
 
 std::optional<QString> missingFile(const Manifest& manifest, const QString& folder)
 {

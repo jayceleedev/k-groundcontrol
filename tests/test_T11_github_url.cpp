@@ -1,5 +1,7 @@
+// [0.8.3 T88] specs/features/0.8.3-addon-search.md
 // [0.8.0 2.3b 7.5] specs/features/0.8.0-addon-code.md
 // [0.8.0 T11] specs/features/0.8.0-addon-code.md
+#include "Constants.h"
 #include "GithubClient.h"
 #include "GithubUrl.h"
 #include "RateLimit.h"
@@ -141,6 +143,7 @@ private slots:
     void test_T11_parse_replies();
     void test_T11_update_check_data();
     void test_T11_update_check();
+    void test_T88_plugin_index_call();
 };
 void GithubUrlTest::test_T11_pasted_address_data()
 {
@@ -376,6 +379,17 @@ void GithubUrlTest::test_T11_update_check()
     QCOMPARE(askServer(installed, check.server, replies).join(QStringLiteral(", ")), check.calls);
     QCOMPARE(foundText(checkResult(installed, QStringLiteral("vehicle-glance"), QStringLiteral("1.2.0"), replies, ApiVersion{1, 1})),
              check.result);
+}
+/** T88: 등록 목록(Index)은 raw 뿌리의 main 가지에서 받고(진짜·--github-host), 404·410·500은 Failed, 한도 머리글은 Limited, 큰 본문은 TooLarge예요. */
+void GithubUrlTest::test_T88_plugin_index_call()
+{
+    const QString path = QStringLiteral("/jayceleedev/kgc-plugins/refs/heads/main/plugins.json");
+    for (const auto& [host, root] : {std::pair{"", "https://raw.githubusercontent.com"}, {"https://127.0.0.1:8443", "https://127.0.0.1:8443/raw"}})
+        QCOMPARE(githubUrl(githubHosts(host), GithubCall::Index, kIndexOwner, kIndexRepo, kIndexBranch).toString(QUrl::FullyEncoded), root + path);
+    for (const auto& [status, name] : {std::pair{200, "Ok"}, {404, "Failed"}, {410, "Failed"}, {500, "Failed"}, {403, "Limited"}, {429, "Limited"}})
+        QCOMPARE(outcomeName(serverOutcome(GithubCall::Index, status)), name);
+    QCOMPARE(outcomeName(githubOutcome(GithubCall::Index, HttpError::HttpStatus, 429, false)), "Failed");
+    QCOMPARE(outcomeName(githubOutcome(GithubCall::Index, HttpError::TooLarge, 200, false)), "TooLarge");
 }
 QTEST_APPLESS_MAIN(GithubUrlTest)
 #include "test_T11_github_url.moc"

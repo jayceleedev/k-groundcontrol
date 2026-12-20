@@ -1,3 +1,4 @@
+// [0.8.3 8] specs/features/0.8.3-addon-search.md
 // [0.8.0 7.5 7.12] specs/features/0.8.0-addon-code.md
 // [0.8.0 7.12] specs/features/0.8.0-addon-code.md
 // [0.8.0 5.1 5.8 5.9] specs/features/0.8.0-addon-code.md
@@ -169,4 +170,14 @@ inline constexpr qint64 kDownloadMaxBytes = 32LL * 1024 * 1024;
 inline constexpr auto kGithubApiVersion = "2026-03-10";
 // 자세히의 출처 줄에 보이는 커밋 앞 글자 수예요(GitHub 화면과 같은 짧은 꼴).
 inline constexpr int kCommitShort = 7;
+// 등록된 플러그인 목록을 둔 저장소의 주인이에요(앱 제작자가 관리해요).
+inline const QString kIndexOwner = QStringLiteral("jayceleedev");
+// 등록된 플러그인 목록을 둔 저장소예요.
+inline const QString kIndexRepo = QStringLiteral("kgc-plugins");
+// 목록 저장소에서 목록을 읽는 가지예요.
+inline const QString kIndexBranch = QStringLiteral("main");
+// 목록 파일이에요(목록 저장소의 뿌리).
+inline const QString kIndexFile = QStringLiteral("plugins.json");
+// 목록 파일의 크기 한도예요(1 MiB). 넘으면 받기를 멈춰요.
+inline constexpr qint64 kIndexMaxBytes = 1024 * 1024;
 }

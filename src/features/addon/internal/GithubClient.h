@@ -1,3 +1,4 @@
+// [0.8.3 8] specs/features/0.8.3-addon-search.md
 // [0.8.0 2.3b 7.5] specs/features/0.8.0-addon-code.md
 // [0.8.0 7.5] specs/features/0.8.0-addon-code.md
 #pragma once
@@ -17,7 +18,7 @@ struct HttpOptions;
 }
 namespace kgc::addon {
 // GitHub에 하는 호출의 종류예요(주소와 결과 판정이 호출마다 달라요).
-enum class GithubCall { Latest, Repo, BranchHead, Zip, RawManifest };
+enum class GithubCall { Latest, Repo, BranchHead, Zip, RawManifest, Index };
 // 호출의 결과를 설치 쪽 낱말로 고른 것이에요(§7.5 표).
 enum class GithubOutcome { Ok, NoRelease, NotFound, Limited, Outdated, TooLarge, Failed };
 // failure: nullopt = 성공. Aborted는 넘기지 않아요(취소한 쪽이 끝내요). limited: rateLimitedUntil이 시각을 냄.
@@ -49,6 +50,8 @@ public:
     kgc::app::net::HttpRequest* branchHead(const RepoRef& repo, const QString& branch, GithubDone done);
     kgc::app::net::HttpRequest* rawManifest(const RepoRef& repo, const QString& ref, GithubDone done);
     kgc::app::net::HttpRequest* download(const QUrl& url, const QString& path, GithubDone done);   // 진행은 돌려준 요청의 progress
+    // 등록된 플러그인 목록(plugins.json)을 받아요. 본문의 꼴은 보지 않아요: 새 형식·형식 오류는 parsePluginIndex가 가려요.
+    kgc::app::net::HttpRequest* pluginIndex(GithubDone done);
     QUrl branchZip(const RepoRef& repo, const QString& branch) const;
 private:
     // 요청 하나를 보내고 끝나면 판정해 done을 불러요(path가 비면 메모리로, 아니면 파일로). 취소(Aborted)면 부르지 않아요.

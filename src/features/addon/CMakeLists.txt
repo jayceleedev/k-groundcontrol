@@ -1,3 +1,4 @@
+# [0.8.3 8] specs/features/0.8.3-addon-search.md
 # [0.8.0 1.5 1.9] specs/features/0.8.0-addon-code.md
 # [0.8.0 1.5 8.1] specs/features/0.8.0-addon-code.md
 # [0.8.0 1.5 2.14 5.6] specs/features/0.8.0-addon-code.md
@@ -13,7 +14,7 @@ qt_add_qml_module(kgc_addon STATIC URI Kgc.Addon OUTPUT_DIRECTORY "${CMAKE_BINAR
     QML_FILES ui/AddonSettingsSection.qml ${internal_qml}
     SOURCES ${headers} ${logic} ui/AddonController.h ui/AddonController.cpp ui/AddonListModel.h ui/AddonListModel.cpp
         ui/AddonUiLink.h ui/AddonUiLink.cpp ui/ProblemModel.h ui/ProblemModel.cpp ui/register.cpp
-        ui/AddonInstallController.h ui/AddonInstallController.cpp
+        ui/AddonInstallController.h ui/AddonInstallController.cpp ui/AddonSearchController.h ui/AddonSearchController.cpp
     DEPENDENCIES QtQuick QtLocation)
 # Qt가 거절하는 qmldir예요: 플러그인이 앱 모듈이나 막은 Qt 모듈을 import하면 이것으로 바꿔 줘요.
 qt_add_resources(kgc_addon "addon_blocked" PREFIX "/kgc-addon/blocked" BASE internal/blocked FILES internal/blocked/qmldir)

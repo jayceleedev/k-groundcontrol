@@ -1,3 +1,4 @@
+// [0.8.3 8] specs/features/0.8.3-addon-search.md
 // [0.8.0 6.8 7.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.10 5.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 5.12] specs/features/0.8.0-addon-code.md
@@ -56,6 +57,7 @@ struct AddonHost::Private {
     PluginCommands* commands = nullptr;
     ParamGate* params = nullptr;
     Installer* installer = nullptr;           // 설치·업데이트·되돌리기·지우기와 시작 때 교체 기록 되살리기(§7.9)
+    PluginIndex* index = nullptr;             // 등록된 플러그인 목록(찾기를 열 때만 받아요)
     Watchdog* watchdog = nullptr;             // 플러그인을 켰을 때만
     WindowGuard* windowGuard = nullptr;       // 플러그인을 켰을 때만(부모 = AddonHost), shutdown이 엔진을 모두 멈춘 뒤 지워요
     // 플러그인을 켰을 때만 있어요. LogSink의 탭도 함께 쥐어, 탭을 뗀 뒤 다른 스레드가 늦게 불러도 살아 있어요.

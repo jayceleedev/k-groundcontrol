@@ -1,3 +1,4 @@
+// [0.8.3 8] specs/features/0.8.3-addon-search.md
 // [0.8.0 4.1 7.9] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 8.4] specs/features/0.8.0-addon-code.md
 // [0.8.0 4.1 4.10 5.8 5.9] specs/features/0.8.0-addon-code.md
@@ -15,7 +16,7 @@ class QQmlEngine;
 class QQuickWindow;
 namespace kgc::addon {
 class PluginCatalog; class ProblemLog; class SettingsStore; class MessageHub; class Watchdog; class IconRaster;
-class PluginCommands; class ModeGate; class ParamGate; class Installer;
+class PluginCommands; class ModeGate; class ParamGate; class Installer; class PluginIndex;
 enum class StopReason { PanelClosed, Reload, Unresponsive, WorkerScript, Window, Off, Update, Removal, Exit };   // 로그 낱말은 §4.12
 // 플러그인을 지휘해요: 시작, 첫 맥박의 부분, 다시 읽기, 하나 다시 읽기, 패널, 멈춤, 붙잡기, 끄기·켜기.
 class AddonHost : public QObject {
@@ -51,6 +52,7 @@ public:
     ModeGate& modes() const;                                      // 모드(§5.5)
     ParamGate& params() const;                                    // 파라미터(§5.7)
     Installer& installer() const;                                 // 설치·업데이트·되돌리기·지우기(§7.9) — AddonInstallController
+    PluginIndex& index() const;                                   // 등록된 플러그인 목록(검색 스펙 §8) — AddonSearchController
     void forgetOrder(const QString& name);                        // 메모리의 order·off에서 그 이름을 빼고 order.json을 씀 — 설치 앞 준비·지우기 성공
     void notify(const QString& name, const QString& text, const QString& level);   // notified를 낸다(2초 한도는 AddonApi, §5.8-1)
     QVariantList shapesOf(const QString& name) const;             // 그 플러그인 MapShapes 뿌리의 shapes(없으면 빈 목록)

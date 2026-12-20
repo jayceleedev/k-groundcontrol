@@ -30,6 +30,7 @@ The command line option `--data-dir <path>` or `kgc.ini` changes it.
 
 Plugins live in `plugins/` inside the data folder.
 The easiest way there is App Settings (앱 설정) → "Plugins (플러그인)" → "Open plugin folder (플러그인 폴더 열기)", or the folder button in the header row of the left plugin page.
+From app 0.8.3 a user can also search the registered plugins under "Find (찾기)" in "Plugins (플러그인)" and install them from GitHub (`publishing.md`, The plugin list).
 
 - The folder name must be exactly the `id` in its `plugin.json`, letter for letter.
 - Folders whose name starts with `.` are not read.

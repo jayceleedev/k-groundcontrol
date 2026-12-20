@@ -1,3 +1,4 @@
+// [0.8.3 F3 8] specs/features/0.8.3-addon-search.md
 // [0.8.0 2.3b 7.5] specs/features/0.8.0-addon-code.md
 // [0.8.0 7.5] specs/features/0.8.0-addon-code.md
 #include "GithubClient.h"
@@ -40,6 +41,8 @@ bool githubBodyReadable(GithubCall call, const QByteArray& body)
     case GithubCall::BranchHead: return parseSha(body).has_value();
     case GithubCall::RawManifest: return parseManifest(body).has_value();
     case GithubCall::Zip: return true;
+    // 목록은 parsePluginIndex가 읽어요: 여기서 실패로 바꾸면 "목록 형식 오류"와 "앱 업데이트 필요"를 가릴 수 없어요.
+    case GithubCall::Index: return true;
     }
     return false;
 }
@@ -113,6 +116,7 @@ QUrl githubUrl(const GithubHosts& hosts, GithubCall call, const QString& owner, 
         text = hosts.raw + u'/' + names + u'/'
             + (parseSha(ref.toUtf8()) ? ref : QStringLiteral("refs/tags/") + encodedPieces(ref)) + QStringLiteral("/plugin.json");
         break;
+    case GithubCall::Index: text = hosts.raw + u'/' + names + QStringLiteral("/refs/heads/") + encodedPieces(ref) + u'/' + kIndexFile; break;
     }
     return QUrl(text, QUrl::StrictMode);
 }
@@ -179,6 +183,14 @@ HttpRequest* GithubClient::download(const QUrl& url, const QString& path, Github
     HttpOptions options;
     options.maxBytes = kDownloadMaxBytes;
     return send(GithubCall::Zip, url, path, options, std::move(done));
+}
+
+HttpRequest* GithubClient::pluginIndex(GithubDone done)
+{
+    HttpOptions options;
+    options.maxBytes = kIndexMaxBytes;
+    return send(GithubCall::Index, githubUrl(hosts_, GithubCall::Index, kIndexOwner, kIndexRepo, kIndexBranch), {}, options,
+                std::move(done));
 }
 
 QUrl GithubClient::branchZip(const RepoRef& repo, const QString& branch) const

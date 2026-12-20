@@ -273,9 +273,10 @@ add_test(NAME T17_runtime_panels COMMAND test_T17_runtime_panels)
 # [0.8.0 T21] specs/features/0.8.0-addon-code.md
 # [0.8.0 T19] specs/features/0.8.0-addon-code.md
 # [0.8.0 T1 T2 T3 T4 T5 T6 T15 T16 T20] specs/features/0.8.0-addon-code.md
+# [0.8.3 T86 T87] specs/features/0.8.3-addon-search.md
 foreach(name T1_addon_manifest T2_addon_versions T3_addon_scan T4_addon_url_policy T5_watch_step T6_coalescer T15_addon_records T16_window_guards
         T19_vehicle_maps T20_addon_look T21_addon_texts T9_command_gate T10_raw_gate T25_mode_param_gates T14_addon_shapes
-        T11_github_url T12_zip_rules T13_install_journal T13_install_journal_swap)
+        T11_github_url T12_zip_rules T13_install_journal T13_install_journal_swap T86_plugin_index)
     qt_add_executable(test_${name} test_${name}.cpp)
     target_include_directories(test_${name} PRIVATE "${PROJECT_SOURCE_DIR}/src/features/addon/internal")
     target_link_libraries(test_${name} PRIVATE kgc_addon Qt6::Test)

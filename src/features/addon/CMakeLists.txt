@@ -7,7 +7,7 @@
 file(GLOB headers CONFIGURE_DEPENDS api/kgc/addon/*.h)
 file(GLOB logic CONFIGURE_DEPENDS internal/*.h internal/*.cpp ui/surface/*.h ui/surface/*.cpp)
 set(internal_qml ui/AddonRow.qml ui/AddonDetails.qml ui/AddonPageHeader.qml ui/AddonPageEmpty.qml ui/AddonToastLayer.qml ui/AddonShapesLayer.qml
-    ui/AddonInstallBar.qml ui/AddonDialogs.qml)
+    ui/AddonInstallBar.qml ui/AddonDialogs.qml ui/AddonFindView.qml ui/AddonSearchRow.qml ui/AddonInstallStatus.qml)
 # 별칭 없이 qrc:/qt/qml/Kgc/Addon/ui/ 아래에 그대로 둬요(셸이 주소로 만들어요).
 set_source_files_properties(${internal_qml} PROPERTIES QT_QML_INTERNAL_TYPE TRUE)
 qt_add_qml_module(kgc_addon STATIC URI Kgc.Addon OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml/Kgc/Addon"

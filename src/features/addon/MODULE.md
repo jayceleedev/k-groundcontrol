@@ -51,7 +51,7 @@
 - PluginCommands: 플러그인·기체마다 CommandQueue(1200 ms·재시도 1·8개), 자동조종기로 가는 511·512는 기체의 큐(모두 합쳐 하나), ACK 거르기, 앱 실행이 시작되면 큐를 멈춤(cancelled/app action), 바이트 몫(2048·3072 B/s), 원시 메시지·RTCM 조각, 바꾼 스트림을 멈출 때 되돌림(앱 끝은 sendNow).
 - ModeGate: 모드 바꾸기를 StepRunner의 양보 실행으로, 앱 실행이 끝난 뒤 30초와 사용자의 RTL·착륙 모드 동안 막음. ParamGate: 읽기·값 바뀜 알림·writeSingle.
 기여: 좌 메뉴 둘째 쪽 "플러그인"(RuntimePanelRegistry.setPage, 머리줄·빈 쪽), 목록의 플러그인마다 항목 "addon:<폴더 이름>"(--no-plugins면 없음), 가운데 패널 창의 PanelProvider(AddonPanels), 플러그인 엔진마다 ThemeSwitcher.attachEngine, 지도 레이어 addonShapes(28, 미션 27 위·기체 30 아래)·addonToast(85),
-  앱 설정 범주 "플러그인"(AddonSettingsSection, appSettings가 import; 항목의 자세히는 Navigator로 "appSettings", "addons/<폴더 이름>").
+  앱 설정 범주 "플러그인"(AddonSettingsSection, appSettings가 import; 머리줄의 찾기는 Navigator로 "appSettings", "addons//find", 자세히는 "addons/<폴더 이름>").
 의존: app/errors, ui, vehicle/registry, vehicle/safety, Qt Qml·Quick(공개); app/log, app/paths, app/scheduler, app/i18n, app/job, app/net, app/util, app/constants, app/crc, comm/mavlink, vehicle/command, vehicle/outbound, vehicle/states, vehicle/firmware, params, Qt Svg·Positioning(비공개), miniz_read(miniz 3.1.2, zip 읽기, 비공개), QML QtLocation(레이어 둘).
 안 하는 것: C++(네이티브) 코드가 든 플러그인은 불러오지 않아요(.so·.dll·.dylib·.qmlc·.jsc·.mjsc, qmldir의 plugin 줄). 플러그인 마켓·목록 서버·등록 목록의 디스크 저장·자동 업데이트, http(암호화 없음)·소켓·프로그램 실행·자기 폴더와 자기 설정 밖의 파일 API, WorkerScript, 플러그인끼리의 통신, 같은 플러그인 둘 동시 실행, Notify(벨·음성)와 플러그인 알림의 기록은 하지 않아요(기능 스펙 §3).
   플러그인 번역 파일(.qm), 플러그인이 띄우는 창·팝업 창(늘 거부)과 앱 팝업의 Popup.Window, 앱이 여는 플러그인 창(plugin.json에 선언)과 세컨드 패널 칸(0.8.3에서, 결정 15),
@@ -94,7 +94,7 @@
 1. AddonInstallController.fetch·fetchUpdate → Installer::fetch(주소)·fetchUpdate(id) — 곧바로 거부(--no-plugins·작업 중·교체 기록 없음·남은 journal.json을 recover해도 남음·다른 볼륨·시동·주소·출처) 뒤 Job "릴리스 정보 받는 중".
 2. GithubClient::fetchLatest(없으면 repository로 기본 가지) → download(.download/<uuid>.zip, 32 MiB) → ZipExtract(.staging/<uuid>) → plugin.json·네이티브·파일·같은 id → InstallPreview(previewChanged).
 3. confirm — 시동 검사, "설치 중", 업데이트면 stop(Update)·"업데이트 중", 새 설치면 남은 previous·forgetOrder, 첫 이름 바꾸기 앞 시동 검사 → InstallJournal::run → reloadOne·succeeded.
-4. rollback·remove — 시동 → stop(Update·Removal) → (지우기: 문제·설정 flush·forget) → 시동 → run → 성공이면 reloadOne(되돌리기) 또는 forgetOrder·PluginCatalog::remove; 실패면 reloadOne. 화면(AddonInstallController)은 성공이면 토스트, 실패면 설치·업데이트는 주소 칸 아래 오류 글, 되돌리기·지우기는 토스트 하나예요.
+4. rollback·remove — 시동 → stop(Update·Removal) → (지우기: 문제·설정 flush·forget) → 시동 → run → 성공이면 reloadOne(되돌리기) 또는 forgetOrder·PluginCatalog::remove; 실패면 reloadOne. 화면은 성공이면 토스트, 실패면 설치·업데이트는 전환 아래 오류 글(AddonInstallStatus), 되돌리기·지우기는 토스트 하나예요.
 흐름([0.8.3] 플러그인 찾기):
-1. AddonSearchController.open·refresh → PluginIndex → GithubClient::pluginIndex → parsePluginIndex → changed(INFO Plugin list loaded, 실패는 WARN Plugin list failed) → results. 2. query → searchIndex(네트워크 없이). 3. 설치는 AddonInstallController.fetch("주인/저장소")이고, 목록이 바뀌면(catalogChanged·wasReset) 그 줄의 installed도 바뀌어요.
+1. showFind → AddonSearchController.open, 새로 고침·다시 시도 → refresh → PluginIndex → GithubClient::pluginIndex → parsePluginIndex → changed(INFO Plugin list loaded, 실패는 WARN Plugin list failed) → results. 2. AddonFindView의 검색 글 → query → searchIndex(네트워크 없이). 3. AddonSearchRow의 설치 → AddonInstallController.fetch("주인/저장소"). 작업 상태는 두 화면에서 보이고, 목록이 바뀌면(catalogChanged·wasReset) 그 줄의 installed도 바뀌어요.
 이름 붙인 예외: internal/ShortcutMatch.cpp(Qt Quick이 내보내는 비공개 함수 둘을 손으로 선언, 검사 qt_private). Qt를 올릴 때마다 그 함수와 판정 자리를 다시 봐요.

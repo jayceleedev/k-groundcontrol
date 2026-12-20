@@ -4267,9 +4267,8 @@
         <translation>Needs API %1 · this app %2 → not compatible</translation>
     </message>
     <message>
-        <location filename="../src/features/addon/ui/AddonPageHeader.qml" line="26"/>
-        <source>폴더에 있는 플러그인</source>
-        <translation>Plugins in the folder</translation>
+        <source>플러그인 찾기</source>
+        <translation>Find plugins</translation>
     </message>
     <message>
         <location filename="../src/features/addon/ui/AddonPageHeader.qml" line="46"/>
@@ -4678,6 +4677,50 @@
     <message>
         <source>목록 형식 오류</source>
         <translation>Plugin list format error</translation>
+    </message>
+    <message>
+        <source>설치됨</source>
+        <translation>Installed</translation>
+    </message>
+    <message>
+        <source>찾기</source>
+        <translation>Find</translation>
+    </message>
+    <message>
+        <source>이름, 설명, 만든 이</source>
+        <translation>Name, description, author</translation>
+    </message>
+    <message>
+        <source>목록 새로 고침</source>
+        <translation>Refresh list</translation>
+    </message>
+    <message>
+        <source>GitHub에서 보기</source>
+        <translation>View on GitHub</translation>
+    </message>
+    <message>
+        <source>플러그인 목록 받는 중</source>
+        <translation>Getting plugin list</translation>
+    </message>
+    <message>
+        <source>플러그인 목록 받기 실패</source>
+        <translation>Could not get plugin list</translation>
+    </message>
+    <message>
+        <source>다시 시도</source>
+        <translation>Retry</translation>
+    </message>
+    <message>
+        <source>검색 결과 없음</source>
+        <translation>No results</translation>
+    </message>
+    <message>
+        <source>등록된 플러그인 없음</source>
+        <translation>No registered plugins</translation>
+    </message>
+    <message>
+        <source>목록에 없는 플러그인 설치</source>
+        <translation>Install a plugin that is not in the list</translation>
     </message>
 </context>
 </TS>

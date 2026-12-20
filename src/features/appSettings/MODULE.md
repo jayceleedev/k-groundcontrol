@@ -15,5 +15,5 @@
 2. backgroundKindPicker → UiSettingValues.setBackgroundKind — 배경 종류만 고르면 해당 종류를 저장해요.
 흐름(카테고리 탐색):
 1. AppSettingsPanel.onArg → SettingsPage.currentIndex — 탐색 인자의 "/" 앞 카테고리를 선택하며 모르는 인자는 일반으로 돌아가요.
-2. "addons/<플러그인 폴더 이름>"이면 AddonSettingsSection.reveal — 그 플러그인 자세히를 펼치고 그 줄이 보이게 옮겨요.
+2. "addons//find"면 AddonSettingsSection.showFind — 찾기와 검색 칸을 열어요. "addons/<플러그인 폴더 이름>"이면 reveal — 설치됨에서 그 줄을 펼쳐 보여요.
 3. SettingsPage — Section.category로 보일 항목과 머리글을 정해요.

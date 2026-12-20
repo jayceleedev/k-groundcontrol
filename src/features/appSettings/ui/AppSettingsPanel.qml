@@ -1,3 +1,4 @@
+// [0.8.3 F14 T94] specs/features/0.8.3-addon-search.md
 // [0.8.0 6.4] specs/features/0.8.0-addon.md
 // [0.6.0 5.12 T28] specs/features/0.6.0-fly.md
 // [0.5.0 5.9 T27] specs/features/0.5.0-map.md
@@ -21,17 +22,20 @@ SettingsPage {
         {id: "about", title: qsTr("정보")}
     ]
     /** 탐색 인자에 맞는 설정 카테고리를 열어요.
-     * 입력: 카테고리 식별자, "addons/<플러그인 폴더 이름>" 또는 빈 인자.
-     * 출력: 없음.
+     * 입력: 카테고리 식별자, "addons//find", "addons/<플러그인 폴더 이름>" 또는 빈 인자예요.
+     * 출력: 해당 범주와 플러그인 화면을 보여요.
      * 실패: 알 수 없는 인자에는 일반 카테고리를 열어요.
      * 흐름:
      * 1. SettingsPage.currentIndex — "/" 앞의 카테고리를 선택해요.
-     * 2. AddonSettingsSection.reveal — "addons/" 뒤의 플러그인 자세히를 펼치고 그 줄이 보이게 옮겨요(이미 펼친 줄이어도).
+     * 2. AddonSettingsSection.showFind — "addons//find"면 검색 칸을 바로 쓸 수 있게 해요.
+     * 3. AddonSettingsSection.reveal — 플러그인 폴더 이름이면 설치됨에서 그 줄을 펼쳐 보여요.
      */
     function onArg(arg) {
         const parts = arg.split("/")
         currentIndex = Math.max(0, categories.findIndex(category => category.id === parts[0]))
-        if (parts[0] === "addons" && parts.length > 1) addonSection.reveal(parts[1])
+        if (parts[0] !== "addons") return
+        if (parts[1] === "" && parts[2] === "find") addonSection.showFind()
+        else if (parts[1]) addonSection.reveal(parts[1])
     }
     Section {
         width: parent.width

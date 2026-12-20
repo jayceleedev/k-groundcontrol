@@ -1,8 +1,9 @@
+// [0.8.3 F18 T93 B23] specs/features/0.8.3-addon-search.md
 // [0.8.0 6.6] specs/features/0.8.0-addon.md
-/** 앱 설정 → 플러그인 맨 위의 GitHub 설치 줄이에요(addon.html ⑤).
- * 입력: AddonController.appApiVersion·pluginsEnabled·pluginsLocked·jobRunning, AddonInstallController.armed·job·errorText예요.
- * 출력: "GitHub 주소" 이름표, 주소 칸, 설치 단추, 안내 글, 오류 글, 도는 작업의 JobView예요.
- * 실패: 주소가 비었거나 시동 중이거나 --no-plugins이거나 작업이 돌면 설치는 흐리고, 앞 둘은 풍선으로 까닭을 보여요.
+/** 찾기 맨 아래에서 등록 목록에 없는 플러그인도 주소로 설치할 수 있게 해요.
+ * 입력: AddonController.appApiVersion·pluginsEnabled·pluginsLocked·jobRunning과 AddonInstallController.armed예요.
+ * 출력: "GitHub 주소" 이름표, 주소 칸, 설치 단추와 안내 글이에요. 결과 줄도 installAllowed와 blockedHint를 써요.
+ * 실패: 주소가 비거나 작업을 시작할 수 없으면 설치 단추를 흐리게 보여요. 시동과 플러그인 사용 제한은 풍선으로 알려요.
  * 흐름:
  * 1. 설치(또는 주소 칸에서 Enter) — AddonInstallController.fetch(주소)가 받고 검사한 뒤 ⑥·⑦ 창을 열어요.
  */
@@ -14,8 +15,9 @@ import Kgc.Addon
 Column {
     id: bar
     spacing: Theme.valueLabelGap
-    readonly property bool canInstall: address.text.trim() !== "" && AddonController.pluginsEnabled
+    readonly property bool installAllowed: AddonController.pluginsEnabled
         && !AddonInstallController.armed && !AddonController.jobRunning
+    readonly property bool canInstall: installAllowed && address.text.trim() !== ""
     readonly property string blockedHint: !AddonController.pluginsEnabled
         ? (AddonController.pluginsLocked ? qsTranslate("Addon", "다른 K-GroundControl에서 플러그인 사용 중") : qsTranslate("Addon", "플러그인 없이 시작됨"))
         : AddonInstallController.armed ? qsTranslate("Addon", "시동 중 사용 불가") : ""
@@ -23,6 +25,7 @@ Column {
         width: bar.width
         spacing: Theme.inset
         Text {
+            id: addressLabel
             Layout.preferredWidth: Theme.addonLabelWidth
             text: qsTranslate("Addon", "GitHub 주소")
             color: Theme.inkMuted
@@ -33,6 +36,7 @@ Column {
             id: address
             objectName: "addonInstallAddress"
             Layout.fillWidth: true
+            Accessible.name: addressLabel.text
             placeholderText: qsTranslate("Addon", "https://github.com/owner/repository")
             onAccepted: if (bar.canInstall) AddonInstallController.fetch(text.trim())
         }
@@ -61,24 +65,5 @@ Column {
         color: Theme.inkMuted
         font.family: Theme.fontFamily
         font.pixelSize: Theme.captionSize
-    }
-    Text {
-        objectName: "addonInstallError"
-        x: Theme.addonLabelWidth + Theme.inset
-        width: bar.width - x
-        visible: text !== ""
-        wrapMode: Text.Wrap
-        textFormat: Text.PlainText
-        text: AddonInstallController.errorText
-        color: Theme.danger
-        font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontSize
-    }
-    JobView {
-        objectName: "addonInstallJob"
-        x: Theme.addonLabelWidth + Theme.inset
-        width: bar.width - x
-        visible: job !== null
-        job: AddonInstallController.job
     }
 }
